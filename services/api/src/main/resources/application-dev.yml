@@ -1,0 +1,6 @@
+spring:
+  devtools:
+    restart:
+      enabled: true
+  flyway:
+    clean-disabled: false

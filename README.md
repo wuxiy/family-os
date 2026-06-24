@@ -15,3 +15,83 @@ FamilyOS 的长期目标不是成为一个普通的家庭待办工具，也不�
 一句话定义：
 
 > FamilyOS 记录一个家庭如何生活、如何相爱、如何冲突、如何修复、如何成长，并把这些经验传承。
+
+## P1 MVP 本地运行
+
+当前实现覆盖第一版个人自用闭环：
+
+```text
+记录今天 -> 手动生成 AI 总结 -> 明日一个行动 -> 记忆候选确认 -> 家庭记忆沉淀
+```
+
+### 环境
+
+- Node.js 24+
+- pnpm 9
+- JDK 21
+- PostgreSQL 17
+- Docker 可选；`infra/docker-compose.yml` 已包含 `postgres + api + web`，但可以后续手动验证。
+
+复制环境变量：
+
+```bash
+cp .env.example .env
+```
+
+如果想先不调用真实 DeepSeek，把 `.env` 里的 fake AI 打开；`pnpm dev:api` 和 `pnpm acceptance:smoke` 会读取根目录 `.env`：
+
+```bash
+FAMILYOS_AI_FAKE_RESPONSE_ENABLED=true
+```
+
+fake AI 会生成固定的合法结构化总结，适合先验收产品闭环。
+
+默认允许把家庭记录发送到云模型；如需临时关闭生成能力：
+
+```bash
+FAMILYOS_AI_CLOUD_ALLOWED=false
+```
+
+### 常用命令
+
+```bash
+pnpm install
+pnpm lint
+pnpm build
+pnpm build:api
+pnpm verify
+
+pnpm dev:web
+pnpm dev:api
+```
+
+`pnpm lint` 使用前端专用 `tsconfig.lint.json`，不依赖 `.next` 生成物；完整 Next.js 构建与类型检查由 `pnpm build` 覆盖。`pnpm build:api` 打包 Spring Boot API。`pnpm verify` 会执行非 Docker 验证：lint、前端构建、后端测试、后端打包和 smoke 脚本语法检查。
+
+后端测试：
+
+```bash
+pnpm test:api
+```
+
+手动验收脚本（需要 API 已启动，并且建议先打开 fake AI）：
+
+```bash
+pnpm acceptance:smoke
+```
+
+脚本会先检查 AI 前置条件：`FAMILYOS_AI_CLOUD_ALLOWED=true`，并且 fake AI 已开启或已配置 `DEEPSEEK_API_KEY`。若只想验证产品闭环，推荐使用 fake AI。
+
+脚本覆盖家庭与成员、journal 按日/区间查询、`ai_allowed=false` 强制不进记忆候选、AI 总结生成与重新生成、suggestion `for_date`/`forDate` 查询别名、反馈保存、记忆候选编辑/确认/拒绝、家庭记忆编辑/删除、月度 Markdown 导出和关键校验错误。
+
+脚本默认使用本地今天往前 30 天的验收日期，避免触发未来日期校验，并尽量减少和当天真实家庭数据混在一起。需要指定日期时：
+
+```bash
+DATE=2026-06-19 pnpm acceptance:smoke
+```
+
+Docker 全栈启动（留给本机 Docker 环境验证）：
+
+```bash
+pnpm compose:up
+pnpm compose:down
+```

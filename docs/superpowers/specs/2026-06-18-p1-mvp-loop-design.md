@@ -127,6 +127,7 @@ mood: relaxed | tired | anxious | happy | angry | sad
 sensitivity_level: normal | private | sensitive
 tags 值域（应用层校验）: 育儿 | 伴侣 | 老人 | 冲突 | 记忆 | 健康 | 其他
 不加 UNIQUE(family_id, journal_date) —— 一天多条，靠应用层不去重
+约束：ai_allowed=false 时，后端必须把 memory_candidate_allowed 归一化为 false；前端同步禁用「允许进入记忆候选」开关，避免出现“不进 AI 但可进记忆”的矛盾状态。
 ```
 
 **`ai_summaries`** —— 按天聚合一条（决策 #4）
@@ -154,18 +155,21 @@ created_at, updated_at
 status: pending | done | skipped
 for_date = source_summary.journal_date + 1
 feedback_score: 1-5（建议有用度）
-首页查询: WHERE for_date = CURRENT_DATE
+约束：status=done/skipped 时必须填写 feedback_score；status=pending 时不得填写 feedback_score/feedback_note。
+首页查询: WHERE for_date = :familyLocalDate
 ```
 
 **`memory_candidates`** —— 总结拆出的候选（来自 summary，不关联单条 journal）
 
 ```
 id, family_id, source_summary_id, journal_date,
+source_journal_ids BIGINT[],
 title, content, reason, sensitivity_level,
 status, created_at, updated_at
 
 status: pending | confirmed | rejected
 sensitivity_level: normal | private | sensitive
+source_journal_ids: 候选引用的 journal id 集合；P1 主要用于权限校验和审计，Phase 1.5 可用于更精确的记忆检索溯源
 ```
 
 **`family_memories`** —— 确认后的长期记忆，纯文本（决策 #5）
@@ -183,8 +187,9 @@ created_at, updated_at
 ### 4.4 非显然决策
 
 1. **`ai_suggestions` 独立成表而非折进 `ai_summaries.summary_json`** —— 它有独立生命周期（pending→done/skipped + feedback），会和不可变的 summary 分开演化。代价是多一张 1:1 表。
-2. **`memory_candidates.source_summary_id` 而非 `source_journal_id`** —— 总结按天聚合，候选从总结拆出，已不再对应单条 journal。UI 的「来源日期」映射 `journal_date`。
+2. **`memory_candidates.source_summary_id` + `source_journal_ids`** —— 候选仍来自当天 summary，但必须保留引用到的 journal id 集合，用于校验 `memory_candidate_allowed`、审计和后续溯源。UI 的「来源日期」映射 `journal_date`。
 3. **`involved_member_ids` / `tags` 用 PG 原生数组而非关联表** —— 单 owner、一天多条、无多对多检索需求，关联表是过度设计。Phase 1.5 若做记忆检索再独立讨论 chunk 结构。
+4. **“今天”不能依赖数据库 `CURRENT_DATE`** —— 所有 today / for_date 查询由后端按 `families.timezone` 计算 `familyLocalDate` 后传参，避免 VPS / 数据库连接时区与家庭时区不一致。
 
 ---
 
@@ -201,10 +206,11 @@ services/api/.../ai/application/FamilyCoachService.java
     2. 读家庭档案 + 成员
     3. 读最近 7 天（不含今天）journals 做近况上下文
     4. 敏感过滤：剔除所有 ai_allowed=false 的 journal（硬门槛，与 sensitivity 无关）
-    5. 渲染 prompt 模板
-    6. Spring AI ChatClient 调 DeepSeek，BeanOutputConverter → DailySummaryOutput
-    7. 单事务写 ai_summaries（覆盖当天）+ ai_suggestions + memory_candidates
-    8. 置 ai_summaries.stale = false
+    5. 拆分 summaryEligibleJournals / memoryEligibleJournals
+    6. 渲染 prompt 模板
+    7. Spring AI ChatClient 调 DeepSeek，BeanOutputConverter → DailySummaryOutput
+    8. 单事务写 ai_summaries + ai_suggestions + memory_candidates
+    9. 置 ai_summaries.stale = false
 ```
 
 不做：子 Agent 编排、多轮 chat memory、RAG 检索、异步任务。
@@ -220,7 +226,7 @@ services/api/src/main/resources/prompts/
     v2.st
 ```
 
-- 模板用 Spring AI `StringTemplate`（`.st`）或纯 `String.format`，变量：`{familyProfile}` `{todayJournals}` `{recentJournals}` `{safetyBoundaries}` `{outputSchema}`。
+- 模板用 Spring AI `StringTemplate`（`.st`）或纯 `String.format`，变量：`{familyProfile}` `{summaryEligibleJournals}` `{memoryEligibleJournals}` `{recentJournals}` `{safetyBoundaries}` `{outputSchema}`。
 - 版本号（`v2`）写入 `ai_summaries.prompt_version`，用于「重新生成时知道用的是哪版 prompt」。
 - 版本指向用配置：`app.ai.prompt.daily-summary.version=v2`（决策 #7）。
 - **热替换**：调用时从 classpath 读取；开发期 `spring-boot-devtools` 重启即生效，生产重启服务也接受。P1 不做文件监听热重载（YAGNI）。
@@ -278,8 +284,13 @@ P1 不做 RAG。上下文 = 家庭档案 + 当天记录 + 近况窗口。
   1. safetyBoundaries          ← 固定
   2. outputSchema              ← 固定，由 BeanOutputConverter 生成
   3. familyProfile             ← family.name + 所有 member 的 role/display_name/notes
-  4. todayJournals             ← 当天所有 journal（content + tags + mood + involved_members + memorable_moment）
-  5. recentJournals            ← 最近 7 天（不含今天）精简版：content 前 200 字 + tags + mood
+  4. summaryEligibleJournals   ← 当天 ai_allowed=true 的 journal，用于 summary / suggestion / riskFlags
+                                 字段：id + content + tags + mood + involved_members + memorable_moment
+                                 预算：总字符 ≤ 12000，超预算时保留最新记录并截断单条 content
+  5. memoryEligibleJournals    ← 当天 ai_allowed=true 且 memory_candidate_allowed=true 的 journal
+                                 字段同上，prompt 明确 memoryCandidates 只能引用这些 journal id
+                                 预算：总字符 ≤ 8000，超预算时保留最新记录并截断单条 content
+  6. recentJournals            ← 最近 7 天（不含今天）精简版：content 前 200 字 + tags + mood
                                  预算：总字符 ≤ 8000（约 2–3k token），超预算时按日期从远到近截断
 ```
 
@@ -287,9 +298,10 @@ P1 不做 RAG。上下文 = 家庭档案 + 当天记录 + 近况窗口。
 
 - `ai_allowed = false` 的 journal：完全剔除，不进上下文。
 - `sensitivity_level = sensitive` 且 `ai_allowed = true`：保留，加标记 `[敏感]`，prompt 要求输出更克制。
-- `memory_candidate_allowed = false`：prompt 指示模型「不为这条记录生成 memoryCandidates」。
+- `memory_candidate_allowed = false`：可参与 summary / suggestion / riskFlags，但不得进入 `memoryEligibleJournals`。
+- memoryCandidates 必须带 `sourceJournalIds`，后端落库前校验这些 id 均来自 `memoryEligibleJournals`；若模型引用了不允许记忆化的 journal，直接丢弃该候选并记录 warning。
 
-**Token 预算**：P1 不做精确 token 计数，用字符数粗估（见上 recentJournals 预算）。DeepSeek 上下文窗口足够，P1 不优化。
+**Token 预算**：P1 不做精确 token 计数，用字符数粗估。后端限制单条 `daily_journals.content` 最大 5000 字符，`memorable_moment` / `tomorrow_attention` 各 1000 字符；前端同步做输入长度提示。DeepSeek 上下文窗口足够，P1 不做更细 token 优化。
 
 ### 5.5 错误与重试
 
@@ -305,7 +317,7 @@ P1 不做 RAG。上下文 = 家庭档案 + 当天记录 + 近况窗口。
 
 **AI 失败不污染数据**：调用或解析失败时不写任何表，旧 summary 保持原样且不置 stale。事务边界 = 整个 `generateSummary` 方法。
 
-**幂等**：同一 `(family_id, journal_date)` 重新生成 = 覆盖旧 summary/suggestion/candidates（决策 #8）+ 写新的。`ai_summaries` UNIQUE 约束 + 事务保证一天一条。
+**幂等与覆盖语义**：同一 `(family_id, journal_date)` 重新生成时，`ai_summaries` 原地更新并重置 `stale=false`；`ai_suggestions` 若仍为 `pending` 且无 `feedback_score/feedback_note` 则覆盖，否则保留旧反馈并新建一条 `pending` suggestion；`memory_candidates` 只替换旧的 `pending` 候选，`confirmed/rejected` 候选不删除，避免 `family_memories.source_candidate_id` 引用断裂。`ai_summaries` UNIQUE 约束 + 事务保证一天一条 summary。
 
 ---
 
@@ -323,7 +335,7 @@ P1 不做 RAG。上下文 = 家庭档案 + 当天记录 + 近况窗口。
 
 **① 今日家庭 `/`**
 
-- 首屏第一焦点：`for_date = today` 的 `ai_suggestions`（明日行动）。没有则空态「今天还没有建议，去记录并生成总结」。
+- 首屏第一焦点：`for_date = familyLocalDate` 的 `ai_suggestions`（明日行动）。`familyLocalDate` 由后端按 `families.timezone` 计算。没有则空态「今天还没有建议，去记录并生成总结」。
 - 建议卡含 `title` / `reason` / `steps` / `suggestedWords` + 反馈控件（done/skipped + score + note）。
 - 次级区：最近一条 journal、待确认 memory_candidates 计数（带跳转）、过去 7 天记录状态。
 - 主按钮唯一：`记录今天` → `/journal`。
@@ -355,18 +367,18 @@ P1 不做 RAG。上下文 = 家庭档案 + 当天记录 + 近况窗口。
 
 - 列表 pending 候选，每项：标题 / 来源日期 / reason / 敏感等级 / 三动作（确认保存 / 暂不保存 / 编辑）。
 - `sensitive` 候选默认折叠 + 二次确认，落 `family_memories` 前提示。
-- 确认 → `POST /memories`（candidate → memory）；拒绝 → `PATCH candidate status=rejected`；编辑 → `PATCH candidate title/content`。
+- 确认 → `POST /memory-candidates/{id}/confirm`（candidate → memory）；拒绝 → `PATCH candidate status=rejected`；编辑 → `PATCH candidate title/content`。
 - P1 不做已确认记忆列表/检索（决策 #5）。可选加轻量「已确认 N 条」计数。
 
 **⑤ 设置 `/settings`**
 
-- 家庭档案（family.name + members 增删改）、AI 设置（DeepSeek model、API key 状态、云模型许可开关）、数据设置（Markdown 导出 / 删除）。
+- 家庭档案（family.name + members 增删改）、AI 设置（DeepSeek model、API key 状态、云模型许可开关）、数据设置（P1 只做 Markdown 导出；删除数据推迟到 P1.5+，需要备份/恢复策略和二次确认设计）。
 - API key 不明文回显，只显示状态。云模型许可 = 全局开关，关闭时 FamilyCoachService 拒绝生成。
 
 ### 6.3 状态机与交互要点
 
 - **stale 传播**：journal POST/PATCH 成功后，后端置同日 `ai_summaries.stale=true`。前端 AI 总结页用 TanStack Query 拿到的 `stale` 字段渲染状态，不做前端推断。
-- **反馈闭环**：建议 done/skipped + score + note 写回 `ai_suggestions`，作为 prompt 的可选输入。P1 先只存不喂 prompt（决策 #12），校准期再决定是否接入。
+- **反馈闭环**：建议 done/skipped + score + note 写回 `ai_suggestions`，作为 prompt 的可选输入。P1 先只存不喂 prompt（决策 #12），校准期再决定是否接入。后端要求 done/skipped 必须带 score，pending 不允许携带 score/note，避免未执行建议污染反馈数据。
 - **乐观更新边界**：记忆候选确认/拒绝、建议反馈用乐观更新；journal 提交、summary 生成不用。
 
 ### 6.4 API 契约
@@ -395,7 +407,7 @@ POST   /summaries                         # body: {journal_date}，同步，返�
 DELETE /summaries?date=YYYY-MM-DD         # 可选，删除当天
 
 # 建议
-GET    /suggestions?for_date=YYYY-MM-DD   # 首页明日行动
+GET    /suggestions?for_date=YYYY-MM-DD   # 首页明日行动；默认可省略，由后端按 family.timezone 使用 familyLocalDate
 PATCH  /suggestions/{id}                  # status / feedback_score / feedback_note
 
 # 记忆
@@ -413,7 +425,7 @@ GET    /memories                          # 轻量计数用，P1 不做检索
   "summary": { "summary": "...", "positiveSignals": [], ... } | null,
   "stale": false,
   "suggestion": { "id": 1, "title": "...", "status": "pending" } | null,
-  "candidates": [ { "id": 2, "title": "...", "status": "pending" } ]
+  "candidates": [ { "id": 2, "title": "...", "status": "pending", "sourceJournalIds": [10, 11] } ]
 }
 ```
 
@@ -446,10 +458,11 @@ P1 不追求高覆盖率，但 AI 闭环和敏感过滤必须有测试护栏（�
 
 | 层 | 测试类型 | P1 必测 |
 |---|---|---|
-| prompt 渲染 + 上下文组装 | 单元测试（不调真实模型） | ✅ 验证敏感过滤剔除 `ai_allowed=false`、recentJournals 截断、模板变量正确填充 |
-| `FamilyCoachService` 落库 | 单元测试，mock ChatClient 返回固定 JSON | ✅ 验证 summary+suggestion+candidates 单事务写入、stale 重置、覆盖语义 |
+| prompt 渲染 + 上下文组装 | 单元测试（不调真实模型） | ✅ 验证敏感过滤剔除 `ai_allowed=false`、`memory_candidate_allowed=false` 不进 memoryEligibleJournals、today/recent 截断、模板变量正确填充 |
+| `FamilyCoachService` 落库 | 单元测试，mock ChatClient 返回固定 JSON | ✅ 验证 summary+suggestion+candidates 单事务写入、stale 重置、覆盖语义、confirmed/rejected candidate 不被删除 |
 | 结构化输出解析 | 单元测试，喂合法/非法 JSON | ✅ 合法 → record；非法 → 抛 `AI_PARSE_FAILED` |
 | API 契约 | MockMvc / `@WebMvcTest` | ✅ 5 页核心端点 happy path + 错误码 |
+| 日期计算 | 单元测试 | ✅ 按 `families.timezone` 计算 familyLocalDate，不依赖 DB `CURRENT_DATE` |
 | Flyway migration | 启动即验证 | ✅ schema 能干净建表 |
 | 真实 DeepSeek 调用 | 集成测试，`@Disabled` 或 profile 隔离 | ❌ P1 不强制，手动校准期用 |
 
@@ -471,12 +484,12 @@ P1 不追求高覆盖率，但 AI 闭环和敏感过滤必须有测试护栏（�
 ### 9.1 功能闭环（全部成立才算 P1 完成）
 
 1. 能创建/编辑家庭档案和 4 个成员。
-2. 能提交一条 journal，当天可多条，`ai_allowed=false` 的记录不进 AI 上下文（有测试）。
+2. 能提交一条 journal，当天可多条，`ai_allowed=false` 的记录不进 AI 上下文，`memory_candidate_allowed=false` 的记录不生成记忆候选（有测试）。
 3. AI 总结页点「生成今日总结」→ 10–30s 返回结构化结果，五状态机正确。
 4. 总结含明日行动（1 条）+ 记忆候选（≥0 条）+ 风险提醒（可空）。
-5. 当天新增 journal 后，AI 总结页正确显示 stale 态并支持重新生成。
+5. 当天新增 journal 后，AI 总结页正确显示 stale 态并支持重新生成；重新生成不删除 confirmed/rejected 候选，不丢已填写反馈。
 6. 记忆候选能确认（→ family_memories）/ 拒绝 / 编辑，sensitive 候选有二次确认。
-7. 首页显示 `for_date=today` 的明日行动，能标记 done/skipped + score + note。
+7. 首页按家庭时区显示 `for_date=familyLocalDate` 的明日行动，能标记 done/skipped + score + note。
 8. 能导出当月 Markdown。
 
 ### 9.2 非功能
@@ -487,7 +500,7 @@ P1 不追求高覆盖率，但 AI 闭环和敏感过滤必须有测试护栏（�
 
 ### 9.3 明确不算 P1 完成（防范围蔓延）
 
-记忆检索/搜索、多 Agent、pgvector、移动端原生、语音/图片、周报、多用户、完整 dashboard、温馨家庭风视觉。
+删除数据、记忆检索/搜索、多 Agent、pgvector、移动端原生、语音/图片、周报、多用户、完整 dashboard、温馨家庭风视觉。
 
 ---
 

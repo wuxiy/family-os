@@ -1,0 +1,435 @@
+'use client';
+
+import type { AiSettings, ApiError, Family, FamilyMember, MemberRequest, MemberRole } from '@family-os/types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Download, LogOut, Plus, Save, Trash2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { API_BASE, ApiException, api } from '@/lib/api-client';
+import { logout } from '@/lib/auth';
+import { todayIso } from '@/lib/date';
+
+const roles: Array<{ value: MemberRole; label: string }> = [
+  { value: 'father', label: '爸爸' },
+  { value: 'mother', label: '妈妈' },
+  { value: 'child', label: '孩子' },
+  { value: 'grandmother', label: '奶奶/外婆' },
+  { value: 'other', label: '其他' },
+];
+
+function emptyMember(): MemberRequest {
+  return { displayName: '', role: 'other', birthDate: null, notes: '' };
+}
+
+export default function SettingsPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { data: family } = useQuery<Family>({ queryKey: ['family'], queryFn: () => api.get('/families/me') });
+  const { data: members = [] } = useQuery<FamilyMember[]>({ queryKey: ['members'], queryFn: () => api.get('/members') });
+  const { data: aiSettings } = useQuery<AiSettings>({
+    queryKey: ['ai-settings'],
+    queryFn: () => api.get('/ai/settings'),
+  });
+  const [familyName, setFamilyName] = useState('');
+  const [timezone, setTimezone] = useState('Asia/Shanghai');
+  const [newMember, setNewMember] = useState<MemberRequest>(() => emptyMember());
+  const [exportMonth, setExportMonth] = useState(() => todayIso().slice(0, 7));
+  const [isExporting, setIsExporting] = useState(false);
+  const maxDate = todayIso();
+
+  useEffect(() => {
+    if (family) {
+      setFamilyName(family.name);
+      setTimezone(family.timezone);
+    }
+  }, [family]);
+
+  const saveFamily = useMutation({
+    mutationFn: () => api.put<Family>('/families/me', { name: familyName, timezone }),
+    onSuccess: () => {
+      toast.success('家庭档案已保存');
+      queryClient.invalidateQueries({ queryKey: ['family'] });
+    },
+    onError: (error) => toastApiError(error, '保存家庭档案失败'),
+  });
+
+  const createMember = useMutation({
+    mutationFn: () => api.post<FamilyMember>('/members', newMember),
+    onSuccess: () => {
+      setNewMember(emptyMember());
+      queryClient.invalidateQueries({ queryKey: ['members'] });
+      toast.success('成员已添加');
+    },
+    onError: (error) => toastApiError(error, '添加成员失败'),
+  });
+
+  const updateMember = useMutation({
+    mutationFn: (payload: { id: number; request: MemberRequest }) =>
+      api.put<FamilyMember>(`/members/${payload.id}`, payload.request),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['members'] });
+      toast.success('成员已更新');
+    },
+    onError: (error) => toastApiError(error, '更新成员失败'),
+  });
+
+  const deleteMember = useMutation({
+    mutationFn: (id: number) => api.del<void>(`/members/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['members'] });
+      toast.success('成员已删除');
+    },
+    onError: (error) => toastApiError(error, '删除成员失败'),
+  });
+
+  async function exit() {
+    await logout();
+    router.push('/login');
+  }
+
+  async function exportMarkdown() {
+    if (!exportMonth) {
+      toast.error('请选择导出月份');
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      const response = await fetch(`${API_BASE}/export/monthly?month=${encodeURIComponent(exportMonth)}`, {
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        throw new Error(await readApiErrorMessage(response));
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `familyos-${exportMonth}.md`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.success('Markdown 已导出');
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : '导出失败');
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  return (
+    <div className="page-stack">
+      <header className="page-header">
+        <div>
+          <h1 className="page-title">设置</h1>
+          <p className="muted">第一版只保留家庭档案、AI 状态和必要数据入口。</p>
+        </div>
+        <button className="button button-secondary" type="button" onClick={exit}>
+          <LogOut size={17} />
+          退出
+        </button>
+      </header>
+
+      <div className="settings-grid">
+        <section className="panel form-grid">
+          <h2 className="panel-title">家庭档案</h2>
+          <label className="field">
+            <span>家庭名称</span>
+            <input className="input" value={familyName} onChange={(event) => setFamilyName(event.target.value)} />
+          </label>
+          <label className="field">
+            <span>家庭时区</span>
+            <input className="input" value={timezone} onChange={(event) => setTimezone(event.target.value)} />
+          </label>
+          <button
+            className="button button-primary"
+            type="button"
+            disabled={saveFamily.isPending || !familyName.trim()}
+            onClick={() => saveFamily.mutate()}
+          >
+            <Save size={17} />
+            {saveFamily.isPending ? '保存中' : '保存家庭档案'}
+          </button>
+        </section>
+
+        <section className="panel form-grid">
+          <h2 className="panel-title">AI 设置</h2>
+          <AiSettingRow
+            title="Provider"
+            description={`${formatProvider(aiSettings?.provider)} · ${aiSettings?.modelName ?? '读取中'}`}
+            status="启用"
+            selected
+          />
+          <AiSettingRow
+            title="Prompt"
+            description={`daily-family-summary · ${aiSettings?.promptVersion ?? '读取中'}`}
+            status={aiSettings?.promptVersion ?? '读取中'}
+            selected={Boolean(aiSettings?.promptVersion)}
+          />
+          <AiSettingRow
+            title="API Key"
+            description={
+              aiSettings
+                ? aiSettings.apiKeyConfigured
+                  ? '后端已配置 DeepSeek API Key。'
+                  : '后端尚未配置 DeepSeek API Key。'
+                : '读取后端密钥配置状态。'
+            }
+            status={aiSettings ? (aiSettings.apiKeyConfigured ? '已配置' : '未配置') : '读取中'}
+            selected={Boolean(aiSettings?.apiKeyConfigured)}
+            warning={aiSettings?.apiKeyConfigured === false}
+          />
+          <AiSettingRow
+            title="云模型许可"
+            description="由后端配置控制，P1 显示为只读。"
+            status={aiSettings ? (aiSettings.cloudAllowed ? '允许' : '禁用') : '读取中'}
+            selected={Boolean(aiSettings?.cloudAllowed)}
+            warning={aiSettings?.cloudAllowed === false}
+          />
+          <AiSettingRow
+            title="Fake AI"
+            description={aiSettings?.baseUrl ? `Base URL · ${aiSettings.baseUrl}` : '读取后端模型连接状态。'}
+            status={aiSettings ? (aiSettings.fakeResponseEnabled ? '开启' : '关闭') : '读取中'}
+            selected={aiSettings?.fakeResponseEnabled === false}
+            warning={Boolean(aiSettings?.fakeResponseEnabled)}
+          />
+        </section>
+
+        <section className="panel form-grid">
+          <h2 className="panel-title">数据设置</h2>
+          <AiSettingRow
+            title="Markdown 导出"
+            description="导出当月日志和已确认家庭记忆。"
+            status="可用"
+            selected
+          />
+          <div className="form-row">
+            <input className="input" type="month" value={exportMonth} onChange={(event) => setExportMonth(event.target.value)} />
+            <button
+              className="button button-secondary"
+              type="button"
+              disabled={!exportMonth || isExporting}
+              onClick={exportMarkdown}
+            >
+              <Download size={17} />
+              {isExporting ? '导出中' : '导出 Markdown'}
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <section className="panel form-grid">
+        <h2 className="panel-title">家庭成员</h2>
+        <div className="candidate-list">
+          {members.map((member) => (
+            <MemberRow
+              key={member.id}
+              member={member}
+              disabled={updateMember.isPending || deleteMember.isPending}
+              onSave={(request) => updateMember.mutate({ id: member.id, request })}
+              onDelete={() => deleteMember.mutate(member.id)}
+            />
+          ))}
+        </div>
+        <div className="card form-grid">
+          <div className="form-row">
+            <label className="field">
+              <span>成员名称</span>
+              <input
+                className="input"
+                value={newMember.displayName}
+                onChange={(event) => setNewMember((current) => ({ ...current, displayName: event.target.value }))}
+              />
+            </label>
+            <label className="field">
+              <span>角色</span>
+              <select
+                className="select"
+                value={newMember.role}
+                onChange={(event) => setNewMember((current) => ({ ...current, role: event.target.value as MemberRole }))}
+              >
+                {roles.map((role) => (
+                  <option key={role.value} value={role.value}>
+                    {role.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="form-row">
+            <label className="field">
+              <span>生日</span>
+              <input
+                className="input"
+                type="date"
+                value={newMember.birthDate ?? ''}
+                max={maxDate}
+                onChange={(event) => setNewMember((current) => ({ ...current, birthDate: event.target.value || null }))}
+              />
+            </label>
+            <label className="field">
+              <span>备注</span>
+              <input
+                className="input"
+                value={newMember.notes ?? ''}
+                onChange={(event) => setNewMember((current) => ({ ...current, notes: event.target.value }))}
+              />
+            </label>
+          </div>
+          <button
+            className="button button-soft"
+            type="button"
+            disabled={!newMember.displayName.trim() || createMember.isPending}
+            onClick={() => createMember.mutate()}
+          >
+            <Plus size={17} />
+            {createMember.isPending ? '添加中' : '添加成员'}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function AiSettingRow({
+  title,
+  description,
+  status,
+  selected,
+  warning,
+}: {
+  title: string;
+  description: string;
+  status: string;
+  selected?: boolean;
+  warning?: boolean;
+}) {
+  const className = `chip ${warning ? 'warning' : selected ? 'selected' : ''}`.trim();
+  return (
+    <div className="toggle-row">
+      <span>
+        <strong>{title}</strong>
+        <br />
+        <small className="muted">{description}</small>
+      </span>
+      <span className={className}>{status}</span>
+    </div>
+  );
+}
+
+function formatProvider(value: string | undefined) {
+  if (!value) {
+    return '读取中';
+  }
+  return value === 'deepseek' ? 'DeepSeek' : value;
+}
+
+function toastApiError(error: unknown, fallback: string) {
+  toast.error(error instanceof ApiException ? error.error.message : fallback);
+}
+
+async function readApiErrorMessage(response: Response) {
+  const text = await response.text();
+  if (!text) {
+    return response.statusText || '导出失败';
+  }
+  try {
+    const error = JSON.parse(text) as Partial<ApiError>;
+    return error.message || response.statusText || '导出失败';
+  } catch {
+    return response.statusText || '导出失败';
+  }
+}
+
+function MemberRow({
+  member,
+  disabled,
+  onSave,
+  onDelete,
+}: {
+  member: FamilyMember;
+  disabled?: boolean;
+  onSave: (request: MemberRequest) => void;
+  onDelete: () => void;
+}) {
+  const [request, setRequest] = useState<MemberRequest>({
+    displayName: member.displayName,
+    role: member.role,
+    birthDate: member.birthDate,
+    notes: member.notes,
+  });
+  const maxDate = todayIso();
+
+  useEffect(() => {
+    setRequest({
+      displayName: member.displayName,
+      role: member.role,
+      birthDate: member.birthDate,
+      notes: member.notes,
+    });
+  }, [member.id, member.displayName, member.role, member.birthDate, member.notes]);
+
+  return (
+    <div className="card form-grid">
+      <div className="form-row">
+        <label className="field">
+          <span>成员名称</span>
+          <input
+            className="input"
+            value={request.displayName}
+            onChange={(event) => setRequest((current) => ({ ...current, displayName: event.target.value }))}
+          />
+        </label>
+        <label className="field">
+          <span>角色</span>
+          <select
+            className="select"
+            value={request.role}
+            onChange={(event) => setRequest((current) => ({ ...current, role: event.target.value as MemberRole }))}
+          >
+            {roles.map((role) => (
+              <option key={role.value} value={role.value}>
+                {role.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="form-row">
+        <label className="field">
+          <span>生日</span>
+          <input
+            className="input"
+            type="date"
+            value={request.birthDate ?? ''}
+            max={maxDate}
+            onChange={(event) => setRequest((current) => ({ ...current, birthDate: event.target.value || null }))}
+          />
+        </label>
+        <label className="field">
+          <span>备注</span>
+          <input
+            className="input"
+            value={request.notes ?? ''}
+            onChange={(event) => setRequest((current) => ({ ...current, notes: event.target.value }))}
+          />
+        </label>
+      </div>
+      <div className="button-row">
+        <button
+          className="button button-primary"
+          type="button"
+          disabled={disabled || !request.displayName.trim()}
+          onClick={() => onSave(request)}
+        >
+          <Save size={16} />
+          保存
+        </button>
+        <button className="button button-danger" type="button" disabled={disabled} onClick={onDelete}>
+          <Trash2 size={16} />
+          删除
+        </button>
+      </div>
+    </div>
+  );
+}

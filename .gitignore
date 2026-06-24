@@ -1,0 +1,13 @@
+node_modules/
+.turbo/
+.next/
+dist/
+*.tsbuildinfo
+*.env
+!.env.example
+.env.local
+.idea/
+.gradle/
+build/
+services/api/build/
+*.log

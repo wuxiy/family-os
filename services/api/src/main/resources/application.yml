@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: familyos-api
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME:familyos}
+    password: ${DATABASE_PASSWORD:familyos}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  ai:
+    deepseek:
+      api-key: ${DEEPSEEK_API_KEY:}
+      base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+      chat:
+        options:
+          model: ${DEEPSEEK_MODEL:deepseek-chat}
+
+familyos:
+  owner-password: ${FAMILYOS_OWNER_PASSWORD:changeme}
+  ai:
+    prompt:
+      daily-summary:
+        version: ${APP_AI_PROMPT_DAILY_SUMMARY_VERSION:v1}
+    cloud-allowed: ${FAMILYOS_AI_CLOUD_ALLOWED:true}
+    fake-response:
+      enabled: ${FAMILYOS_AI_FAKE_RESPONSE_ENABLED:false}
+
+server:
+  port: 8080

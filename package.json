@@ -1,0 +1,23 @@
+{
+  "name": "family-os",
+  "private": true,
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "pnpm --filter @family-os/web dev",
+    "dev:api": "bash -lc 'set -a; [ -f .env ] && source .env; set +a; cd services/api && ./gradlew bootRun'",
+    "build": "turbo run build",
+    "build:api": "cd services/api && ./gradlew bootJar",
+    "lint": "turbo run lint",
+    "test:api": "cd services/api && ./gradlew test",
+    "verify": "pnpm lint && pnpm build && pnpm test:api && pnpm build:api && bash -n scripts/acceptance-smoke.sh",
+    "acceptance:smoke": "bash scripts/acceptance-smoke.sh",
+    "compose:postgres": "docker compose -f infra/docker-compose.yml up -d postgres",
+    "compose:up": "docker compose -f infra/docker-compose.yml up -d --build",
+    "compose:down": "docker compose -f infra/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.0",
+    "typescript": "^5.5.0"
+  }
+}
