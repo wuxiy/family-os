@@ -119,6 +119,6 @@ function summaryResultToView(result: SummaryResult): SummaryView {
     },
     stale: result.summary.stale,
     suggestion: result.suggestion,
-    candidates: result.candidates,
+    candidates: result.candidates ?? [],
   };
 }

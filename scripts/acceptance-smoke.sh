@@ -191,6 +191,20 @@ if [[ "$suggestion_for_date_alias_id" != "$suggestion_id" ]]; then
   exit 1
 fi
 
+echo "==> Feedback suggestion"
+api_expect_status PATCH "/suggestions/$suggestion_id" 400 '{"status":"done"}'
+api_expect_status PATCH "/suggestions/$suggestion_id" 400 '{"status":"pending","feedback_score":3}'
+api_expect_status PATCH "/suggestions/$suggestion_id" 400 '{"status":"pending","feedback_note":"还没执行先记录"}'
+api PATCH "/suggestions/$suggestion_id" '{"status":"done","feedback_score":4,"feedback_note":"验收反馈：可执行"}' "$WORK_DIR/feedback.json"
+feedback_status="$(json_get "$WORK_DIR/feedback.json" status)"
+feedback_score="$(json_get "$WORK_DIR/feedback.json" feedbackScore)"
+feedback_note="$(json_get "$WORK_DIR/feedback.json" feedbackNote)"
+if [[ "$feedback_status" != "done" || "$feedback_score" != "4" || "$feedback_note" != "验收反馈：可执行" ]]; then
+  echo "Expected persisted feedback status/score/note, got $feedback_status/$feedback_score/$feedback_note" >&2
+  exit 1
+fi
+api_expect_status DELETE "/summaries?date=$DATE" 400 "" "$WORK_DIR/summary-delete-blocked-by-feedback.json"
+
 echo "==> Edit candidate"
 api PATCH "/memory-candidates/$candidate_id" '{"title":"编辑后的记忆候选","content":"编辑后的候选正文"}' "$WORK_DIR/candidate-edited.json"
 edited_candidate_title="$(json_get "$WORK_DIR/candidate-edited.json" title)"
@@ -215,16 +229,6 @@ api PATCH "/memories/$memory_id" "{\"title\":\"编辑后的家庭记忆\",\"cont
 updated_memory_title="$(json_get "$WORK_DIR/memory-updated.json" title)"
 if [[ "$updated_memory_title" != "编辑后的家庭记忆" ]]; then
   echo "Expected updated memory title to persist" >&2
-  exit 1
-fi
-
-echo "==> Feedback suggestion"
-api PATCH "/suggestions/$suggestion_id" '{"status":"done","feedback_score":4,"feedback_note":"验收反馈：可执行"}' "$WORK_DIR/feedback.json"
-feedback_status="$(json_get "$WORK_DIR/feedback.json" status)"
-feedback_score="$(json_get "$WORK_DIR/feedback.json" feedbackScore)"
-feedback_note="$(json_get "$WORK_DIR/feedback.json" feedbackNote)"
-if [[ "$feedback_status" != "done" || "$feedback_score" != "4" || "$feedback_note" != "验收反馈：可执行" ]]; then
-  echo "Expected persisted feedback status/score/note, got $feedback_status/$feedback_score/$feedback_note" >&2
   exit 1
 fi
 

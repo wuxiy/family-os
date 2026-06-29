@@ -298,6 +298,90 @@ class FamilyCoachServiceUnitTest {
         verifyNoInteractions(summaries, suggestions, candidates, assembler, promptLoader);
     }
 
+    @Test
+    void generateSummaryDoesNotWriteRowsWhenModelCallFails() {
+        FamilyRepository families = mock(FamilyRepository.class);
+        MemberRepository members = mock(MemberRepository.class);
+        JournalService journals = mock(JournalService.class);
+        AiSummaryRepository summaries = mock(AiSummaryRepository.class);
+        SuggestionRepository suggestions = mock(SuggestionRepository.class);
+        CandidateRepository candidates = mock(CandidateRepository.class);
+        ContextAssembler assembler = mock(ContextAssembler.class);
+        PromptLoader promptLoader = mock(PromptLoader.class);
+        LocalDate date = LocalDate.parse("2026-06-19");
+
+        when(families.findById(1L)).thenReturn(Optional.of(family()));
+        when(members.findByFamilyId(1L)).thenReturn(List.of());
+        when(journals.byDate(1L, date)).thenReturn(List.of(journal(100L, date)));
+        when(journals.recent(1L, date.minusDays(7), date)).thenReturn(List.of());
+        when(promptLoader.version()).thenReturn("v1");
+        when(promptLoader.dailySummary()).thenReturn("{context}\n{outputSchema}");
+        when(assembler.assemble(any(), any(), any(), any(), any())).thenReturn("context");
+
+        FamilyCoachService service = new FamilyCoachService(
+                families,
+                members,
+                journals,
+                summaries,
+                suggestions,
+                candidates,
+                assembler,
+                promptLoader,
+                true,
+                "deepseek-chat",
+                ignored -> {
+                    throw new IllegalStateException("timeout");
+                },
+                true,
+                Clock.fixed(Instant.parse("2026-06-19T08:00:00Z"), ZoneOffset.UTC));
+
+        assertThatThrownBy(() -> service.generateSummary(1L, date))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("调用模型失败: timeout");
+        verifyNoInteractions(summaries, suggestions, candidates);
+    }
+
+    @Test
+    void generateSummaryDoesNotWriteRowsWhenModelOutputCannotBeParsed() {
+        FamilyRepository families = mock(FamilyRepository.class);
+        MemberRepository members = mock(MemberRepository.class);
+        JournalService journals = mock(JournalService.class);
+        AiSummaryRepository summaries = mock(AiSummaryRepository.class);
+        SuggestionRepository suggestions = mock(SuggestionRepository.class);
+        CandidateRepository candidates = mock(CandidateRepository.class);
+        ContextAssembler assembler = mock(ContextAssembler.class);
+        PromptLoader promptLoader = mock(PromptLoader.class);
+        LocalDate date = LocalDate.parse("2026-06-19");
+
+        when(families.findById(1L)).thenReturn(Optional.of(family()));
+        when(members.findByFamilyId(1L)).thenReturn(List.of());
+        when(journals.byDate(1L, date)).thenReturn(List.of(journal(100L, date)));
+        when(journals.recent(1L, date.minusDays(7), date)).thenReturn(List.of());
+        when(promptLoader.version()).thenReturn("v1");
+        when(promptLoader.dailySummary()).thenReturn("{context}\n{outputSchema}");
+        when(assembler.assemble(any(), any(), any(), any(), any())).thenReturn("context");
+
+        FamilyCoachService service = new FamilyCoachService(
+                families,
+                members,
+                journals,
+                summaries,
+                suggestions,
+                candidates,
+                assembler,
+                promptLoader,
+                true,
+                "deepseek-chat",
+                ignored -> "not json",
+                true,
+                Clock.fixed(Instant.parse("2026-06-19T08:00:00Z"), ZoneOffset.UTC));
+
+        assertThatThrownBy(() -> service.generateSummary(1L, date))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("解析模型输出失败");
+        verifyNoInteractions(summaries, suggestions, candidates);
+    }
+
     private static Family family() {
         Instant createdAt = Instant.parse("2026-06-01T00:00:00Z");
         return new Family(1L, "我的家庭", "Asia/Shanghai", createdAt, createdAt);

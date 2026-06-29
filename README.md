@@ -24,13 +24,17 @@ FamilyOS 的长期目标不是成为一个普通的家庭待办工具，也不�
 记录今天 -> 手动生成 AI 总结 -> 明日一个行动 -> 记忆候选确认 -> 家庭记忆沉淀
 ```
 
+P1 验收状态见 `docs/superpowers/plans/2026-06-27-p1-mvp-acceptance-status.md`。
+
 ### 环境
 
 - Node.js 24+
-- pnpm 9
+- pnpm 11.7+
 - JDK 21
 - PostgreSQL 17
 - Docker 可选；`infra/docker-compose.yml` 已包含 `postgres + api + web`，但可以后续手动验证。
+
+API 当前实现栈为 Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0；Spring Boot 4 / Spring AI 2 作为后续升级目标保留。
 
 复制环境变量：
 
@@ -81,7 +85,7 @@ pnpm acceptance:smoke
 
 脚本会先检查 AI 前置条件：`FAMILYOS_AI_CLOUD_ALLOWED=true`，并且 fake AI 已开启或已配置 `DEEPSEEK_API_KEY`。若只想验证产品闭环，推荐使用 fake AI。
 
-脚本覆盖家庭与成员、journal 按日/区间查询、`ai_allowed=false` 强制不进记忆候选、AI 总结生成与重新生成、suggestion `for_date`/`forDate` 查询别名、反馈保存、记忆候选编辑/确认/拒绝、家庭记忆编辑/删除、月度 Markdown 导出和关键校验错误。
+脚本覆盖家庭与成员、journal 按日/区间查询、`ai_allowed=false` 强制不进记忆候选、AI 总结生成与重新生成、summary 删除保护、suggestion `for_date`/`forDate` 查询别名、反馈保存与反馈约束、记忆候选编辑/确认/拒绝、家庭记忆编辑/删除、月度 Markdown 导出和关键校验错误。
 
 脚本默认使用本地今天往前 30 天的验收日期，避免触发未来日期校验，并尽量减少和当天真实家庭数据混在一起。需要指定日期时：
 

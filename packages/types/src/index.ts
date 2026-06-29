@@ -34,8 +34,8 @@ export interface DailyJournal {
   authorMemberId: number | null;
   journalDate: string;
   content: string;
-  involvedMemberIds: number[];
-  tags: string[];
+  involvedMemberIds?: number[];
+  tags?: string[];
   mood: Mood | null;
   hasConflict: boolean;
   memorableMoment: string | null;
@@ -88,7 +88,7 @@ export interface AiSuggestion {
   forDate: string;
   title: string;
   reason: string | null;
-  steps: string[];
+  steps?: string[];
   suggestedWords: string | null;
   status: SuggestionStatus;
   feedbackScore: number | null;
@@ -100,7 +100,7 @@ export interface AiSuggestion {
 export interface TomorrowAction {
   title: string;
   reason: string | null;
-  steps: string[];
+  steps?: string[];
   suggestedWords: string | null;
 }
 
@@ -120,11 +120,11 @@ export interface RiskFlag {
 
 export interface DailySummaryOutput {
   summary: string;
-  positiveSignals: string[];
-  attentionPoints: string[];
+  positiveSignals?: string[];
+  attentionPoints?: string[];
   tomorrowAction: TomorrowAction;
-  memoryCandidates: DailySummaryMemoryCandidate[];
-  riskFlags: RiskFlag[];
+  memoryCandidates?: DailySummaryMemoryCandidate[];
+  riskFlags?: RiskFlag[];
 }
 
 export interface AiSummary {
@@ -152,7 +152,7 @@ export interface AiSummaryMeta {
 export interface SummaryResult {
   summary: AiSummary;
   suggestion: AiSuggestion;
-  candidates: MemoryCandidate[];
+  candidates?: MemoryCandidate[];
 }
 
 export interface SummaryRequest {
@@ -183,7 +183,7 @@ export interface MemoryCandidate {
   familyId: number;
   sourceSummaryId: number;
   journalDate: string;
-  sourceJournalIds: number[];
+  sourceJournalIds?: number[];
   title: string;
   content: string;
   reason: string | null;
@@ -199,7 +199,7 @@ export interface FamilyMemory {
   sourceCandidateId: number | null;
   title: string;
   content: string;
-  tags: string[];
+  tags?: string[];
   occurredDate: string;
   sensitivityLevel: Sensitivity;
   createdAt: string;

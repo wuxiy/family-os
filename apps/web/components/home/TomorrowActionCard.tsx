@@ -9,14 +9,16 @@ export function TomorrowActionCard({
   suggestion: AiSuggestion;
   onFeedbackSave: (suggestion: AiSuggestion, request: FeedbackRequest) => Promise<AiSuggestion>;
 }) {
+  const steps = suggestion.steps ?? [];
+
   return (
     <section className="panel action-panel">
       <span className="section-label">明日一个行动</span>
       <h2 className="action-title">{suggestion.title}</h2>
       {suggestion.reason ? <p className="muted">{suggestion.reason}</p> : null}
-      {suggestion.steps.length > 0 ? (
+      {steps.length > 0 ? (
         <ul className="list">
-          {suggestion.steps.map((step, index) => (
+          {steps.map((step, index) => (
             <li key={`${step}-${index}`}>{step}</li>
           ))}
         </ul>

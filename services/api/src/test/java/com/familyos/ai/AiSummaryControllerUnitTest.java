@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
+import com.familyos.journal.AiSuggestion;
 import com.familyos.journal.SuggestionRepository;
 import com.familyos.memory.CandidateRepository;
 import com.familyos.memory.MemoryCandidate;
@@ -94,12 +95,38 @@ class AiSummaryControllerUnitTest {
         when(summaries.findByFamilyIdAndJournalDate(1L, date)).thenReturn(Optional.of(summary));
         when(candidates.findBySourceSummaryIdAndStatus(10L, "confirmed")).thenReturn(List.of());
         when(candidates.findBySourceSummaryIdAndStatus(10L, "rejected")).thenReturn(List.of());
+        when(suggestions.findBySourceSummaryId(10L)).thenReturn(List.of(suggestion("pending", null, null)));
 
         controller.delete(date);
 
         verify(suggestions).deleteBySourceSummaryId(10L);
         verify(candidates).deletePendingBySourceSummaryId(10L);
         verify(summaries).deleteById(10L);
+    }
+
+    @Test
+    void deleteRejectsWhenSummaryHasSuggestionFeedback() {
+        var coach = mock(FamilyCoachService.class);
+        var summaries = mock(AiSummaryRepository.class);
+        var suggestions = mock(SuggestionRepository.class);
+        var candidates = mock(CandidateRepository.class);
+        var families = mock(FamilyRepository.class);
+        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families);
+        LocalDate date = LocalDate.of(2026, 6, 21);
+        AiSummary summary = summary(date);
+
+        when(families.single()).thenReturn(family());
+        when(summaries.findByFamilyIdAndJournalDate(1L, date)).thenReturn(Optional.of(summary));
+        when(candidates.findBySourceSummaryIdAndStatus(10L, "confirmed")).thenReturn(List.of());
+        when(candidates.findBySourceSummaryIdAndStatus(10L, "rejected")).thenReturn(List.of());
+        when(suggestions.findBySourceSummaryId(10L)).thenReturn(List.of(suggestion("done", 4, "执行过")));
+
+        assertThatThrownBy(() -> controller.delete(date))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("当天总结已有建议反馈，不能删除");
+        verify(suggestions, never()).deleteBySourceSummaryId(10L);
+        verify(candidates, never()).deletePendingBySourceSummaryId(10L);
+        verify(summaries, never()).deleteById(10L);
     }
 
     @Test
@@ -143,5 +170,11 @@ class AiSummaryControllerUnitTest {
         Instant now = Instant.parse("2026-06-21T00:00:00Z");
         return new MemoryCandidate(20L, 1L, 10L, LocalDate.of(2026, 6, 21),
                 List.of(100L), "候选", "内容", null, "normal", status, now, now);
+    }
+
+    private static AiSuggestion suggestion(String status, Integer feedbackScore, String feedbackNote) {
+        Instant now = Instant.parse("2026-06-21T00:00:00Z");
+        return new AiSuggestion(30L, 1L, 10L, LocalDate.of(2026, 6, 22),
+                "建议", "理由", List.of("步骤"), "话术", status, feedbackScore, feedbackNote, now, now);
     }
 }

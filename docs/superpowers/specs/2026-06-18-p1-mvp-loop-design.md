@@ -25,7 +25,7 @@ P1 不是「做一个完整家庭操作系统」，而是「一个每日记录�
 来自本轮 brainstorming 的确认，是本设计稿的不可动摇前提：
 
 1. **Phase 0 校准在产品内进行** —— 不单独做手动验证步骤；用真实家庭数据在产品里校准 prompt 和输出。
-2. **DeepSeek 通过 Spring AI 2.x ChatClient 接入** —— 结构化输出（BeanOutputConverter），prompt 模板外部化、带版本。
+2. **DeepSeek 通过 Spring AI ChatClient 接入** —— P1 当前实现采用 JDK 21 + Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0；结构化输出（BeanOutputConverter）、prompt 模板外部化、带版本。Spring Boot 4.1 / Spring AI 2.x 作为后续升级目标保留。
 3. **手动触发总结** —— 提交记录只入库，AI 总结由「AI 总结」页手动触发；无 `ai_tasks` 表、P1 不引入 Redis；重试 = 重新生成。
 4. **按天聚合一条总结** —— `ai_summaries` 以 `(family_id, journal_date)` 为唯一键；当天新增 journal 后旧 summary 标记 stale，需重新生成。
 5. **记忆只做候选确认** —— `family_memories` 为纯文本；pgvector / embedding / 记忆检索全部推迟到 Phase 1.5。
@@ -80,8 +80,8 @@ P1 构建于四个上游文档之上，本稿与它们的关系：
 技术栈（沿用 `TECH_ARCHITECTURE.md` §23）：
 
 ```
-Web: Next.js 16.x + React 19 + TypeScript + Tailwind 4 + shadcn/ui + TanStack Query
-Backend: JDK 25 LTS + Spring Boot 4.1.x + Spring AI 2.x + Spring Web MVC + Spring Security（最小）+ Flyway
+Web: Next.js 16.x + React 19 + TypeScript + Tailwind 4 + 自定义轻量组件 + TanStack Query
+Backend: JDK 21 + Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0 + Spring Web MVC + Spring Security（最小）+ Flyway
 Data: PostgreSQL 17+
 Infra: Docker Compose（P1 仅 postgres + api + web）
 ```
@@ -325,7 +325,7 @@ P1 不做 RAG。上下文 = 家庭档案 + 当天记录 + 近况窗口。
 
 ### 6.1 约束
 
-- Next.js 16 App Router + React 19 + TypeScript + Tailwind 4 + shadcn/ui + TanStack Query。
+- Next.js 16 App Router + React 19 + TypeScript + Tailwind 4 + 自定义轻量组件 + TanStack Query。
 - 数据获取全部走 Java API，不在 Next.js Server Actions 写业务逻辑。
 - P1 不上 OpenAPI → TS client 自动生成（决策 #10），手动维护 `packages/types` DTO。
 - 单 owner，鉴权最小：本地 token（httpOnly cookie）。
@@ -473,7 +473,7 @@ P1 不追求高覆盖率，但 AI 闭环和敏感过滤必须有测试护栏（�
 
 ### 8.3 不测
 
-视觉样式、shadcn/ui 基础组件、Tailwind 类。
+视觉样式、自定义轻量组件基础样式、Tailwind/CSS 类。
 
 ---
 
@@ -508,7 +508,7 @@ P1 不追求高覆盖率，但 AI 闭环和敏感过滤必须有测试护栏（�
 
 延续 `TECH_ARCHITECTURE.md` §22 与 `IMPLEMENTATION_PLAN.md` §3.2：
 
-- **Spring Boot 4.1 / Spring AI 2.x 兼容性**：若 DeepSeek starter 不稳定，保留降级到 Spring Boot 3.5.x + JDK 21/25 的路径；ModelGateway 抽象可在 P1 之后再加。
+- **Spring Boot 4.1 / Spring AI 2.x 兼容性**：P1 已采用 JDK 21 + Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0 作为可运行实现栈；Spring Boot 4.1 / Spring AI 2.x 保留为后续升级目标。ModelGateway 抽象可在 P1 之后再加。
 - **DeepSeek 输出不稳定**：强制结构化输出 + `safetyBoundaries` + 风险场景只提醒不诊断；校准期通过手动触发 + 重新生成迭代 prompt 版本。
 - **Phase 0 未独立验证**：风险已由「产品内校准」吸收（决策 #1），prompt 可热替换（决策 #7）+ 重新生成（决策 #8）支撑快速迭代。
 - **范围蔓延**：§2.2、§9.3 两处「明确不做」清单作为护栏。

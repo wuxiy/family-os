@@ -199,6 +199,12 @@ function SummaryBody({
   onGenerate: () => void;
   isGenerating: boolean;
 }) {
+  const steps = output.tomorrowAction.steps ?? [];
+  const positiveSignals = output.positiveSignals ?? [];
+  const attentionPoints = output.attentionPoints ?? [];
+  const riskFlags = output.riskFlags ?? [];
+  const safeCandidates = candidates ?? [];
+
   async function copyWords() {
     if (!output.tomorrowAction.suggestedWords) {
       return;
@@ -220,9 +226,9 @@ function SummaryBody({
           </div>
           <h2 className="action-title">{output.tomorrowAction.title}</h2>
           {output.tomorrowAction.reason ? <p>{output.tomorrowAction.reason}</p> : null}
-          {output.tomorrowAction.steps.length > 0 ? (
+          {steps.length > 0 ? (
             <ul className="list">
-              {output.tomorrowAction.steps.map((step, index) => (
+              {steps.map((step, index) => (
                 <li key={`${step}-${index}`}>{step}</li>
               ))}
             </ul>
@@ -241,16 +247,16 @@ function SummaryBody({
         <section className="panel">
           <h2 className="panel-title">今日家庭总结</h2>
           <p>{output.summary}</p>
-          <ListBlock title="值得肯定" items={output.positiveSignals} positive />
-          <ListBlock title="需要注意" items={output.attentionPoints} />
+          <ListBlock title="值得肯定" items={positiveSignals} positive />
+          <ListBlock title="需要注意" items={attentionPoints} />
         </section>
 
-        {output.riskFlags.length > 0 ? (
+        {riskFlags.length > 0 ? (
           <section className="panel" style={{ borderColor: 'rgba(159, 106, 19, 0.32)' }}>
             <h2 className="panel-title" style={{ color: 'var(--warning)' }}>
               风险提醒
             </h2>
-            {output.riskFlags.map((risk, index) => (
+            {riskFlags.map((risk, index) => (
               <p key={`${risk.message}-${index}`}>
                 {risk.message} <span className="muted">（{risk.boundary}）</span>
               </p>
@@ -262,10 +268,10 @@ function SummaryBody({
       <aside className="page-stack">
         <section className="panel">
           <span className="section-label">记忆候选</span>
-          <h2 className="panel-title">{candidates.length} 条待确认</h2>
+          <h2 className="panel-title">{safeCandidates.length} 条待确认</h2>
           <div className="candidate-list">
-            {candidates.length === 0 ? <p className="muted">没有新的记忆候选。</p> : null}
-            {candidates.slice(0, 3).map((candidate) => (
+            {safeCandidates.length === 0 ? <p className="muted">没有新的记忆候选。</p> : null}
+            {safeCandidates.slice(0, 3).map((candidate) => (
               <div key={candidate.id} className="card">
                 <strong>{candidate.title}</strong>
                 <p className="muted">{candidate.reason}</p>
@@ -317,7 +323,8 @@ function formatDateTime(value: string) {
 }
 
 function ListBlock({ title, items, positive }: { title: string; items: string[]; positive?: boolean }) {
-  if (items.length === 0) {
+  const safeItems = items ?? [];
+  if (safeItems.length === 0) {
     return null;
   }
   return (
@@ -326,7 +333,7 @@ function ListBlock({ title, items, positive }: { title: string; items: string[];
         {title}
       </span>
       <ul className="list">
-        {items.map((item, index) => (
+        {safeItems.map((item, index) => (
           <li key={`${item}-${index}`}>{item}</li>
         ))}
       </ul>

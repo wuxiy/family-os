@@ -40,4 +40,20 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().code()).isEqualTo("AI_PROVIDER_NOT_CONFIGURED");
         assertThat(response.getBody().retryable()).isFalse();
     }
+
+    @Test
+    void retryableAiFailuresReturnBadGateway() {
+        var callFailed = handler.handleBusiness(new BusinessException(ErrorCode.AI_CALL_FAILED, "模型调用失败"));
+        var parseFailed = handler.handleBusiness(new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型解析失败"));
+
+        assertThat(callFailed.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(callFailed.getBody()).isNotNull();
+        assertThat(callFailed.getBody().code()).isEqualTo("AI_CALL_FAILED");
+        assertThat(callFailed.getBody().retryable()).isTrue();
+
+        assertThat(parseFailed.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(parseFailed.getBody()).isNotNull();
+        assertThat(parseFailed.getBody().code()).isEqualTo("AI_PARSE_FAILED");
+        assertThat(parseFailed.getBody().retryable()).isTrue();
+    }
 }

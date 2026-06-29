@@ -51,7 +51,7 @@ function FamilyMemoryItem({
   const [content, setContent] = useState(memory.content);
   const [occurredDate, setOccurredDate] = useState(memory.occurredDate);
   const [sensitivityLevel, setSensitivityLevel] = useState<Sensitivity>(memory.sensitivityLevel);
-  const [tagsText, setTagsText] = useState(memory.tags.join('、'));
+  const [tagsText, setTagsText] = useState((memory.tags ?? []).join('、'));
   const maxDate = todayIso();
 
   useEffect(() => {
@@ -60,7 +60,7 @@ function FamilyMemoryItem({
       setContent(memory.content);
       setOccurredDate(memory.occurredDate);
       setSensitivityLevel(memory.sensitivityLevel);
-      setTagsText(memory.tags.join('、'));
+      setTagsText((memory.tags ?? []).join('、'));
     }
   }, [memory.title, memory.content, memory.occurredDate, memory.sensitivityLevel, memory.tags, editing]);
 
@@ -137,9 +137,9 @@ function FamilyMemoryItem({
         </span>
       </div>
       <p>{memory.content}</p>
-      {memory.tags.length > 0 ? (
+      {(memory.tags ?? []).length > 0 ? (
         <div className="chip-row">
-          {memory.tags.map((tag) => (
+          {(memory.tags ?? []).map((tag) => (
             <span key={tag} className="chip">
               {tag}
             </span>

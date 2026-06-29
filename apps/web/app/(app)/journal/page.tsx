@@ -160,7 +160,7 @@ export default function JournalPage() {
                 </div>
                 <p>{journal.content}</p>
                 <div className="chip-row">
-                  {journal.tags.map((tag) => (
+                  {(journal.tags ?? []).map((tag) => (
                     <span key={tag} className="chip">
                       {tag}
                     </span>
@@ -189,8 +189,8 @@ function journalToRequest(journal: DailyJournal): JournalRequest {
     journalDate: journal.journalDate,
     authorMemberId: journal.authorMemberId,
     content: journal.content,
-    involvedMemberIds: journal.involvedMemberIds,
-    tags: journal.tags,
+    involvedMemberIds: journal.involvedMemberIds ?? [],
+    tags: journal.tags ?? [],
     mood: journal.mood,
     hasConflict: journal.hasConflict,
     memorableMoment: journal.memorableMoment,

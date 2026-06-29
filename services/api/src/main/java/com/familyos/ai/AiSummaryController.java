@@ -97,6 +97,9 @@ public class AiSummaryController {
                     || !candidates.findBySourceSummaryIdAndStatus(summary.id(), "rejected").isEmpty()) {
                 throw new BusinessException(ErrorCode.VALIDATION_ERROR, "当天总结已有候选处理记录，不能删除");
             }
+            if (suggestions.findBySourceSummaryId(summary.id()).stream().anyMatch(AiSummaryController::hasFeedback)) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "当天总结已有建议反馈，不能删除");
+            }
             suggestions.deleteBySourceSummaryId(summary.id());
             candidates.deletePendingBySourceSummaryId(summary.id());
             summaries.deleteById(summary.id());
@@ -109,7 +112,13 @@ public class AiSummaryController {
                 summary.modelProvider(),
                 summary.modelName(),
                 summary.promptVersion(),
-                summary.createdAt(),
-                summary.updatedAt());
+            summary.createdAt(),
+            summary.updatedAt());
+    }
+
+    private static boolean hasFeedback(AiSuggestion suggestion) {
+        return !"pending".equals(suggestion.status())
+                || suggestion.feedbackScore() != null
+                || (suggestion.feedbackNote() != null && !suggestion.feedbackNote().isBlank());
     }
 }

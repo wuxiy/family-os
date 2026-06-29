@@ -98,7 +98,7 @@ export default function HomePage() {
                   <p>{recentJournals[0].content}</p>
                 </div>
                 <div className="chip-row">
-                  {recentJournals[0].tags.map((tag) => (
+                  {(recentJournals[0].tags ?? []).map((tag) => (
                     <span key={tag} className="chip">
                       {tag}
                     </span>
