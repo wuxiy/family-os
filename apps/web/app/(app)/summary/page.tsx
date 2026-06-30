@@ -6,7 +6,7 @@ import { CalendarDays, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { AiSummaryPanel } from '@/components/summary/AiSummaryPanel';
 import { ApiException, api } from '@/lib/api-client';
-import { todayIso } from '@/lib/date';
+import { dateParamOrToday, todayIso } from '@/lib/date';
 import { useEffect, useState } from 'react';
 
 export default function SummaryPage() {
@@ -101,8 +101,7 @@ function initialDate() {
   if (typeof window === 'undefined') {
     return today;
   }
-  const requestedDate = new URLSearchParams(window.location.search).get('date');
-  return requestedDate && requestedDate <= today ? requestedDate : today;
+  return dateParamOrToday(window.location.search);
 }
 
 function summaryResultToView(result: SummaryResult): SummaryView {

@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { DailyJournalForm } from '@/components/journal/DailyJournalForm';
 import { ApiException, api } from '@/lib/api-client';
-import { todayIso } from '@/lib/date';
+import { dateParamOrToday, todayIso } from '@/lib/date';
 
 export default function JournalPage() {
   const router = useRouter();
@@ -206,6 +206,5 @@ function initialDate() {
   if (typeof window === 'undefined') {
     return today;
   }
-  const requestedDate = new URLSearchParams(window.location.search).get('date');
-  return requestedDate && requestedDate <= today ? requestedDate : today;
+  return dateParamOrToday(window.location.search);
 }

@@ -38,6 +38,7 @@ Spring Boot 4 / Spring AI 2 保留为后续升级目标，不作为 P1 当前运
 - `AI_CALL_FAILED` / `AI_PARSE_FAILED` 返回 `502` 且 `retryable=true`，供前端显示重试。
 - 首页最近记录对缺失 `tags` 的历史/异常数据做兜底，避免整页崩溃。
 - 前端 DTO 将历史/异常响应中可能缺省的数组声明为可选，并在页面层归一化为空数组，避免单个坏响应拖垮工作台。
+- 前端日期工具统一生成本地 `YYYY-MM-DD`，并校验 URL `date` 参数，避免非法日期触发无效 API 请求。
 - pnpm 版本固定到 `11.7.0`，并显式允许 `sharp` build script，保证非交互验证可复现。
 
 ## 4. 手动验证命令
