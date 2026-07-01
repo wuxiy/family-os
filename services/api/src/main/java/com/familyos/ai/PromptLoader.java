@@ -10,10 +10,13 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class PromptLoader {
+    private static final String DEFAULT_VERSION = "v2";
+    private static final String VERSION_PATTERN = "v\\d+";
+
     private final String dailySummaryVersion;
 
-    public PromptLoader(@Value("${familyos.ai.prompt.daily-summary.version:v1}") String dailySummaryVersion) {
-        this.dailySummaryVersion = dailySummaryVersion;
+    public PromptLoader(@Value("${familyos.ai.prompt.daily-summary.version:v2}") String dailySummaryVersion) {
+        this.dailySummaryVersion = normalizeVersion(dailySummaryVersion);
     }
 
     public String dailySummary() {
@@ -27,5 +30,13 @@ public class PromptLoader {
 
     public String version() {
         return dailySummaryVersion;
+    }
+
+    static String normalizeVersion(String version) {
+        String normalized = version == null || version.isBlank() ? DEFAULT_VERSION : version.trim();
+        if (!normalized.matches(VERSION_PATTERN)) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "prompt 版本无效: " + normalized);
+        }
+        return normalized;
     }
 }

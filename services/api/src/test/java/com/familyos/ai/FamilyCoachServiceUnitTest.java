@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -262,6 +263,55 @@ class FamilyCoachServiceUnitTest {
     }
 
     @Test
+    void generateSummaryDropsMemoryCandidateReferencingMemoryDisallowedJournal() {
+        Clock clock = Clock.fixed(Instant.parse("2026-06-19T08:00:00Z"), ZoneOffset.UTC);
+        FamilyRepository families = mock(FamilyRepository.class);
+        MemberRepository members = mock(MemberRepository.class);
+        JournalService journals = mock(JournalService.class);
+        AiSummaryRepository summaries = mock(AiSummaryRepository.class);
+        SuggestionRepository suggestions = mock(SuggestionRepository.class);
+        CandidateRepository candidates = mock(CandidateRepository.class);
+        ContextAssembler assembler = mock(ContextAssembler.class);
+        PromptLoader promptLoader = mock(PromptLoader.class);
+        LocalDate date = LocalDate.parse("2026-06-19");
+        DailyJournal memoryAllowed = journal(100L, date, true);
+        DailyJournal memoryDisallowed = journal(101L, date, false);
+
+        when(families.findById(1L)).thenReturn(Optional.of(family()));
+        when(members.findByFamilyId(1L)).thenReturn(List.of());
+        when(journals.byDate(1L, date)).thenReturn(List.of(memoryAllowed, memoryDisallowed));
+        when(journals.recent(1L, date.minusDays(7), date)).thenReturn(List.of());
+        when(promptLoader.version()).thenReturn("v1");
+        when(promptLoader.dailySummary()).thenReturn("{context}\n{outputSchema}");
+        when(assembler.assemble(any(), any(), any(), any(), any())).thenReturn("context");
+        when(summaries.findByFamilyIdAndJournalDate(1L, date)).thenReturn(Optional.empty());
+        when(summaries.save(any())).thenAnswer(invocation -> withId((AiSummary) invocation.getArgument(0), 10L));
+        when(suggestions.findBySourceSummaryId(10L)).thenReturn(List.of());
+        when(suggestions.save(any())).thenAnswer(invocation -> withId((AiSuggestion) invocation.getArgument(0), 20L));
+
+        FamilyCoachService service = new FamilyCoachService(
+                families,
+                members,
+                journals,
+                summaries,
+                suggestions,
+                candidates,
+                assembler,
+                promptLoader,
+                true,
+                "deepseek-chat",
+                ignored -> modelResponse(101L),
+                true,
+                clock);
+
+        SummaryResult result = service.generateSummary(1L, date);
+
+        assertThat(result.candidates()).isEmpty();
+        verify(candidates).deletePendingBySourceSummaryId(10L);
+        verify(candidates, never()).save(any());
+    }
+
+    @Test
     void generateSummaryRejectsUnconfiguredProviderBeforeCallingModelOrWritingRows() {
         FamilyRepository families = mock(FamilyRepository.class);
         MemberRepository members = mock(MemberRepository.class);
@@ -388,6 +438,10 @@ class FamilyCoachServiceUnitTest {
     }
 
     private static DailyJournal journal(Long id, LocalDate date) {
+        return journal(id, date, true);
+    }
+
+    private static DailyJournal journal(Long id, LocalDate date, boolean memoryCandidateAllowed) {
         Instant createdAt = Instant.parse("2026-06-19T01:00:00Z");
         return new DailyJournal(
                 id,
@@ -403,7 +457,7 @@ class FamilyCoachServiceUnitTest {
                 null,
                 "normal",
                 true,
-                true,
+                memoryCandidateAllowed,
                 createdAt,
                 createdAt);
     }

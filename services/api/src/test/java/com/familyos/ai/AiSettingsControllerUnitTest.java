@@ -32,11 +32,25 @@ class AiSettingsControllerUnitTest {
         AiSettingsController controller = new AiSettingsController(
                 "deepseek-chat",
                 "https://api.deepseek.com",
-                "v1",
+                " v1 ",
                 true,
                 false,
                 "   ");
 
         assertThat(controller.settings().apiKeyConfigured()).isFalse();
+        assertThat(controller.settings().promptVersion()).isEqualTo("v1");
+    }
+
+    @Test
+    void blankPromptVersionFallsBackToDefaultV2() {
+        AiSettingsController controller = new AiSettingsController(
+                "deepseek-chat",
+                "https://api.deepseek.com",
+                " ",
+                true,
+                false,
+                null);
+
+        assertThat(controller.settings().promptVersion()).isEqualTo("v2");
     }
 }

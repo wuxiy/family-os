@@ -50,6 +50,8 @@ FAMILYOS_AI_FAKE_RESPONSE_ENABLED=true
 
 fake AI 会生成固定的合法结构化总结，适合先验收产品闭环。
 
+默认 prompt 版本为 `v2`，可通过 `APP_AI_PROMPT_DAILY_SUMMARY_VERSION=v1` 回滚到上一版模板。
+
 默认允许把家庭记录发送到云模型；如需临时关闭生成能力：
 
 ```bash
@@ -85,7 +87,7 @@ pnpm acceptance:smoke
 
 脚本会先检查 AI 前置条件：`FAMILYOS_AI_CLOUD_ALLOWED=true`，并且 fake AI 已开启或已配置 `DEEPSEEK_API_KEY`。若只想验证产品闭环，推荐使用 fake AI。
 
-脚本覆盖家庭与成员、journal 按日/区间查询、`ai_allowed=false` 强制不进记忆候选、AI 总结生成与重新生成、summary 删除保护、suggestion `for_date`/`forDate` 查询别名、反馈保存与反馈约束、记忆候选编辑/确认/拒绝、家庭记忆编辑/删除、月度 Markdown 导出和关键校验错误。
+脚本覆盖家庭与成员、journal 按日/区间查询、`ai_allowed=false` 强制不进记忆候选、AI 设置与 prompt 版本、AI 总结生成与重新生成、summary 删除保护、suggestion `for_date`/`forDate` 查询别名、反馈保存与反馈约束、记忆候选编辑/确认/拒绝、家庭记忆编辑/删除、月度 Markdown 导出和关键校验错误。
 
 脚本默认使用本地今天往前 30 天的验收日期，避免触发未来日期校验，并尽量减少和当天真实家庭数据混在一起。需要指定日期时：
 

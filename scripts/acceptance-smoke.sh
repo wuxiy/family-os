@@ -64,6 +64,18 @@ json_array_missing_id() {
   ' "$file" "$id"
 }
 
+normalize_prompt_version() {
+  node -e '
+    const raw = process.argv[1] ?? "";
+    const value = raw.trim() || "v2";
+    if (!/^v\d+$/.test(value)) {
+      console.error(`APP_AI_PROMPT_DAILY_SUMMARY_VERSION must match v<digits>, got ${value}`);
+      process.exit(2);
+    }
+    process.stdout.write(value);
+  ' "${1:-}"
+}
+
 api() {
   local method="$1"
   local path="$2"
@@ -112,8 +124,13 @@ prompt_version="$(json_get "$WORK_DIR/ai-settings.json" promptVersion)"
 cloud_allowed="$(json_get "$WORK_DIR/ai-settings.json" cloudAllowed)"
 fake_response_enabled="$(json_get "$WORK_DIR/ai-settings.json" fakeResponseEnabled)"
 api_key_configured="$(json_get "$WORK_DIR/ai-settings.json" apiKeyConfigured)"
+expected_prompt_version="$(normalize_prompt_version "${APP_AI_PROMPT_DAILY_SUMMARY_VERSION:-}")"
 if [[ "$provider" != "deepseek" || -z "$model_name" || -z "$prompt_version" ]]; then
   echo "AI settings should expose deepseek provider, modelName and promptVersion" >&2
+  exit 1
+fi
+if [[ "$prompt_version" != "$expected_prompt_version" ]]; then
+  echo "Expected AI settings promptVersion=$expected_prompt_version, got $prompt_version" >&2
   exit 1
 fi
 if [[ "$cloud_allowed" != "true" ]]; then
@@ -244,6 +261,10 @@ if [[ "$stale" != "true" ]]; then
 fi
 if [[ -z "$view_model_name" || -z "$view_prompt_version" ]]; then
   echo "Expected summary view meta.modelName and meta.promptVersion" >&2
+  exit 1
+fi
+if [[ "$view_prompt_version" != "$expected_prompt_version" ]]; then
+  echo "Expected summary view promptVersion=$expected_prompt_version, got $view_prompt_version" >&2
   exit 1
 fi
 

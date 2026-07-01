@@ -10,6 +10,7 @@ import com.familyos.shared.web.BusinessException;
 import com.familyos.shared.web.ErrorCode;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,7 +68,7 @@ public class AiSummaryController {
         AiSummary summary = summaries.findByFamilyIdAndJournalDate(familyId, date).orElse(null);
         AiSuggestion suggestion = summary == null
                 ? null
-                : suggestions.findFirstByFamilyIdAndForDateOrderByCreatedAtDesc(familyId, date.plusDays(1)).orElse(null);
+                : latestSuggestionForSummary(summary);
         List<MemoryCandidate> pendingCandidates = summary == null
                 ? List.of()
                 : candidates.findBySourceSummaryIdAndStatus(summary.id(), "pending");
@@ -114,6 +115,12 @@ public class AiSummaryController {
                 summary.promptVersion(),
             summary.createdAt(),
             summary.updatedAt());
+    }
+
+    private AiSuggestion latestSuggestionForSummary(AiSummary summary) {
+        return suggestions.findBySourceSummaryId(summary.id()).stream()
+                .max(Comparator.comparing(AiSuggestion::createdAt))
+                .orElse(null);
     }
 
     private static boolean hasFeedback(AiSuggestion suggestion) {

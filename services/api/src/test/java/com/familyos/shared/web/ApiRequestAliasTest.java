@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.familyos.ai.AiSummaryController;
 import com.familyos.family.MemberRequest;
+import com.familyos.journal.FeedbackRequest;
 import com.familyos.journal.JournalRequest;
 import com.familyos.memory.MemoryController;
 import com.familyos.memory.MemoryUpdateRequest;
@@ -65,6 +66,17 @@ class ApiRequestAliasTest {
 
         assertThat(request.displayName()).isEqualTo("孩子");
         assertThat(request.birthDate()).isEqualTo(LocalDate.parse("2020-05-20"));
+    }
+
+    @Test
+    void feedbackRequestAcceptsSnakeCaseFields() throws Exception {
+        FeedbackRequest request = objectMapper.readValue("""
+                {"status":"done","feedback_score":4,"feedback_note":"可执行"}
+                """, FeedbackRequest.class);
+
+        assertThat(request.status()).isEqualTo("done");
+        assertThat(request.feedbackScore()).isEqualTo(4);
+        assertThat(request.feedbackNote()).isEqualTo("可执行");
     }
 
     @Test

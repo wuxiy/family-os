@@ -21,7 +21,7 @@ familyos:
   ai:
     prompt:
       daily-summary:
-        version: ${APP_AI_PROMPT_DAILY_SUMMARY_VERSION:v1}
+        version: ${APP_AI_PROMPT_DAILY_SUMMARY_VERSION:v2}
     cloud-allowed: ${FAMILYOS_AI_CLOUD_ALLOWED:true}
     fake-response:
       enabled: ${FAMILYOS_AI_FAKE_RESPONSE_ENABLED:false}

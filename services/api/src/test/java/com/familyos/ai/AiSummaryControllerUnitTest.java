@@ -1,5 +1,6 @@
 package com.familyos.ai;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -21,6 +22,61 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class AiSummaryControllerUnitTest {
+
+    @Test
+    void getReturnsSummaryViewWithLatestSuggestionForThatSummaryOnly() {
+        var coach = mock(FamilyCoachService.class);
+        var summaries = mock(AiSummaryRepository.class);
+        var suggestions = mock(SuggestionRepository.class);
+        var candidates = mock(CandidateRepository.class);
+        var families = mock(FamilyRepository.class);
+        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families);
+        LocalDate date = LocalDate.of(2026, 6, 21);
+        AiSummary summary = summary(date);
+        AiSuggestion older = suggestion(30L, 10L, "pending", null, null, Instant.parse("2026-06-21T01:00:00Z"));
+        AiSuggestion latest = suggestion(31L, 10L, "pending", null, null, Instant.parse("2026-06-21T02:00:00Z"));
+        MemoryCandidate pendingCandidate = candidate("pending");
+
+        when(families.single()).thenReturn(family());
+        when(summaries.findByFamilyIdAndJournalDate(1L, date)).thenReturn(Optional.of(summary));
+        when(suggestions.findBySourceSummaryId(10L)).thenReturn(List.of(older, latest));
+        when(candidates.findBySourceSummaryIdAndStatus(10L, "pending")).thenReturn(List.of(pendingCandidate));
+
+        AiSummaryController.SummaryView view = controller.get(date);
+
+        assertThat(view.journalDate()).isEqualTo(date);
+        assertThat(view.summary()).isEqualTo(summary.output());
+        assertThat(view.meta()).isNotNull();
+        assertThat(view.meta().id()).isEqualTo(10L);
+        assertThat(view.stale()).isFalse();
+        assertThat(view.suggestion()).isEqualTo(latest);
+        assertThat(view.candidates()).containsExactly(pendingCandidate);
+        verify(suggestions, never()).findFirstByFamilyIdAndForDateOrderByCreatedAtDesc(1L, date.plusDays(1));
+    }
+
+    @Test
+    void getReturnsEmptyViewWhenSummaryDoesNotExist() {
+        var coach = mock(FamilyCoachService.class);
+        var summaries = mock(AiSummaryRepository.class);
+        var suggestions = mock(SuggestionRepository.class);
+        var candidates = mock(CandidateRepository.class);
+        var families = mock(FamilyRepository.class);
+        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families);
+        LocalDate date = LocalDate.of(2026, 6, 21);
+
+        when(families.single()).thenReturn(family());
+        when(summaries.findByFamilyIdAndJournalDate(1L, date)).thenReturn(Optional.empty());
+
+        AiSummaryController.SummaryView view = controller.get(date);
+
+        assertThat(view.journalDate()).isEqualTo(date);
+        assertThat(view.summary()).isNull();
+        assertThat(view.meta()).isNull();
+        assertThat(view.stale()).isFalse();
+        assertThat(view.suggestion()).isNull();
+        assertThat(view.candidates()).isEmpty();
+        verifyNoInteractions(suggestions, candidates);
+    }
 
     @Test
     void generateRejectsEmptyBody() {
@@ -173,8 +229,18 @@ class AiSummaryControllerUnitTest {
     }
 
     private static AiSuggestion suggestion(String status, Integer feedbackScore, String feedbackNote) {
+        return suggestion(30L, 10L, status, feedbackScore, feedbackNote, Instant.parse("2026-06-21T00:00:00Z"));
+    }
+
+    private static AiSuggestion suggestion(
+            Long id,
+            Long sourceSummaryId,
+            String status,
+            Integer feedbackScore,
+            String feedbackNote,
+            Instant createdAt) {
         Instant now = Instant.parse("2026-06-21T00:00:00Z");
-        return new AiSuggestion(30L, 1L, 10L, LocalDate.of(2026, 6, 22),
-                "建议", "理由", List.of("步骤"), "话术", status, feedbackScore, feedbackNote, now, now);
+        return new AiSuggestion(id, 1L, sourceSummaryId, LocalDate.of(2026, 6, 22),
+                "建议", "理由", List.of("步骤"), "话术", status, feedbackScore, feedbackNote, createdAt, now);
     }
 }

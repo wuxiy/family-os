@@ -18,13 +18,13 @@ public class AiSettingsController {
     public AiSettingsController(
             @Value("${spring.ai.deepseek.chat.options.model:deepseek-chat}") String modelName,
             @Value("${spring.ai.deepseek.base-url:https://api.deepseek.com}") String baseUrl,
-            @Value("${familyos.ai.prompt.daily-summary.version:v1}") String promptVersion,
+            @Value("${familyos.ai.prompt.daily-summary.version:v2}") String promptVersion,
             @Value("${familyos.ai.cloud-allowed:true}") boolean cloudAllowed,
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
             @Value("${spring.ai.deepseek.api-key:}") String apiKey) {
         this.modelName = modelName;
         this.baseUrl = baseUrl;
-        this.promptVersion = promptVersion;
+        this.promptVersion = PromptLoader.normalizeVersion(promptVersion);
         this.cloudAllowed = cloudAllowed;
         this.fakeResponseEnabled = fakeResponseEnabled;
         this.apiKey = apiKey;
