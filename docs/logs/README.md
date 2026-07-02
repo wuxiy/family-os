@@ -1,0 +1,8 @@
+# Logs
+
+Use logs for dated decision notes and work summaries. Logs are historical context,
+not the source of truth when they conflict with owner docs.
+
+Current logs:
+
+- `2026/2026-07-02.md`

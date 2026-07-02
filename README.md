@@ -24,7 +24,7 @@ FamilyOS 的长期目标不是成为一个普通的家庭待办工具，也不�
 记录今天 -> 手动生成 AI 总结 -> 明日一个行动 -> 记忆候选确认 -> 家庭记忆沉淀
 ```
 
-P1 验收状态见 `docs/superpowers/plans/2026-06-27-p1-mvp-acceptance-status.md`。
+文档入口见 `docs/index.md`。P1 验收状态见 `docs/testing/2026/06-27-p1-mvp-acceptance-status.md`。
 
 ### 环境
 
