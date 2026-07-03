@@ -1,9 +1,21 @@
 'use client';
 
-import type { AiSummaryMeta, ApiError, DailySummaryOutput, MemoryCandidate, SummaryView } from '@family-os/types';
-import { AlertTriangle, CheckCircle2, Copy, PenLine, RefreshCw, Sparkles } from 'lucide-react';
+import type {
+  AiSuggestion,
+  AiSummaryMeta,
+  ApiError,
+  DailySummaryOutput,
+  FamilyMember,
+  FamilyTask,
+  MemoryCandidate,
+  SummaryView,
+  TaskDraft,
+  TaskRequest,
+} from '@family-os/types';
+import { AlertTriangle, CheckCircle2, ClipboardList, Copy, PenLine, RefreshCw, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { TaskDraftConfirmPanel } from '@/components/tasks/TaskDraftConfirmPanel';
 import { ApiException } from '@/lib/api-client';
 
 type PanelState =
@@ -54,6 +66,14 @@ export function AiSummaryPanel({
   aiEligibleJournalCount,
   journalDate,
   onGenerate,
+  members,
+  sourceTask,
+  taskDraft,
+  isDraftingTask,
+  isCreatingTask,
+  onDraftTask,
+  onCancelTaskDraft,
+  onConfirmTaskDraft,
 }: {
   view: SummaryView | undefined;
   error: unknown;
@@ -64,6 +84,14 @@ export function AiSummaryPanel({
   aiEligibleJournalCount?: number;
   journalDate: string;
   onGenerate: () => void;
+  members: FamilyMember[];
+  sourceTask: FamilyTask | null;
+  taskDraft: TaskDraft | null;
+  isDraftingTask: boolean;
+  isCreatingTask: boolean;
+  onDraftTask: (suggestionId: number) => void;
+  onCancelTaskDraft: () => void;
+  onConfirmTaskDraft: (request: TaskRequest) => Promise<unknown>;
 }) {
   const state = deriveState(view, error, generationError, isGenerating);
   const generationApiError = generationError && view?.summary && !isGenerating ? toApiError(generationError, '生成失败') : null;
@@ -173,8 +201,17 @@ export function AiSummaryPanel({
         output={state.output}
         meta={state.view.meta}
         candidates={state.view.candidates}
+        suggestion={state.view.suggestion}
+        members={members}
+        sourceTask={sourceTask}
+        taskDraft={taskDraft}
         onGenerate={onGenerate}
         isGenerating={isGenerating}
+        isDraftingTask={isDraftingTask}
+        isCreatingTask={isCreatingTask}
+        onDraftTask={onDraftTask}
+        onCancelTaskDraft={onCancelTaskDraft}
+        onConfirmTaskDraft={onConfirmTaskDraft}
       />
     </div>
   );
@@ -190,20 +227,39 @@ function SummaryBody({
   output,
   meta,
   candidates,
+  suggestion,
+  members,
+  sourceTask,
+  taskDraft,
   onGenerate,
   isGenerating,
+  isDraftingTask,
+  isCreatingTask,
+  onDraftTask,
+  onCancelTaskDraft,
+  onConfirmTaskDraft,
 }: {
   output: DailySummaryOutput;
   meta: AiSummaryMeta | null;
   candidates: MemoryCandidate[];
+  suggestion: AiSuggestion | null;
+  members: FamilyMember[];
+  sourceTask: FamilyTask | null;
+  taskDraft: TaskDraft | null;
   onGenerate: () => void;
   isGenerating: boolean;
+  isDraftingTask: boolean;
+  isCreatingTask: boolean;
+  onDraftTask: (suggestionId: number) => void;
+  onCancelTaskDraft: () => void;
+  onConfirmTaskDraft: (request: TaskRequest) => Promise<unknown>;
 }) {
   const steps = output.tomorrowAction.steps ?? [];
   const positiveSignals = output.positiveSignals ?? [];
   const attentionPoints = output.attentionPoints ?? [];
   const riskFlags = output.riskFlags ?? [];
   const safeCandidates = candidates ?? [];
+  const canDraftTask = suggestion !== null && !sourceTask;
 
   async function copyWords() {
     if (!output.tomorrowAction.suggestedWords) {
@@ -219,10 +275,23 @@ function SummaryBody({
         <section className="panel action-panel">
           <div className="page-header">
             <span className="section-label">明日一个行动</span>
-            <button className="button button-secondary" type="button" onClick={onGenerate} disabled={isGenerating}>
-              <RefreshCw size={16} />
-              {isGenerating ? '生成中' : '重新生成'}
-            </button>
+            <div className="button-row">
+              {canDraftTask ? (
+                <button
+                  className="button button-soft"
+                  type="button"
+                  onClick={() => onDraftTask(suggestion.id)}
+                  disabled={isGenerating || isDraftingTask || isCreatingTask || taskDraft !== null}
+                >
+                  <ClipboardList size={16} />
+                  {isDraftingTask ? '整理中' : '转为今日任务'}
+                </button>
+              ) : null}
+              <button className="button button-secondary" type="button" onClick={onGenerate} disabled={isGenerating}>
+                <RefreshCw size={16} />
+                {isGenerating ? '生成中' : '重新生成'}
+              </button>
+            </div>
           </div>
           <h2 className="action-title">{output.tomorrowAction.title}</h2>
           {output.tomorrowAction.reason ? <p>{output.tomorrowAction.reason}</p> : null}
@@ -242,7 +311,26 @@ function SummaryBody({
               </button>
             </div>
           ) : null}
+          {sourceTask ? (
+            <div className="notice success">
+              <CheckCircle2 size={17} />
+              <span>已转为任务：{sourceTask.title}</span>
+              <Link className="button button-secondary" href="/tasks">
+                查看任务
+              </Link>
+            </div>
+          ) : null}
         </section>
+
+        {taskDraft ? (
+          <TaskDraftConfirmPanel
+            draft={taskDraft}
+            members={members}
+            disabled={isCreatingTask || isDraftingTask}
+            onCancel={onCancelTaskDraft}
+            onConfirm={onConfirmTaskDraft}
+          />
+        ) : null}
 
         <section className="panel">
           <h2 className="panel-title">今日家庭总结</h2>

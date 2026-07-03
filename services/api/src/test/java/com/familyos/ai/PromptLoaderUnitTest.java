@@ -58,4 +58,17 @@ class PromptLoaderUnitTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("找不到 prompt 模板");
     }
+
+    @Test
+    void loadsTaskDraftPromptTemplate() {
+        PromptLoader loader = new PromptLoader("v2");
+
+        String template = loader.taskDraft();
+
+        assertThat(template)
+                .contains("{context}")
+                .contains("{outputSchema}")
+                .contains("任务草稿")
+                .contains("confidence");
+    }
 }

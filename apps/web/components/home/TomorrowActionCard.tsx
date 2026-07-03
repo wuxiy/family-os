@@ -1,12 +1,15 @@
-import type { AiSuggestion, FeedbackRequest } from '@family-os/types';
-import { MessageSquareQuote } from 'lucide-react';
+import type { AiSuggestion, FamilyTask, FeedbackRequest } from '@family-os/types';
+import { CheckCircle2, MessageSquareQuote } from 'lucide-react';
+import Link from 'next/link';
 import { FeedbackControl } from './FeedbackControl';
 
 export function TomorrowActionCard({
   suggestion,
+  sourceTask,
   onFeedbackSave,
 }: {
   suggestion: AiSuggestion;
+  sourceTask?: FamilyTask | null;
   onFeedbackSave: (suggestion: AiSuggestion, request: FeedbackRequest) => Promise<AiSuggestion>;
 }) {
   const steps = suggestion.steps ?? [];
@@ -29,7 +32,17 @@ export function TomorrowActionCard({
           <span>「{suggestion.suggestedWords}」</span>
         </div>
       ) : null}
-      <FeedbackControl suggestion={suggestion} onSave={(request) => onFeedbackSave(suggestion, request)} />
+      {sourceTask ? (
+        <div className="notice success">
+          <CheckCircle2 size={17} />
+          <span>已转为任务：{sourceTask.title}</span>
+          <Link className="button button-secondary" href="/tasks">
+            查看任务
+          </Link>
+        </div>
+      ) : (
+        <FeedbackControl suggestion={suggestion} onSave={(request) => onFeedbackSave(suggestion, request)} />
+      )}
     </section>
   );
 }

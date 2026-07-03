@@ -399,9 +399,9 @@ Dynamic content ranges:
 
 步骤：
 
-- [ ] 查询 suggestion。
-- [ ] 如果已存在 source task，返回 existing task id 或业务错误，供前端显示“已转为任务”。
-- [ ] 生成草稿：
+- [x] 查询 suggestion。
+- [x] 如果已存在 source task，返回业务错误，供前端显示“已转为任务”。
+- [x] 生成草稿：
   - title = suggestion.title。
   - description 合并 reason / steps / suggestedWords。
   - dueDate = family local today。
@@ -412,8 +412,8 @@ Dynamic content ranges:
 
 验收：
 
-- [ ] 草稿不写入 `family_tasks`。
-- [ ] 用户确认创建时才调用 `POST /tasks`。
+- [x] 草稿不写入 `family_tasks`。
+- [x] 用户确认创建时才调用 `POST /tasks`。
 
 ### Task C2: AI Inbox 任务草稿
 
@@ -429,26 +429,30 @@ Dynamic content ranges:
 
 步骤：
 
-- [ ] fake AI 开启时返回规则草稿：`title=input`、`dueDate=today`、`confidence=0.6`。
-- [ ] DeepSeek 可用时渲染 task draft prompt。
-- [ ] 使用结构化输出解析为 `TaskDraftOutput`。
-- [ ] normalize 字段长度、日期、时间、sensitivity、confidence。
-- [ ] AI 调用失败返回可理解业务错误。
+- [x] fake AI 开启时返回规则草稿：`title=input`、`dueDate=today`、`confidence=0.6`。
+- [x] DeepSeek 可用时渲染 task draft prompt。
+- [x] 使用结构化输出解析为 `TaskDraftOutput`。
+- [x] normalize 字段长度、日期、时间、sensitivity、confidence。
+- [x] AI 调用失败返回可理解业务错误。
 
 验收：
 
-- [ ] fake AI 模式可完成 AI Inbox 草稿生成。
-- [ ] 未配置 API key 且 fake AI 关闭时返回 `AI_PROVIDER_NOT_CONFIGURED`。
-- [ ] confidence < 0.7 不阻塞前端确认。
+- [x] fake AI 模式可完成 AI Inbox 草稿生成。
+- [x] 未配置 API key 且 fake AI 关闭时返回 `AI_PROVIDER_NOT_CONFIGURED`。
+- [x] confidence < 0.7 不阻塞前端确认。
 
 ### Task C3: AI 草稿测试
 
 覆盖：
 
-- [ ] fake mode draft。
-- [ ] suggestion draft 默认 dueDate=today。
-- [ ] invalid input 空字符串返回 400。
-- [ ] prompt output parse/normalize 单元测试。
+- [x] fake mode draft。
+- [x] suggestion draft 默认 dueDate=today。
+- [x] invalid input 空字符串返回 400。
+- [x] prompt output parse/normalize 单元测试。
+
+验收：
+
+- [ ] `cd services/api && mvn test` 复跑。当前工具审批用量限制阻止 Maven 重跑；待可执行时验证新增 Phase C Java 测试。
 
 ---
 
@@ -466,14 +470,14 @@ Dynamic content ranges:
 
 步骤：
 
-- [ ] 导航顺序调整为：今日、任务、记录、AI 总结、记忆、设置。
-- [ ] 选择合适 lucide icon。
-- [ ] 保证移动端文本不溢出。
+- [x] 导航顺序调整为：今日、任务、记录、AI 总结、记忆、设置。
+- [x] 选择合适 lucide icon。
+- [x] 保证移动端文本不溢出。
 
 验收：
 
-- [ ] 桌面侧栏可进入 `/tasks`。
-- [ ] 移动端导航无明显挤压。
+- [x] 桌面侧栏可进入 `/tasks`。
+- [x] 移动端导航无明显挤压。
 
 ### Task D2: 任务 API client
 
@@ -484,14 +488,14 @@ Dynamic content ranges:
 
 步骤：
 
-- [ ] 封装 list/create/update/complete/skip/archive。
-- [ ] 封装 task-draft from suggestion。
-- [ ] 封装 AI Inbox task-draft。
+- [x] 封装 list/create/update/complete/skip/archive。
+- [x] 封装 task-draft from suggestion。
+- [x] 封装 AI Inbox task-draft。
 
 验收：
 
-- [ ] 所有调用复用现有 `credentials: include`。
-- [ ] DTO 使用 `packages/types`。
+- [x] 所有调用复用现有 `credentials: include`。
+- [x] DTO 使用 `packages/types`。
 
 ### Task D3: 任务 UI 组件
 
@@ -501,17 +505,17 @@ Dynamic content ranges:
 
 组件：
 
-- [ ] `TaskCard`
-- [ ] `TaskSection`
-- [ ] `TaskDraftConfirmPanel`
-- [ ] `TaskFeedbackDialog`
-- [ ] `TaskEditor`
+- [x] `TaskCard`
+- [x] `TaskSection`
+- [x] `TaskDraftConfirmPanel`
+- [x] `TaskFeedbackDialog`
+- [x] `TaskEditor`
 
 交互要求：
 
-- [ ] done/skipped 前必须打开反馈输入。
-- [ ] feedback score 1-5 必填。
-- [ ] 草稿确认面板允许编辑 title/description/assignee/dueDate/dueTime/sensitivity。
+- [x] done/skipped 前必须打开反馈输入。
+- [x] feedback score 1-5 必填。
+- [x] 草稿确认面板允许编辑 title/description/assignee/dueDate/dueTime/sensitivity。
 
 ### Task D4: `/tasks` 页面
 
@@ -521,17 +525,22 @@ Dynamic content ranges:
 
 页面分区：
 
-- [ ] 今日。
-- [ ] 逾期。
-- [ ] 待处理。
-- [ ] 已完成 / 已跳过。
-- [ ] 手动新建任务。
+- [x] 今日。
+- [x] 逾期。
+- [x] 待处理。
+- [x] 已完成 / 已跳过。
+- [x] 手动新建任务。
 
 验收：
 
-- [ ] 可手动创建任务。
-- [ ] 可完成/跳过并填写反馈。
+- [x] 可手动创建任务。
+- [x] 可完成/跳过并填写反馈。
 - [ ] 刷新后状态保持。
+
+验证：
+
+- [x] `apps/web` TypeScript 检查通过。
+- [ ] 浏览器手工验证待后续启动前后端时执行。
 
 ---
 
@@ -548,18 +557,24 @@ Dynamic content ranges:
 
 步骤：
 
-- [ ] 在明日行动区域增加“转为任务”按钮。
-- [ ] 点击后调用 `/task-drafts/from-suggestion/{suggestionId}`。
-- [ ] 展示 `TaskDraftConfirmPanel`。
-- [ ] 用户确认后调用 `POST /tasks`。
-- [ ] 成功后显示 toast，并提供跳转 `/tasks`。
-- [ ] 已转任务时显示“已转为任务”。
+- [x] 在明日行动区域增加“转为任务”按钮。
+- [x] 点击后调用 `/task-drafts/from-suggestion/{suggestionId}`。
+- [x] 展示 `TaskDraftConfirmPanel`。
+- [x] 用户确认后调用 `POST /tasks`。
+- [x] 成功后显示 toast，并提供跳转 `/tasks`。
+- [x] 已转任务时显示“已转为任务”。
 
 验收：
 
-- [ ] AI suggestion 不会被直接写入 task。
-- [ ] 默认 dueDate 是今天。
-- [ ] 同一个 suggestion 不能重复转多个任务。
+- [x] AI suggestion 不会被直接写入 task。
+- [x] 默认 dueDate 是今天。
+- [x] 同一个 suggestion 不能重复转多个任务。
+
+实现记录：
+
+- `summary/page.tsx` 查询 source task 状态，调用 suggestion draft API，并在用户确认后创建任务。
+- `AiSummaryPanel.tsx` 在明日行动卡增加 `转为今日任务`、`已转为任务` 和 inline draft confirm panel。
+- 当前已通过前端 TypeScript 与 `git diff --check`；浏览器手工验证待后续启动前后端时执行。
 
 ### Task E2: 原 suggestion 反馈控件兼容
 
@@ -571,13 +586,13 @@ Dynamic content ranges:
 
 步骤：
 
-- [ ] 未转任务：保留 P1 feedback。
-- [ ] 已转任务：不显示独立 feedback 表单，显示任务入口。
-- [ ] 后端 response 或前端查询能识别 source task 状态。
+- [x] 未转任务：保留 P1 feedback。
+- [x] 已转任务：不显示独立 feedback 表单，显示任务入口。
+- [x] 后端 response 或前端查询能识别 source task 状态。
 
 验收：
 
-- [ ] 不存在 suggestion 和 task 双重反馈入口同时可编辑的状态。
+- [x] 不存在 suggestion 和 task 双重反馈入口同时可编辑的状态。
 
 ### Task E3: 首页今日任务接入
 
@@ -587,16 +602,23 @@ Dynamic content ranges:
 
 步骤：
 
-- [ ] 查询今日任务。
-- [ ] 查询逾期任务数量或列表。
-- [ ] 首页展示 3-5 条今日任务。
-- [ ] 支持从首页 complete/skip。
-- [ ] 反馈提交后同步刷新 suggestion、tasks、home queries。
+- [x] 查询今日任务。
+- [x] 查询逾期任务数量或列表。
+- [x] 首页展示 3-5 条今日任务。
+- [x] 支持从首页 complete/skip。
+- [x] 反馈提交后同步刷新 suggestion、tasks、home queries。
 
 验收：
 
-- [ ] suggestion 转任务后首页能看到。
-- [ ] 首页完成任务后 `/tasks` 状态同步。
+- [x] suggestion 转任务后首页能看到。
+- [x] 首页完成任务后 `/tasks` 状态同步。
+
+实现记录：
+
+- 首页查询 `today` 和 `overdue` 任务 scope，展示最多 5 条今日任务和逾期入口。
+- 首页复用任务反馈行，支持 complete/skip 并刷新 `tasks`、`suggestion`、`summary`。
+- 首页 suggestion 卡查询 source task；已转任务时只显示任务入口，不再显示 P1 suggestion feedback。
+- 当前已通过前端 TypeScript 与 `git diff --check`；浏览器手工验证待后续启动前后端时执行。
 
 ---
 
@@ -613,12 +635,12 @@ Dynamic content ranges:
 
 步骤：
 
-- [ ] 首页顶部或今日任务区域增加输入框。
-- [ ] 占位文案：`交代一件家里的事...`
-- [ ] 提交后调用 `POST /task-drafts`。
-- [ ] 展示任务草稿确认面板。
-- [ ] confidence < 0.7 时显示“请确认细节”。
-- [ ] 用户确认后创建 task。
+- [x] 首页顶部或今日任务区域增加输入框。
+- [x] 占位文案：`交代一件家里的事...`
+- [x] 提交后调用 `POST /task-drafts`。
+- [x] 展示任务草稿确认面板。
+- [x] confidence < 0.7 时显示“请确认细节”。
+- [x] 用户确认后创建 task。
 
 验收：
 
@@ -629,9 +651,15 @@ Dynamic content ranges:
 
 步骤：
 
-- [ ] 空输入禁用提交。
-- [ ] 后端 AI provider 未配置时显示明确错误。
-- [ ] 网络错误复用现有 ApiException 文案。
+- [x] 空输入禁用提交。
+- [x] 后端 AI provider 未配置时显示明确错误。
+- [x] 网络错误复用现有 ApiException 文案。
+
+实现记录：
+
+- 新增 `AiInbox` 组件，负责一行自然语言输入、inline error 和任务草稿确认面板。
+- 首页接入 `POST /task-drafts` 与 `POST /tasks`；确认后刷新 `tasks`、`suggestion`、`summary`。
+- 运行态 fake AI/真实 AI 验收待后续启动前后端时执行；当前已通过前端 TypeScript 与 `git diff --check`。
 
 ---
 

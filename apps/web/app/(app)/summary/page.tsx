@@ -1,16 +1,27 @@
 'use client';
 
-import type { DailyJournal, SummaryRequest, SummaryResult, SummaryView } from '@family-os/types';
+import type {
+  DailyJournal,
+  FamilyMember,
+  FamilyTask,
+  SummaryRequest,
+  SummaryResult,
+  SummaryView,
+  TaskDraft,
+  TaskRequest,
+} from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { AiSummaryPanel } from '@/components/summary/AiSummaryPanel';
 import { ApiException, api } from '@/lib/api-client';
 import { dateParamOrToday, todayIso } from '@/lib/date';
+import { createTask, draftTaskFromSuggestion, listTasks } from '@/lib/tasks';
 import { useEffect, useState } from 'react';
 
 export default function SummaryPage() {
   const [date, setDate] = useState(() => initialDate());
+  const [taskDraft, setTaskDraft] = useState<TaskDraft | null>(null);
   const queryClient = useQueryClient();
   const queryKey = ['summary', date];
   const maxDate = todayIso();
@@ -27,6 +38,20 @@ export default function SummaryPage() {
     queryKey: ['journals', date],
     queryFn: () => api.get<DailyJournal[]>(`/journals?date=${date}`),
   });
+  const { data: members = [] } = useQuery<FamilyMember[]>({
+    queryKey: ['members'],
+    queryFn: () => api.get<FamilyMember[]>('/members'),
+  });
+  const suggestionId = data?.suggestion?.id ?? null;
+  const { data: sourceTasks = [] } = useQuery<FamilyTask[]>({
+    queryKey: ['tasks', 'summary-source', suggestionId],
+    queryFn: () => listTasks(),
+    enabled: suggestionId !== null,
+  });
+  const sourceTask =
+    suggestionId === null
+      ? null
+      : sourceTasks.find((task) => task.sourceType === 'ai_suggestion' && task.sourceId === suggestionId) ?? null;
   const aiEligibleJournalCount = journals?.filter((journal) => journal.aiAllowed).length;
   const noJournalsForEmptySummary = !data?.summary && journals?.length === 0;
   const noAiEligibleJournalsForEmptySummary =
@@ -38,6 +63,7 @@ export default function SummaryPage() {
     onSuccess: (result) => {
       const resultQueryKey = ['summary', result.summary.journalDate];
       queryClient.setQueryData<SummaryView>(resultQueryKey, summaryResultToView(result));
+      setTaskDraft(null);
       toast.success('总结已生成');
       queryClient.invalidateQueries({ queryKey: resultQueryKey });
       queryClient.invalidateQueries({ queryKey: ['memory-candidates', 'pending'] });
@@ -47,9 +73,36 @@ export default function SummaryPage() {
     onError: (error) => toast.error(error instanceof ApiException ? error.error.message : '生成失败'),
   });
 
+  const draftTask = useMutation({
+    mutationFn: (targetSuggestionId: number) => draftTaskFromSuggestion(targetSuggestionId),
+    onSuccess: (draft) => setTaskDraft(draft),
+    onError: (error) =>
+      toast.error(error instanceof ApiException ? error.error.message : '任务草稿生成失败'),
+  });
+
+  const createTaskMutation = useMutation({
+    mutationFn: (request: TaskRequest) => createTask(request),
+    onSuccess: () => {
+      setTaskDraft(null);
+      toast.success('任务已加入今日任务');
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+    },
+    onError: (error) => toast.error(error instanceof ApiException ? error.error.message : '任务创建失败'),
+  });
+
   useEffect(() => {
     generate.reset();
   }, [date]);
+
+  useEffect(() => {
+    setTaskDraft(null);
+  }, [date, suggestionId]);
+
+  useEffect(() => {
+    if (sourceTask) {
+      setTaskDraft(null);
+    }
+  }, [sourceTask?.id]);
 
   return (
     <div className="page-stack">
@@ -91,6 +144,14 @@ export default function SummaryPage() {
         aiEligibleJournalCount={aiEligibleJournalCount}
         journalDate={date}
         onGenerate={() => generate.mutate(date)}
+        members={members}
+        sourceTask={sourceTask}
+        taskDraft={taskDraft}
+        isDraftingTask={draftTask.isPending}
+        isCreatingTask={createTaskMutation.isPending}
+        onDraftTask={(targetSuggestionId) => draftTask.mutate(targetSuggestionId)}
+        onCancelTaskDraft={() => setTaskDraft(null)}
+        onConfirmTaskDraft={(request) => createTaskMutation.mutateAsync(request)}
       />
     </div>
   );

@@ -1,22 +1,60 @@
 'use client';
 
-import type { AiSettings, AiSuggestion, DailyJournal, FeedbackRequest, JournalDayStatus, MemoryCandidate } from '@family-os/types';
+import type {
+  AiSettings,
+  AiSuggestion,
+  DailyJournal,
+  FamilyMember,
+  FamilyTask,
+  FeedbackRequest,
+  JournalDayStatus,
+  MemoryCandidate,
+  TaskDraft,
+  TaskFeedbackRequest,
+  TaskRequest,
+} from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, ChevronDown, PenLine } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ChevronDown, ClipboardList, PenLine } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { TomorrowActionCard } from '@/components/home/TomorrowActionCard';
+import { AiInbox } from '@/components/tasks/AiInbox';
+import { TaskCard } from '@/components/tasks/TaskCard';
 import { ApiException, api } from '@/lib/api-client';
+import { completeTask, createTask, draftTaskFromInbox, listTasks, skipTask } from '@/lib/tasks';
 
 export default function HomePage() {
   const queryClient = useQueryClient();
+  const [inboxDraft, setInboxDraft] = useState<TaskDraft | null>(null);
   const suggestionQueryKey = ['suggestion', 'family-local-date'];
   const { data: suggestion, isLoading } = useQuery<AiSuggestion | null>({
     queryKey: suggestionQueryKey,
-    queryFn: () => api.get<AiSuggestion | null>('/suggestions'),
+    queryFn: async () => (await api.get<AiSuggestion | null | undefined>('/suggestions')) ?? null,
   });
+  const suggestionId = suggestion?.id ?? null;
+  const { data: members = [] } = useQuery<FamilyMember[]>({
+    queryKey: ['members'],
+    queryFn: () => api.get<FamilyMember[]>('/members'),
+  });
+  const { data: todayTasks = [], isLoading: isLoadingTodayTasks } = useQuery<FamilyTask[]>({
+    queryKey: ['tasks', 'today'],
+    queryFn: () => listTasks({ scope: 'today' }),
+  });
+  const { data: overdueTasks = [] } = useQuery<FamilyTask[]>({
+    queryKey: ['tasks', 'overdue'],
+    queryFn: () => listTasks({ scope: 'overdue' }),
+  });
+  const { data: sourceTasks = [] } = useQuery<FamilyTask[]>({
+    queryKey: ['tasks', 'home-source', suggestionId],
+    queryFn: () => listTasks(),
+    enabled: suggestionId !== null,
+  });
+  const sourceTask =
+    suggestionId === null
+      ? null
+      : sourceTasks.find((task) => task.sourceType === 'ai_suggestion' && task.sourceId === suggestionId) ?? null;
   const { data: recentJournals = [], isLoading: isLoadingRecentJournals } = useQuery<DailyJournal[]>({
     queryKey: ['journals', 'recent-home', 7],
     queryFn: () => api.get<DailyJournal[]>('/journals?days=7'),
@@ -39,12 +77,12 @@ export default function HomePage() {
     onMutate: async ({ suggestion, request }) => {
       await queryClient.cancelQueries({ queryKey: suggestionQueryKey });
       const previousSuggestion = queryClient.getQueryData<AiSuggestion | null>(suggestionQueryKey);
-      queryClient.setQueryData<AiSuggestion>(suggestionQueryKey, {
+      queryClient.setQueryData<AiSuggestion | null>(suggestionQueryKey, () => ({
         ...suggestion,
         status: request.status ?? suggestion.status,
         feedbackScore: request.feedbackScore ?? suggestion.feedbackScore,
         feedbackNote: request.feedbackNote?.trim() || null,
-      });
+      }));
       return { previousSuggestion };
     },
     onSuccess: (updated) => {
@@ -57,6 +95,40 @@ export default function HomePage() {
       toast.error(error instanceof ApiException ? error.error.message : '反馈保存失败');
     },
   });
+  const inboxDraftMutation = useMutation({
+    mutationFn: (input: string) => draftTaskFromInbox({ input }),
+    onSuccess: (draft) => setInboxDraft(draft),
+  });
+  const createTaskMutation = useMutation({
+    mutationFn: (request: TaskRequest) => createTask(request),
+    onSuccess: () => {
+      setInboxDraft(null);
+      toast.success('任务已加入今日任务');
+      invalidateHomeTaskQueries(queryClient);
+    },
+    onError: showTaskError('任务创建失败'),
+  });
+  const completeMutation = useMutation({
+    mutationFn: ({ task, request }: { task: FamilyTask; request: TaskFeedbackRequest }) =>
+      completeTask(task.id, request),
+    onSuccess: () => {
+      toast.success('任务已完成');
+      invalidateHomeTaskQueries(queryClient);
+    },
+    onError: showTaskError('任务完成失败'),
+  });
+  const skipMutation = useMutation({
+    mutationFn: ({ task, request }: { task: FamilyTask; request: TaskFeedbackRequest }) => skipTask(task.id, request),
+    onSuccess: () => {
+      toast.success('任务已跳过');
+      invalidateHomeTaskQueries(queryClient);
+    },
+    onError: showTaskError('任务跳过失败'),
+  });
+  const taskActionDisabled = completeMutation.isPending || skipMutation.isPending;
+  const inboxErrorMessage = inboxDraftMutation.error
+    ? taskErrorMessage(inboxDraftMutation.error, '任务草稿生成失败')
+    : null;
 
   return (
     <div className="page-stack">
@@ -76,6 +148,7 @@ export default function HomePage() {
           {suggestion ? (
             <TomorrowActionCard
               suggestion={suggestion}
+              sourceTask={sourceTask}
               onFeedbackSave={(currentSuggestion, request) =>
                 feedback.mutateAsync({ suggestion: currentSuggestion, request })
               }
@@ -85,6 +158,25 @@ export default function HomePage() {
               {isLoading ? '正在读取今日建议...' : '今天还没有可执行建议。先记录，再到 AI 总结生成。'}
             </section>
           )}
+          <AiInbox
+            draft={inboxDraft}
+            members={members}
+            errorMessage={inboxErrorMessage}
+            isDrafting={inboxDraftMutation.isPending}
+            isCreating={createTaskMutation.isPending}
+            onCancelDraft={() => setInboxDraft(null)}
+            onConfirmDraft={(request) => createTaskMutation.mutateAsync(request)}
+            onDraft={(input) => inboxDraftMutation.mutateAsync(input)}
+          />
+          <HomeTaskPanel
+            tasks={todayTasks}
+            overdueCount={overdueTasks.length}
+            members={members}
+            isLoading={isLoadingTodayTasks}
+            disabled={taskActionDisabled}
+            onComplete={(task, request) => completeMutation.mutateAsync({ task, request })}
+            onSkip={(task, request) => skipMutation.mutateAsync({ task, request })}
+          />
           <MobileFold summary="最近记录">
             <span className="section-label">最近记录</span>
             {isLoadingRecentJournals ? <p className="muted">正在读取最近记录...</p> : null}
@@ -168,6 +260,87 @@ function formatProvider(value: string | undefined) {
     return 'DeepSeek';
   }
   return value === 'deepseek' ? 'DeepSeek' : value;
+}
+
+function HomeTaskPanel({
+  tasks,
+  overdueCount,
+  members,
+  isLoading,
+  disabled,
+  onComplete,
+  onSkip,
+}: {
+  tasks: FamilyTask[];
+  overdueCount: number;
+  members: FamilyMember[];
+  isLoading: boolean;
+  disabled?: boolean;
+  onComplete: (task: FamilyTask, request: TaskFeedbackRequest) => Promise<unknown>;
+  onSkip: (task: FamilyTask, request: TaskFeedbackRequest) => Promise<unknown>;
+}) {
+  const visibleTasks = tasks.slice(0, 5);
+
+  return (
+    <section className="panel task-section">
+      <div className="page-header">
+        <div>
+          <span className="section-label">今日任务</span>
+          <p className="muted">今天需要真正跟进的家庭行动。</p>
+        </div>
+        <Link className="button button-secondary" href="/tasks">
+          查看全部
+        </Link>
+      </div>
+      {overdueCount > 0 ? (
+        <div className="notice">
+          <AlertTriangle size={17} />
+          <span>{overdueCount} 个逾期任务待处理。</span>
+          <Link className="button button-secondary" href="/tasks">
+            查看
+          </Link>
+        </div>
+      ) : null}
+      <div className="task-list">
+        {isLoading ? [0, 1, 2].map((row) => <div key={row} className="task-skeleton-row" />) : null}
+        {!isLoading && visibleTasks.length === 0 ? (
+          <div className="task-empty">
+            <ClipboardList size={20} />
+            <span>今天还没有任务。可以从 AI 建议转入，或交代一件家里的事。</span>
+          </div>
+        ) : null}
+        {!isLoading
+          ? visibleTasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                members={members}
+                disabled={disabled}
+                showManagementActions={false}
+                onComplete={onComplete}
+                onSkip={onSkip}
+              />
+            ))
+          : null}
+      </div>
+    </section>
+  );
+}
+
+function showTaskError(fallback: string) {
+  return (error: unknown) => {
+    toast.error(taskErrorMessage(error, fallback));
+  };
+}
+
+function taskErrorMessage(error: unknown, fallback: string) {
+  return error instanceof ApiException ? error.error.message : fallback;
+}
+
+function invalidateHomeTaskQueries(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: ['tasks'] });
+  queryClient.invalidateQueries({ queryKey: ['suggestion'] });
+  queryClient.invalidateQueries({ queryKey: ['summary'] });
 }
 
 function MobileFold({ summary, children }: { summary: ReactNode; children: ReactNode }) {
