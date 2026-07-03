@@ -25,7 +25,7 @@ record today -> manual AI summary -> one tomorrow action -> memory candidate con
 Current stack:
 
 - Web: Next.js 16, React 19, TypeScript, Tailwind 4.
-- API: JDK 21, Spring Boot 3.5.3, Spring AI DeepSeek starter 1.0.0.
+- API: Maven, JDK 21, Spring Boot 3.5.3, Spring AI DeepSeek starter 1.0.0.
 - Data: PostgreSQL 17, Flyway.
 - AI provider: DeepSeek first; fake AI supported for local smoke verification.
 

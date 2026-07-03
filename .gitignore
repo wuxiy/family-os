@@ -10,4 +10,8 @@ dist/
 .gradle/
 build/
 services/api/build/
+target/
+services/api/target/
 *.log
+.m2
+.pnpm-store

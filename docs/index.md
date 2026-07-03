@@ -16,6 +16,7 @@ record why decisions changed.
 - `design/product-plan.md` - product vision, user, modules, roadmap.
 - `design/app-overview.md` - UI direction, interaction rules, design acceptance.
 - `architecture/system-baseline.md` - technical architecture and long-term targets.
+- `adr/README.md` - durable architecture decisions.
 - `context/ai-autonomy-policy.md` - AI privacy, confirmation, and safety rules.
 - `context/conventions.md` - repository and documentation conventions.
 

@@ -12,6 +12,7 @@
 - Keep the backend as a modular monolith.
 - Prefer repo patterns over new abstractions.
 - Keep API business logic in `services/api`, not in Next.js server actions.
+- Use Maven for the Java backend build; `services/api/pom.xml` is the build module interface.
 - Keep shared DTOs in `packages/types` until OpenAPI generation is introduced.
 - Use Flyway for database schema changes.
 

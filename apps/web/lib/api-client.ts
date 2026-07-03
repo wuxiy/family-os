@@ -1,12 +1,43 @@
 import type { ApiError } from '@family-os/types';
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/api/v1';
+const DEFAULT_API_BASE = 'http://localhost:8080/api/v1';
+const CONFIGURED_API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_API_BASE;
+
+export const API_BASE = resolveApiBase(CONFIGURED_API_BASE);
 
 export class ApiException extends Error {
   constructor(public error: ApiError) {
     super(error.message);
     this.name = 'ApiException';
   }
+}
+
+function resolveApiBase(configuredBase: string) {
+  const base = trimTrailingSlash(configuredBase);
+  if (typeof window === 'undefined') {
+    return base;
+  }
+
+  try {
+    const apiUrl = new URL(base);
+    const pageHost = window.location.hostname;
+    if (isLoopbackHost(apiUrl.hostname) && isLoopbackHost(pageHost) && apiUrl.hostname !== pageHost) {
+      apiUrl.hostname = pageHost;
+      return trimTrailingSlash(apiUrl.toString());
+    }
+  } catch {
+    return base;
+  }
+
+  return base;
+}
+
+function isLoopbackHost(hostname: string) {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname === '[::1]';
+}
+
+function trimTrailingSlash(value: string) {
+  return value.replace(/\/+$/, '');
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

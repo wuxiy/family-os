@@ -22,6 +22,8 @@ architecture, or implementation.
 - Prefer small, reviewable changes with tests scaled to risk.
 - Do not introduce multi-agent orchestration, Redis, MinIO, pgvector, or native mobile
   as incidental changes; these require an explicit requirement update.
+- The Java backend build interface is Maven (`services/api/pom.xml`). Do not
+  reintroduce Gradle wrapper/config unless an ADR supersedes this decision.
 - AI provider defaults to DeepSeek. Family data may be sent to cloud models under the
   current product decision, but the UI must keep cloud permission visible.
 - AI-generated family actions must be drafts until the user confirms them.

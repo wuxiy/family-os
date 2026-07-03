@@ -31,10 +31,11 @@ FamilyOS 的长期目标不是成为一个普通的家庭待办工具，也不�
 - Node.js 24+
 - pnpm 11.7+
 - JDK 21
+- Maven 3.9+
 - PostgreSQL 17
 - Docker 可选；`infra/docker-compose.yml` 已包含 `postgres + api + web`，但可以后续手动验证。
 
-API 当前实现栈为 Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0；Spring Boot 4 / Spring AI 2 作为后续升级目标保留。
+API 当前实现栈为 Maven + Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0；Spring Boot 4 / Spring AI 2 作为后续升级目标保留。
 
 复制环境变量：
 
@@ -71,7 +72,7 @@ pnpm dev:web
 pnpm dev:api
 ```
 
-`pnpm lint` 使用前端专用 `tsconfig.lint.json`，不依赖 `.next` 生成物；完整 Next.js 构建与类型检查由 `pnpm build` 覆盖。`pnpm build:api` 打包 Spring Boot API。`pnpm verify` 会执行非 Docker 验证：lint、前端构建、后端测试、后端打包和 smoke 脚本语法检查。
+`pnpm lint` 使用前端专用 `tsconfig.lint.json`，不依赖 `.next` 生成物；完整 Next.js 构建与类型检查由 `pnpm build` 覆盖。`pnpm build:api` 通过 Maven 打包 Spring Boot API。`pnpm verify` 会执行非 Docker 验证：lint、前端构建、后端测试、后端打包和 smoke 脚本语法检查。
 
 后端测试：
 

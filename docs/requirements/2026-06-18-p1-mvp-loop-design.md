@@ -81,7 +81,7 @@ P1 构建于四个上游文档之上，本稿与它们的关系：
 
 ```
 Web: Next.js 16.x + React 19 + TypeScript + Tailwind 4 + 自定义轻量组件 + TanStack Query
-Backend: JDK 21 + Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0 + Spring Web MVC + Spring Security（最小）+ Flyway
+Backend: Maven + JDK 21 + Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0 + Spring Web MVC + Spring Security（最小）+ Flyway
 Data: PostgreSQL 17+
 Infra: Docker Compose（P1 仅 postgres + api + web）
 ```

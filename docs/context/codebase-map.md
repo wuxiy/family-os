@@ -4,7 +4,7 @@
 
 ```text
 apps/web        Next.js Web/PWA experience
-services/api    Spring Boot API and AI orchestration
+services/api    Maven-built Spring Boot API and AI orchestration
 packages/types  Shared TypeScript DTOs
 infra            Docker Compose and local infrastructure
 docs             Product, architecture, requirements, plans, and logs
@@ -47,6 +47,15 @@ com.familyos.journal   journals and suggestions
 com.familyos.ai        summary generation and prompt loading
 com.familyos.memory    candidates, memories, export
 com.familyos.shared    config and web errors
+```
+
+Backend build interface:
+
+```text
+services/api/pom.xml
+mvn spring-boot:run
+mvn test
+mvn package -DskipTests
 ```
 
 P1.5 planned modules:

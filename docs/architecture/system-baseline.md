@@ -37,6 +37,7 @@ FamilyOS 的技术架构需要同时满足 5 个目标：
 | Web 端 | Next.js + React + TypeScript | 第一阶段主入口，承担 Web/PWA 家庭工作台 |
 | 多端 App | 后期新增 Expo / React Native | 不把 Next.js 直接“迁移”为 App，而是通过共享 API、类型、设计规范实现平滑扩展 |
 | 后端 | Java + Spring Boot | 你擅长 Java，核心业务、权限、家庭数据和 AI 编排都放在后端 |
+| Java 构建与包管理 | Maven | 本地环境与开发习惯优先，`services/api/pom.xml` 是后端构建 module 的唯一外部 interface |
 | Java 版本 | JDK 25 LTS | 当前最新 LTS，适合作为主线运行时 |
 | Spring Boot | Spring Boot 4.1.x | 使用当前 Spring Boot 4 主线 |
 | AI 基础框架 | Spring AI 2.x | 模型调用、RAG、Tool Calling、Chat Memory、结构化输出 |
@@ -122,7 +123,7 @@ family-os
 │   └── api
 │       ├── src/main/java/com/familyos
 │       ├── src/main/resources
-│       ├── build.gradle.kts
+│       ├── pom.xml
 │       └── Dockerfile
 │
 ├── packages
@@ -361,6 +362,7 @@ packages/design-tokens
 
 ```text
 JDK 25 LTS
+Maven
 Spring Boot 4.1.x
 Spring Framework 7.x
 Spring AI 2.x
@@ -1132,7 +1134,7 @@ WeeklyReportCard
 ```text
 pnpm install
 pnpm dev
-./gradlew bootRun
+cd services/api && mvn spring-boot:run
 docker compose up -d postgres redis minio
 ```
 
@@ -1458,6 +1460,7 @@ Mobile:
 
 Backend:
 - JDK 25 LTS
+- Maven
 - Spring Boot 4.1.x
 - Spring AI 2.x
 - Spring AI Alibaba，Phase 2 引入

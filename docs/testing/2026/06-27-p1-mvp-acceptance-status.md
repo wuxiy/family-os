@@ -7,7 +7,7 @@
 ## 1. 当前实现栈
 
 - Web：Next.js 16.x + React 19 + TypeScript + Tailwind 4 + TanStack Query。
-- API：JDK 21 + Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0。
+- API：Maven + JDK 21 + Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0。
 - Data：PostgreSQL 17 + Flyway。
 - AI Provider：DeepSeek 优先；默认 prompt 版本 `v2`；默认允许云模型，支持 Fake AI 本地闭环验收。
 
