@@ -2,13 +2,16 @@
 
 ## Active
 
-1. Review and approve P1.5 Family AI Copilot requirement.
-2. Implement Phase A: action data foundation.
-3. Implement Phase B: `/plan` and today plan UI.
-4. Implement Phase C: AI Inbox and action draft confirmation.
+1. Implement P1.5A Phase A: `family_tasks` data model and shared DTOs.
+2. Implement P1.5A Phase B: task API and suggestion feedback sync.
+3. Implement P1.5A Phase C: task draft APIs from suggestion and AI Inbox.
+4. Implement P1.5A Phase D/E: `/tasks`, navigation, summary conversion, and home task follow-up.
+5. Implement P1.5A Phase F/G: AI Inbox task draft UI and acceptance record.
 
 ## Later
 
+- P1.5B family events/calendar.
+- P1.5C family lists/checklists.
 - Preferences and lightweight memory context.
 - pgvector memory chunks and embeddings.
 - Calendar `.ics` export.

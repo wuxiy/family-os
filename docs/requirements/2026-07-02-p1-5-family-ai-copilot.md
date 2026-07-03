@@ -7,6 +7,16 @@
 
 ---
 
+## 2026-07-03 范围收敛说明
+
+本文件保留为 P1.5 Family AI Copilot 的上位草稿。实际下一步执行已收敛为 P1.5A：
+
+> AI suggestion -> 可执行任务 -> 首页/任务页跟进 -> done/skipped 反馈同步。
+
+执行级需求见 `docs/requirements/2026-07-03-p1-5a-actionable-tasks.md`。P1.5A 暂不实现 events、lists、meal plan、routine、真实提醒或日历同步。
+
+---
+
 ## 0. 结论
 
 P1 已跑通「记录 -> AI 总结 -> 明日行动 -> 记忆候选」闭环。下一阶段不应直接跳到多 Agent、移动 App 或大而全 dashboard，而应把 P1 的「明日一个行动」升级为可管理、可确认、可复盘的家庭事务执行层。

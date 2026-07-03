@@ -3,6 +3,8 @@ export type Mood = 'relaxed' | 'tired' | 'anxious' | 'happy' | 'angry' | 'sad';
 export type Sensitivity = 'normal' | 'private' | 'sensitive';
 export type SuggestionStatus = 'pending' | 'done' | 'skipped';
 export type CandidateStatus = 'pending' | 'confirmed' | 'rejected';
+export type TaskStatus = 'pending' | 'done' | 'skipped' | 'archived';
+export type TaskSourceType = 'ai_suggestion' | 'ai_inbox' | 'manual';
 
 export interface Family {
   id: number;
@@ -95,6 +97,66 @@ export interface AiSuggestion {
   feedbackNote: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface FamilyTask {
+  id: number;
+  familyId: number;
+  title: string;
+  description: string | null;
+  assignedMemberId: number | null;
+  dueDate: string | null;
+  dueTime: string | null;
+  status: TaskStatus;
+  sourceType: TaskSourceType;
+  sourceId: number | null;
+  sensitivityLevel: Sensitivity;
+  feedbackScore: number | null;
+  feedbackNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TaskRequest {
+  title: string;
+  description: string | null;
+  assignedMemberId: number | null;
+  dueDate: string | null;
+  dueTime: string | null;
+  sourceType: TaskSourceType;
+  sourceId: number | null;
+  sensitivityLevel: Sensitivity;
+}
+
+export interface TaskPatchRequest {
+  title?: string;
+  description?: string | null;
+  assignedMemberId?: number | null;
+  dueDate?: string | null;
+  dueTime?: string | null;
+  sensitivityLevel?: Sensitivity;
+}
+
+export interface TaskFeedbackRequest {
+  feedbackScore: number;
+  feedbackNote?: string | null;
+}
+
+export interface TaskDraft {
+  title: string;
+  description: string | null;
+  dueDate: string | null;
+  dueTime: string | null;
+  assignedMemberId: number | null;
+  sensitivityLevel: Sensitivity;
+  sourceType: TaskSourceType;
+  sourceId: number | null;
+  confidence: number;
+  clarificationQuestion: string | null;
+}
+
+export interface TaskDraftRequest {
+  input: string;
 }
 
 export interface TomorrowAction {

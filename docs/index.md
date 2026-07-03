@@ -31,6 +31,8 @@ record why decisions changed.
 ## Current Baseline
 
 - P1 MVP non-Docker path is implemented and accepted.
-- P1.5 draft direction is Family AI Copilot: natural language family actions,
-  tasks, events, lists, today plan, and preference-aware AI drafts.
+- Active P1.5A scope is Actionable Tasks: AI suggestion -> confirmed task ->
+  today follow-up -> done/skipped feedback synced back to the source suggestion.
+- The broader P1.5 Family AI Copilot draft remains future direction for events,
+  lists, meal planning, preferences, and richer natural-language operations.
 - Docker full-stack verification is intentionally left for manual validation.

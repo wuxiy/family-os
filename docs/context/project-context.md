@@ -33,11 +33,18 @@ P1 non-Docker verification has passed. Docker verification remains manual.
 
 ## Active Direction
 
-P1.5 is planned as Family AI Copilot:
+P1.5A is the active implementation scope:
+
+- Convert AI suggestions into editable task drafts.
+- Confirm drafts into executable family tasks.
+- Track tasks on the home page and `/tasks`.
+- Require done/skipped feedback and sync it back to the source AI suggestion.
+- Add AI Inbox only as a natural-language task draft entry point.
+
+The broader P1.5 Family AI Copilot direction remains later scope:
 
 - AI Inbox / command bar for natural-language family instructions.
-- AI-generated action drafts, confirmed by the user before persistence.
-- Family tasks, events, lists, and today plan.
+- Family events, lists, and today plan.
 - Family preferences and lightweight memory context for better planning.
 
-The active P1.5 requirement is `docs/requirements/2026-07-02-p1-5-family-ai-copilot.md`.
+The active requirement is `docs/requirements/2026-07-03-p1-5a-actionable-tasks.md`.
