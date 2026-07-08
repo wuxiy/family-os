@@ -58,6 +58,7 @@ public class MemoryService {
                 candidate.sensitivityLevel(), now, now));
 
         candidates.save(new MemoryCandidate(candidate.id(), candidate.familyId(), candidate.sourceSummaryId(),
+                candidate.sourceType(), candidate.sourceId(),
                 candidate.journalDate(), candidate.sourceJournalIds(), candidate.title(), candidate.content(),
                 candidate.reason(), candidate.sensitivityLevel(), "confirmed", candidate.createdAt(), now));
         return memory;
@@ -81,6 +82,7 @@ public class MemoryService {
                 ? candidate.content()
                 : requiredText(req.content(), "候选内容不能为空", CONTENT_MAX_LENGTH, "候选内容最多 2000 字");
         return candidates.save(new MemoryCandidate(candidate.id(), candidate.familyId(), candidate.sourceSummaryId(),
+                candidate.sourceType(), candidate.sourceId(),
                 candidate.journalDate(), candidate.sourceJournalIds(),
                 title,
                 content,

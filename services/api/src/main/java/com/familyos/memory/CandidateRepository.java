@@ -22,7 +22,9 @@ public class CandidateRepository {
     private final RowMapper<MemoryCandidate> rowMapper = (rs, rowNum) -> new MemoryCandidate(
             rs.getLong("id"),
             rs.getLong("family_id"),
-            rs.getLong("source_summary_id"),
+            nullableLong(rs.getObject("source_summary_id")),
+            rs.getString("source_type"),
+            nullableLong(rs.getObject("source_id")),
             rs.getObject("journal_date", LocalDate.class),
             longList(rs.getArray("source_journal_ids")),
             rs.getString("title"),
@@ -83,16 +85,25 @@ public class CandidateRepository {
     }
 
     public void deletePendingBySourceSummaryId(Long sourceSummaryId) {
-        jdbc.update("DELETE FROM memory_candidates WHERE source_summary_id = ? AND status = 'pending'",
+        jdbc.update("DELETE FROM memory_candidates WHERE source_summary_id = ? AND source_type = 'ai_summary' AND status = 'pending'",
                 sourceSummaryId);
+    }
+
+    public void deletePendingBySource(String sourceType, Long sourceId) {
+        jdbc.update("""
+                        DELETE FROM memory_candidates
+                        WHERE source_type = ? AND source_id = ? AND status = 'pending'
+                        """,
+                sourceType,
+                sourceId);
     }
 
     private MemoryCandidate insert(MemoryCandidate candidate) {
         String sql = """
                 INSERT INTO memory_candidates (
-                  family_id, source_summary_id, journal_date, source_journal_ids, title, content,
-                  reason, sensitivity_level, status, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  family_id, source_summary_id, source_type, source_id, journal_date, source_journal_ids,
+                  title, content, reason, sensitivity_level, status, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbc.update(con -> {
@@ -110,15 +121,15 @@ public class CandidateRepository {
     private MemoryCandidate update(MemoryCandidate candidate) {
         String sql = """
                 UPDATE memory_candidates SET
-                  family_id = ?, source_summary_id = ?, journal_date = ?, source_journal_ids = ?,
-                  title = ?, content = ?, reason = ?, sensitivity_level = ?, status = ?,
-                  created_at = ?, updated_at = ?
+                  family_id = ?, source_summary_id = ?, source_type = ?, source_id = ?,
+                  journal_date = ?, source_journal_ids = ?, title = ?, content = ?,
+                  reason = ?, sensitivity_level = ?, status = ?, created_at = ?, updated_at = ?
                 WHERE id = ?
                 """;
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(sql);
             bind(ps, candidate);
-            ps.setLong(12, candidate.id());
+            ps.setLong(14, candidate.id());
             return ps;
         });
         return findById(candidate.id()).orElseThrow();
@@ -126,16 +137,22 @@ public class CandidateRepository {
 
     private void bind(PreparedStatement ps, MemoryCandidate candidate) throws java.sql.SQLException {
         ps.setLong(1, candidate.familyId());
-        ps.setLong(2, candidate.sourceSummaryId());
-        ps.setObject(3, candidate.journalDate());
-        ps.setArray(4, ps.getConnection().createArrayOf("bigint", candidate.sourceJournalIds().toArray()));
-        ps.setString(5, candidate.title());
-        ps.setString(6, candidate.content());
-        ps.setString(7, candidate.reason());
-        ps.setString(8, candidate.sensitivityLevel());
-        ps.setString(9, candidate.status());
-        ps.setTimestamp(10, Timestamp.from(candidate.createdAt()));
-        ps.setTimestamp(11, Timestamp.from(candidate.updatedAt()));
+        ps.setObject(2, candidate.sourceSummaryId());
+        ps.setString(3, candidate.sourceType());
+        ps.setLong(4, candidate.sourceId());
+        ps.setObject(5, candidate.journalDate());
+        ps.setArray(6, ps.getConnection().createArrayOf("bigint", candidate.sourceJournalIds().toArray()));
+        ps.setString(7, candidate.title());
+        ps.setString(8, candidate.content());
+        ps.setString(9, candidate.reason());
+        ps.setString(10, candidate.sensitivityLevel());
+        ps.setString(11, candidate.status());
+        ps.setTimestamp(12, Timestamp.from(candidate.createdAt()));
+        ps.setTimestamp(13, Timestamp.from(candidate.updatedAt()));
+    }
+
+    private static Long nullableLong(Object value) {
+        return value == null ? null : ((Number) value).longValue();
     }
 
     private static List<Long> longList(Array array) throws java.sql.SQLException {

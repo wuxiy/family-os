@@ -33,7 +33,7 @@ P1 non-Docker verification has passed. Docker verification remains manual.
 
 ## Active Direction
 
-P1.5A is the active implementation scope:
+P1.5A is the execution foundation:
 
 - Convert AI suggestions into editable task drafts.
 - Confirm drafts into executable family tasks.
@@ -41,10 +41,29 @@ P1.5A is the active implementation scope:
 - Require done/skipped feedback and sync it back to the source AI suggestion.
 - Add AI Inbox only as a natural-language task draft entry point.
 
+P1.5B is the active next implementation scope:
+
+- Add 小小少年 as the first vertical child-growth module.
+- First slice focuses only on 2-year-old rule building.
+- Add child rule topics and structured child growth entries as an extension of
+  `daily_journals`.
+- Support evening rule review and next-day action drafts.
+- Reuse P1.5A tasks for confirmed actions and P1 memory candidates for growth
+  memory.
+- Allow quiet home-page prompts, but do not add notifications or family
+  collaboration.
+
+Initial P1.5B implementation is now in the codebase:
+
+- Web route `/child`.
+- API module `com.familyos.child`.
+- Flyway migration `V3__child_rule_building.sql`.
+- Child rule review prompt `prompts/child-rule-review/v1.st`.
+
 The broader P1.5 Family AI Copilot direction remains later scope:
 
 - AI Inbox / command bar for natural-language family instructions.
 - Family events, lists, and today plan.
 - Family preferences and lightweight memory context for better planning.
 
-The active requirement is `docs/requirements/2026-07-03-p1-5a-actionable-tasks.md`.
+The active next requirement is `docs/requirements/2026-07-07-p1-5b-child-rule-building.md`.

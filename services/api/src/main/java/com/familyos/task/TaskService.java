@@ -1,5 +1,7 @@
 package com.familyos.task;
 
+import com.familyos.child.ChildReviewRepository;
+import com.familyos.child.ChildRuleReview;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import com.familyos.family.Member;
@@ -25,7 +27,7 @@ public class TaskService {
     private static final int FEEDBACK_NOTE_MAX_LENGTH = 500;
     private static final Set<String> STATUSES = Set.of("pending", "done", "skipped", "archived");
     private static final Set<String> MUTABLE_STATUSES = Set.of("pending", "archived");
-    private static final Set<String> SOURCE_TYPES = Set.of("ai_suggestion", "ai_inbox", "manual");
+    private static final Set<String> SOURCE_TYPES = Set.of("ai_suggestion", "ai_inbox", "manual", "child_rule_review");
     private static final Set<String> SENSITIVITIES = Set.of("normal", "private", "sensitive");
     private static final Set<String> SCOPES = Set.of("today", "overdue", "pending", "completed");
 
@@ -33,6 +35,7 @@ public class TaskService {
     private final MemberRepository members;
     private final FamilyRepository families;
     private final SuggestionRepository suggestions;
+    private final ChildReviewRepository childReviews;
     private final Clock clock;
 
     public TaskService(
@@ -40,11 +43,13 @@ public class TaskService {
             MemberRepository members,
             FamilyRepository families,
             SuggestionRepository suggestions,
+            ChildReviewRepository childReviews,
             Clock clock) {
         this.tasks = tasks;
         this.members = members;
         this.families = families;
         this.suggestions = suggestions;
+        this.childReviews = childReviews;
         this.clock = clock;
     }
 
@@ -88,7 +93,11 @@ public class TaskService {
                 null,
                 now,
                 now);
-        return tasks.insert(task);
+        FamilyTask saved = tasks.insert(task);
+        if ("child_rule_review".equals(saved.sourceType()) && saved.sourceId() != null) {
+            childReviews.attachTask(familyId, saved.sourceId(), saved.id());
+        }
+        return saved;
     }
 
     @Transactional
@@ -234,6 +243,21 @@ public class TaskService {
                 throw new BusinessException(ErrorCode.VALIDATION_ERROR, "AI Inbox 任务不能带来源 ID");
             }
             return null;
+        }
+        if ("child_rule_review".equals(sourceType)) {
+            if (sourceId == null) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "来源复盘不能为空");
+            }
+            ChildRuleReview review = childReviews.findByIdAndFamilyId(sourceId, familyId)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "来源复盘不存在"));
+            if (review.taskId() != null) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "这次复盘已转为任务");
+            }
+            tasks.findByFamilyIdAndSource(familyId, "child_rule_review", sourceId)
+                    .ifPresent(existing -> {
+                        throw new BusinessException(ErrorCode.VALIDATION_ERROR, "这次复盘已转为任务");
+                    });
+            return sourceId;
         }
         if (sourceId == null) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "来源建议不能为空");

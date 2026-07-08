@@ -5,8 +5,12 @@ scope boundaries, data/API implications, UX constraints, and acceptance criteria
 
 ## Active
 
-- `2026-07-03-p1-5a-actionable-tasks.md` - active P1.5A thin slice: AI suggestion to executable family task.
-- `2026-07-02-p1-5-family-ai-copilot.md` - broader P1.5 Family AI Copilot draft; narrowed by the P1.5A requirement above.
+- `2026-07-07-p1-5b-child-rule-building.md` - active next P1.5B thin slice: 小小少年 rule-building review to next-day action.
+
+## Foundation
+
+- `2026-07-03-p1-5a-actionable-tasks.md` - P1.5A thin slice: AI suggestion to executable family task.
+- `2026-07-02-p1-5-family-ai-copilot.md` - broader P1.5 Family AI Copilot draft; narrowed by the P1.5A and P1.5B requirements above.
 
 ## Baseline
 

@@ -4,7 +4,11 @@ export type Sensitivity = 'normal' | 'private' | 'sensitive';
 export type SuggestionStatus = 'pending' | 'done' | 'skipped';
 export type CandidateStatus = 'pending' | 'confirmed' | 'rejected';
 export type TaskStatus = 'pending' | 'done' | 'skipped' | 'archived';
-export type TaskSourceType = 'ai_suggestion' | 'ai_inbox' | 'manual';
+export type TaskSourceType = 'ai_suggestion' | 'ai_inbox' | 'manual' | 'child_rule_review';
+export type ChildTopicStatus = 'active' | 'archived';
+export type ChildTopicCategory = 'rule_building';
+export type ChildEntryIntensity = 'low' | 'medium' | 'high';
+export type MemorySourceType = 'ai_summary' | 'child_rule_review';
 
 export interface Family {
   id: number;
@@ -243,7 +247,9 @@ export interface AiSettings {
 export interface MemoryCandidate {
   id: number;
   familyId: number;
-  sourceSummaryId: number;
+  sourceSummaryId: number | null;
+  sourceType: MemorySourceType;
+  sourceId: number;
   journalDate: string;
   sourceJournalIds?: number[];
   title: string;
@@ -284,4 +290,79 @@ export interface ApiError {
   code: string;
   message: string;
   retryable: boolean;
+}
+
+export interface ChildGrowthTopic {
+  id: number;
+  familyId: number;
+  childMemberId: number;
+  title: string;
+  category: ChildTopicCategory;
+  description: string | null;
+  status: ChildTopicStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChildTopicRequest {
+  childMemberId: number | null;
+  title: string;
+  description: string | null;
+}
+
+export interface ChildGrowthEntry {
+  id: number;
+  familyId: number;
+  topicId: number;
+  journalId: number;
+  entryDate: string;
+  ruleName: string;
+  scene: string | null;
+  childReaction: string | null;
+  parentResponse: string | null;
+  outcome: string | null;
+  nextObservation: string | null;
+  intensity: ChildEntryIntensity | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChildGrowthEntryRequest {
+  topicId: number;
+  entryDate: string;
+  content: string;
+  ruleName: string;
+  scene: string | null;
+  childReaction: string | null;
+  parentResponse: string | null;
+  outcome: string | null;
+  nextObservation: string | null;
+  intensity: ChildEntryIntensity | null;
+  aiAllowed: boolean;
+  memoryCandidateAllowed: boolean;
+  sensitivityLevel: Sensitivity;
+}
+
+export interface ChildRuleReview {
+  id: number;
+  familyId: number;
+  topicId: number;
+  reviewDate: string;
+  sourceEntryIds: number[];
+  summary: string;
+  possibleReasons: string[];
+  whatWorked: string[];
+  whatToAdjust: string[];
+  tomorrowActionTitle: string;
+  tomorrowActionSteps: string[];
+  taskId: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChildHomeInsight {
+  topic: ChildGrowthTopic | null;
+  latestReview: ChildRuleReview | null;
+  recentEntryCount: number;
+  prompt: string;
 }

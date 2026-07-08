@@ -2,6 +2,7 @@
 
 import type {
   AiSettings,
+  ChildHomeInsight,
   AiSuggestion,
   DailyJournal,
   FamilyMember,
@@ -14,7 +15,7 @@ import type {
   TaskRequest,
 } from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarDays, ChevronDown, ClipboardList, PenLine } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ChevronDown, ClipboardList, PenLine, Sprout } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
@@ -23,6 +24,7 @@ import { TomorrowActionCard } from '@/components/home/TomorrowActionCard';
 import { AiInbox } from '@/components/tasks/AiInbox';
 import { TaskCard } from '@/components/tasks/TaskCard';
 import { ApiException, api } from '@/lib/api-client';
+import { getChildHomeInsight } from '@/lib/child-api';
 import { completeTask, createTask, draftTaskFromInbox, listTasks, skipTask } from '@/lib/tasks';
 
 export default function HomePage() {
@@ -45,6 +47,10 @@ export default function HomePage() {
   const { data: overdueTasks = [] } = useQuery<FamilyTask[]>({
     queryKey: ['tasks', 'overdue'],
     queryFn: () => listTasks({ scope: 'overdue' }),
+  });
+  const { data: childInsight = null } = useQuery<ChildHomeInsight | null>({
+    queryKey: ['childInsight'],
+    queryFn: () => getChildHomeInsight(),
   });
   const { data: sourceTasks = [] } = useQuery<FamilyTask[]>({
     queryKey: ['tasks', 'home-source', suggestionId],
@@ -168,6 +174,7 @@ export default function HomePage() {
             onConfirmDraft={(request) => createTaskMutation.mutateAsync(request)}
             onDraft={(input) => inboxDraftMutation.mutateAsync(input)}
           />
+          <HomeChildPanel insight={childInsight} />
           <HomeTaskPanel
             tasks={todayTasks}
             overdueCount={overdueTasks.length}
@@ -247,6 +254,31 @@ export default function HomePage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+function HomeChildPanel({ insight }: { insight: ChildHomeInsight | null }) {
+  return (
+    <section className="panel child-home-panel">
+      <div className="page-header">
+        <div>
+          <span className="section-label">小小少年</span>
+          <h2 className="panel-title">{insight?.topic?.title ?? '规则建立'}</h2>
+        </div>
+        <Sprout size={19} />
+      </div>
+      <p>{insight?.prompt ?? '记录一次孩子规则事件，晚上再复盘。'}</p>
+      {insight?.latestReview ? (
+        <p className="muted">最近 {insight.recentEntryCount} 条相关记录 · 最新行动：{insight.latestReview.tomorrowActionTitle}</p>
+      ) : (
+        <p className="muted">先聚焦一个规则主题，不做泛育儿问答。</p>
+      )}
+      <div className="button-row">
+        <Link href="/child" className="button button-soft">
+          去复盘
+        </Link>
+      </div>
+    </section>
   );
 }
 

@@ -14,6 +14,7 @@ export function taskSourceLabel(sourceType: TaskSourceType) {
   const labels: Record<TaskSourceType, string> = {
     ai_suggestion: 'AI 建议',
     ai_inbox: 'AI Inbox',
+    child_rule_review: '规则复盘',
     manual: '手动',
   };
   return labels[sourceType];

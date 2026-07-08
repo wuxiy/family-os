@@ -2,7 +2,8 @@
 
 import type { DailyJournal, FamilyMember, JournalRequest } from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Edit3, Trash2 } from 'lucide-react';
+import { Edit3, Sprout, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -108,6 +109,10 @@ export default function JournalPage() {
           <h1 className="page-title">记录今天</h1>
           <p className="muted">3-5 分钟，写下真实发生的事。</p>
         </div>
+        <Link href="/child" className="button button-secondary">
+          <Sprout size={17} />
+          小小少年记录
+        </Link>
       </header>
       <div className="grid-two">
         <DailyJournalForm
