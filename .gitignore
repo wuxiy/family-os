@@ -3,9 +3,11 @@ node_modules/
 .next/
 dist/
 *.tsbuildinfo
+.env
+.env.*
 *.env
+*.env.*
 !.env.example
-.env.local
 .idea/
 .gradle/
 build/

@@ -268,6 +268,9 @@ function HomeChildPanel({ insight }: { insight: ChildHomeInsight | null }) {
         <Sprout size={19} />
       </div>
       <p>{insight?.prompt ?? '记录一次孩子规则事件，晚上再复盘。'}</p>
+      {insight?.currentExperiment ? (
+        <p className="muted">当前实验：{insight.currentExperiment.title}</p>
+      ) : null}
       {insight?.latestReview ? (
         <p className="muted">最近 {insight.recentEntryCount} 条相关记录 · 最新行动：{insight.latestReview.tomorrowActionTitle}</p>
       ) : (

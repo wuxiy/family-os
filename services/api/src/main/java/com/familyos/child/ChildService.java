@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -45,10 +46,13 @@ public class ChildService {
     private static final Set<String> TOPIC_STATUSES = Set.of("active", "archived");
     private static final Set<String> INTENSITIES = Set.of("low", "medium", "high");
     private static final Set<String> SENSITIVITIES = Set.of("normal", "private", "sensitive");
+    private static final Set<String> EXPERIMENT_STATUSES = Set.of("active", "completed", "paused", "archived");
+    private static final Set<String> DECISIONS = Set.of("continue", "adjust", "pause");
 
     private final ChildTopicRepository topics;
     private final ChildEntryRepository entries;
     private final ChildReviewRepository reviews;
+    private final ChildExperimentRepository experiments;
     private final FamilyRepository families;
     private final MemberRepository members;
     private final JournalService journalService;
@@ -68,6 +72,7 @@ public class ChildService {
             ChildTopicRepository topics,
             ChildEntryRepository entries,
             ChildReviewRepository reviews,
+            ChildExperimentRepository experiments,
             FamilyRepository families,
             MemberRepository members,
             JournalService journalService,
@@ -81,7 +86,7 @@ public class ChildService {
             @Value("${spring.ai.deepseek.api-key:}") String apiKey,
             Clock clock,
             ObjectProvider<ChatClient.Builder> chatClientBuilder) {
-        this(topics, entries, reviews, families, members, journalService, journalRepository, tasks, candidates,
+        this(topics, entries, reviews, experiments, families, members, journalService, journalRepository, tasks, candidates,
                 memories, promptLoader, cloudAllowed, fakeResponseEnabled,
                 fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
                 defaultModelCaller(chatClientBuilder), clock);
@@ -91,6 +96,7 @@ public class ChildService {
             ChildTopicRepository topics,
             ChildEntryRepository entries,
             ChildReviewRepository reviews,
+            ChildExperimentRepository experiments,
             FamilyRepository families,
             MemberRepository members,
             JournalService journalService,
@@ -107,6 +113,7 @@ public class ChildService {
         this.topics = topics;
         this.entries = entries;
         this.reviews = reviews;
+        this.experiments = experiments;
         this.families = families;
         this.members = members;
         this.journalService = journalService;
@@ -193,6 +200,80 @@ public class ChildService {
                 "archived",
                 existing.createdAt(),
                 Instant.now(clock)));
+    }
+
+    public ChildRuleExperiment currentExperiment(Long familyId, Long topicId) {
+        requireTopic(familyId, topicId);
+        return experiments.findCurrentByTopic(familyId, topicId).orElse(null);
+    }
+
+    @Transactional
+    public ChildRuleExperiment createExperiment(Long familyId, Long topicId, ChildRuleExperimentRequest req) {
+        if (req == null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "规则实验不能为空");
+        }
+        ChildGrowthTopic topic = requireTopic(familyId, topicId);
+        if (!"active".equals(topic.status())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "只能为进行中的规则主题创建实验");
+        }
+        Long sourceReviewId = req.createdFromReviewId() == null ? null : requireReview(familyId, req.createdFromReviewId()).id();
+        LocalDate startDate = req.startDate() == null ? familyToday(familyId) : req.startDate();
+        Instant now = Instant.now(clock);
+        return experiments.insert(new ChildRuleExperiment(
+                null,
+                familyId,
+                topic.id(),
+                requiredText(req.title(), "实验标题不能为空", RULE_MAX_LENGTH, "实验标题最多 120 字"),
+                requiredText(req.hypothesis(), "实验假设不能为空", DETAIL_MAX_LENGTH, "实验假设最多 1000 字"),
+                requiredTextList(req.strategySteps(), "至少需要一个实验做法"),
+                requiredText(req.successSignal(), "成功信号不能为空", DETAIL_MAX_LENGTH, "成功信号最多 1000 字"),
+                startDate,
+                req.endDate(),
+                "active",
+                sourceReviewId,
+                now,
+                now));
+    }
+
+    @Transactional
+    public ChildRuleExperiment updateExperiment(Long familyId, Long experimentId, ChildRuleExperimentRequest req) {
+        if (req == null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "规则实验不能为空");
+        }
+        ChildRuleExperiment existing = requireExperiment(familyId, experimentId);
+        Long sourceReviewId = req.createdFromReviewId() == null
+                ? existing.createdFromReviewId()
+                : requireReview(familyId, req.createdFromReviewId()).id();
+        return experiments.update(new ChildRuleExperiment(
+                existing.id(),
+                existing.familyId(),
+                existing.topicId(),
+                req.title() == null
+                        ? existing.title()
+                        : requiredText(req.title(), "实验标题不能为空", RULE_MAX_LENGTH, "实验标题最多 120 字"),
+                req.hypothesis() == null
+                        ? existing.hypothesis()
+                        : requiredText(req.hypothesis(), "实验假设不能为空", DETAIL_MAX_LENGTH, "实验假设最多 1000 字"),
+                req.strategySteps() == null ? existing.strategySteps() : requiredTextList(req.strategySteps(), "至少需要一个实验做法"),
+                req.successSignal() == null
+                        ? existing.successSignal()
+                        : requiredText(req.successSignal(), "成功信号不能为空", DETAIL_MAX_LENGTH, "成功信号最多 1000 字"),
+                req.startDate() == null ? existing.startDate() : req.startDate(),
+                req.endDate() == null ? existing.endDate() : req.endDate(),
+                existing.status(),
+                sourceReviewId,
+                existing.createdAt(),
+                Instant.now(clock)));
+    }
+
+    @Transactional
+    public ChildRuleExperiment pauseExperiment(Long familyId, Long experimentId) {
+        return finishExperiment(familyId, experimentId, "paused");
+    }
+
+    @Transactional
+    public ChildRuleExperiment completeExperiment(Long familyId, Long experimentId) {
+        return finishExperiment(familyId, experimentId, "completed");
     }
 
     public List<ChildGrowthEntry> listEntries(Long familyId, Long topicId, LocalDate dateFrom, LocalDate dateTo) {
@@ -307,6 +388,68 @@ public class ChildService {
                 Instant.now(clock)));
     }
 
+    public ChildEntryDraft draftEntryFromText(Long familyId, ChildEntryDraftRequest req) {
+        if (!cloudAllowed) {
+            throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
+        }
+        if (req == null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "自然语言记录不能为空");
+        }
+        ChildGrowthTopic topic = requireTopic(familyId, req.topicId());
+        Family family = requireFamily(familyId);
+        LocalDate entryDate = req.entryDate() == null ? familyToday(family) : req.entryDate();
+        if (entryDate.isAfter(familyToday(family))) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "记录日期不能晚于今天");
+        }
+        String text = requiredText(req.text(), "自然语言记录不能为空", 3000, "自然语言记录最多 3000 字");
+        ChildEntryDraftOutput output = fakeResponseEnabled
+                ? fakeEntryDraftOutput(topic, text)
+                : callEntryDraftModel(family, topic, currentExperiment(familyId, topic.id()), entryDate, text);
+        ChildEntryDraftOutput normalized = normalizeEntryDraftOutput(output);
+        ChildGrowthEntryRequest draft = new ChildGrowthEntryRequest(
+                topic.id(),
+                entryDate,
+                text,
+                normalized.ruleName() == null ? topic.title() : normalized.ruleName(),
+                normalized.scene(),
+                normalized.childReaction(),
+                normalized.parentResponse(),
+                normalized.outcome(),
+                normalized.nextObservation(),
+                normalized.intensity(),
+                true,
+                true,
+                "normal");
+        return new ChildEntryDraft(draft, normalized.confidence() == null ? 0.7 : normalized.confidence(), normalized.missingFields());
+    }
+
+    public ChildTopicFacts topicFacts(Long familyId, Long topicId, Integer days) {
+        ChildGrowthTopic topic = requireTopic(familyId, topicId);
+        int windowDays = days == null ? 7 : days;
+        if (windowDays < 1 || windowDays > 30) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "事实窗口必须在 1-30 天之间");
+        }
+        LocalDate today = familyToday(familyId);
+        LocalDate from = today.minusDays(windowDays - 1L);
+        List<ChildGrowthEntry> recent = entries.findRecentByTopic(familyId, topic.id(), from, today);
+        List<ChildRuleReview> recentReviews = reviews.findRecentByTopic(familyId, topic.id(), today.minusDays(30), today);
+        Set<Long> reviewIds = new HashSet<>(recentReviews.stream().map(ChildRuleReview::id).toList());
+        List<FamilyTask> feedbackTasks = tasks.findByFamilyId(familyId, null, null).stream()
+                .filter(task -> "child_rule_review".equals(task.sourceType()))
+                .filter(task -> task.sourceId() != null && reviewIds.contains(task.sourceId()))
+                .filter(task -> task.feedbackScore() != null || task.feedbackNote() != null)
+                .limit(5)
+                .toList();
+        return new ChildTopicFacts(
+                topic,
+                experiments.findCurrentByTopic(familyId, topic.id()).orElse(null),
+                recent,
+                feedbackTasks,
+                factPatterns(topic, recent, feedbackTasks),
+                workedResponses(recent),
+                stuckPoints(recent));
+    }
+
     @Transactional
     public ChildRuleReview createReview(Long familyId, Long topicId) {
         if (!cloudAllowed) {
@@ -322,7 +465,10 @@ public class ChildService {
         if (recent.isEmpty()) {
             throw new BusinessException(ErrorCode.NO_AI_ELIGIBLE_JOURNALS, "没有可用于 AI 复盘的小小少年记录");
         }
-        ChildRuleReviewOutput output = fakeResponseEnabled ? fakeReviewOutput(topic, recent) : callReviewModel(family, topic, recent);
+        ChildRuleExperiment experiment = experiments.findCurrentByTopic(familyId, topic.id()).orElse(null);
+        ChildRuleReviewOutput output = fakeResponseEnabled
+                ? fakeReviewOutput(topic, recent, experiment)
+                : callReviewModel(family, topic, recent, experiment);
         ChildRuleReviewOutput normalized = normalizeReviewOutput(output);
         Instant now = Instant.now(clock);
         return reviews.insert(new ChildRuleReview(
@@ -337,6 +483,9 @@ public class ChildService {
                 normalized.whatToAdjust(),
                 normalized.tomorrowAction().title(),
                 normalized.tomorrowAction().steps(),
+                experiment == null ? null : experiment.id(),
+                normalized.decision(),
+                normalized.decisionReason(),
                 null,
                 now,
                 now));
@@ -353,7 +502,8 @@ public class ChildService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "这次复盘已转为任务");
         }
         String description = "来自小小少年规则复盘：\n" + review.summary() + "\n\n步骤：\n"
-                + numbered(review.tomorrowActionSteps());
+                + numbered(review.tomorrowActionSteps())
+                + (review.decision() == null ? "" : "\n\n决策：" + decisionLabel(review.decision()) + " - " + value(review.decisionReason()));
         return new TaskDraft(
                 review.tomorrowActionTitle(),
                 description,
@@ -409,29 +559,39 @@ public class ChildService {
         ChildRuleReview latestReview = reviews.findLatestByFamily(familyId).orElse(null);
         if (latestReview != null) {
             ChildGrowthTopic topic = topics.findByIdAndFamilyId(latestReview.topicId(), familyId).orElse(null);
+            ChildRuleExperiment experiment = topic == null ? null : experiments.findCurrentByTopic(familyId, topic.id()).orElse(null);
             int count = topic == null
                     ? 0
                     : entries.countRecentByTopic(familyId, topic.id(), today.minusDays(6), today);
-            String prompt = "明天建议只坚持一个规则：" + latestReview.tomorrowActionTitle();
-            return new ChildHomeInsight(topic, latestReview, count, prompt);
+            String prompt = experiment == null
+                    ? "明天建议只坚持一个规则：" + latestReview.tomorrowActionTitle()
+                    : "当前实验：" + experiment.title() + "。今日只做一个行动：" + latestReview.tomorrowActionTitle();
+            return new ChildHomeInsight(topic, experiment, latestReview, count, prompt);
         }
         ChildGrowthTopic topic = topics.findByFamilyId(familyId, "active").stream().findFirst().orElse(null);
         if (topic == null) {
-            return new ChildHomeInsight(null, null, 0, "先建立一个规则主题，例如玩具收纳或睡前规则。");
+            return new ChildHomeInsight(null, null, null, 0, "先建立一个规则主题，例如玩具收纳或睡前规则。");
         }
+        ChildRuleExperiment experiment = experiments.findCurrentByTopic(familyId, topic.id()).orElse(null);
         int count = entries.countRecentByTopic(familyId, topic.id(), today.minusDays(6), today);
-        String prompt = count == 0 ? "记录一次规则事件，晚上再复盘。" : "已有记录，可以生成一次规则复盘。";
-        return new ChildHomeInsight(topic, null, count, prompt);
+        String prompt = experiment != null
+                ? "当前实验：" + experiment.title() + "。晚上复盘今天是否有效。"
+                : count == 0 ? "记录一次规则事件，晚上再复盘。" : "已有记录，可以生成一次规则复盘。";
+        return new ChildHomeInsight(topic, experiment, null, count, prompt);
     }
 
-    private ChildRuleReviewOutput callReviewModel(Family family, ChildGrowthTopic topic, List<ChildGrowthEntry> recent) {
+    private ChildRuleReviewOutput callReviewModel(
+            Family family,
+            ChildGrowthTopic topic,
+            List<ChildGrowthEntry> recent,
+            ChildRuleExperiment experiment) {
         if (!providerConfigured) {
             throw new BusinessException(ErrorCode.AI_PROVIDER_NOT_CONFIGURED,
                     "AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
         }
         BeanOutputConverter<ChildRuleReviewOutput> converter = new BeanOutputConverter<>(ChildRuleReviewOutput.class);
         String prompt = promptLoader.childRuleReview()
-                .replace("{context}", reviewContext(family, topic, recent))
+                .replace("{context}", reviewContext(family, topic, recent, experiment))
                 .replace("{outputSchema}", converter.getFormat());
         String raw;
         try {
@@ -452,7 +612,11 @@ public class ChildService {
         }
     }
 
-    private String reviewContext(Family family, ChildGrowthTopic topic, List<ChildGrowthEntry> recent) {
+    private String reviewContext(
+            Family family,
+            ChildGrowthTopic topic,
+            List<ChildGrowthEntry> recent,
+            ChildRuleExperiment experiment) {
         StringBuilder sb = new StringBuilder();
         sb.append("# family\n")
                 .append("name: ").append(family.name()).append("\n")
@@ -467,6 +631,16 @@ public class ChildService {
         sb.append("\n# ruleTopic\n")
                 .append("title: ").append(topic.title()).append("\n")
                 .append("category: 规则建立\n");
+        sb.append("\n# currentExperiment\n");
+        if (experiment == null) {
+            sb.append("none\n");
+        } else {
+            sb.append("title: ").append(experiment.title()).append("\n")
+                    .append("hypothesis: ").append(experiment.hypothesis()).append("\n")
+                    .append("successSignal: ").append(experiment.successSignal()).append("\n")
+                    .append("strategySteps: ").append(String.join(" / ", experiment.strategySteps())).append("\n")
+                    .append("startDate: ").append(experiment.startDate()).append("\n");
+        }
         sb.append("\n# recentEntries\n");
         for (ChildGrowthEntry entry : recent) {
             sb.append("- entryId ").append(entry.id())
@@ -503,8 +677,73 @@ public class ChildService {
         return sb.toString();
     }
 
-    private static ChildRuleReviewOutput fakeReviewOutput(ChildGrowthTopic topic, List<ChildGrowthEntry> recent) {
+    private ChildEntryDraftOutput callEntryDraftModel(
+            Family family,
+            ChildGrowthTopic topic,
+            ChildRuleExperiment experiment,
+            LocalDate entryDate,
+            String text) {
+        if (!providerConfigured) {
+            throw new BusinessException(ErrorCode.AI_PROVIDER_NOT_CONFIGURED,
+                    "AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
+        }
+        BeanOutputConverter<ChildEntryDraftOutput> converter = new BeanOutputConverter<>(ChildEntryDraftOutput.class);
+        String prompt = promptLoader.childEntryDraft()
+                .replace("{context}", entryDraftContext(family, topic, experiment, entryDate, text))
+                .replace("{outputSchema}", converter.getFormat());
+        String raw;
+        try {
+            raw = modelCaller.apply(prompt);
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
+        }
+        try {
+            ChildEntryDraftOutput output = converter.convert(extractJson(raw));
+            if (output == null) {
+                throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回记录草稿为空");
+            }
+            return output;
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "解析记录草稿失败: " + e.getMessage());
+        }
+    }
+
+    private String entryDraftContext(
+            Family family,
+            ChildGrowthTopic topic,
+            ChildRuleExperiment experiment,
+            LocalDate entryDate,
+            String text) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("# family\n")
+                .append("name: ").append(family.name()).append("\n")
+                .append("timezone: ").append(family.timezone()).append("\n");
+        sb.append("\n# ruleTopic\n")
+                .append("title: ").append(topic.title()).append("\n")
+                .append("entryDate: ").append(entryDate).append("\n");
+        sb.append("\n# currentExperiment\n");
+        if (experiment == null) {
+            sb.append("none\n");
+        } else {
+            sb.append("title: ").append(experiment.title()).append("\n")
+                    .append("hypothesis: ").append(experiment.hypothesis()).append("\n")
+                    .append("strategySteps: ").append(String.join(" / ", experiment.strategySteps())).append("\n");
+        }
+        sb.append("\n# rawText\n").append(text).append("\n");
+        return sb.toString();
+    }
+
+    private static ChildRuleReviewOutput fakeReviewOutput(
+            ChildGrowthTopic topic,
+            List<ChildGrowthEntry> recent,
+            ChildRuleExperiment experiment) {
         ChildGrowthEntry latest = recent.get(0);
+        String decision = experiment == null ? "adjust" : "continue";
+        String decisionReason = experiment == null
+                ? "还没有当前实验，建议先把明天行动作为一个可观察的小实验。"
+                : "最近记录显示当前实验仍有可观察价值，先保持同一个做法再看一次反馈。";
         return new ChildRuleReviewOutput(
                 "最近的卡点集中在“" + topic.title() + "”。孩子在“" + value(latest.scene()) + "”中出现了“"
                         + value(latest.childReaction()) + "”，需要更清晰、可预期的过渡。",
@@ -514,6 +753,26 @@ public class ChildService {
                 new ChildRuleReviewOutput.TomorrowAction(
                         "提前 10 分钟预告" + topic.title(),
                         List.of("开始前 10 分钟提醒一次。", "给出两个可接受选择。", "完成后立即兑现后续安排。")),
+                decision,
+                decisionReason,
+                List.of());
+    }
+
+    private static ChildEntryDraftOutput fakeEntryDraftOutput(ChildGrowthTopic topic, String text) {
+        String reaction = text.contains("哭") || text.contains("闹") ? "哭闹或抗拒" : "需要继续观察";
+        String response = text.contains("选择") ? "给出可接受选择" : "家长进行了引导";
+        String outcome = text.contains("好了") || text.contains("完成") || text.contains("平复")
+                ? "较快平复或完成规则"
+                : "结果需要继续观察";
+        return new ChildEntryDraftOutput(
+                topic.title(),
+                limit(text, 180),
+                reaction,
+                response,
+                outcome,
+                "明天继续观察同一规则实验是否更稳定。",
+                "medium",
+                0.72,
                 List.of());
     }
 
@@ -530,7 +789,26 @@ public class ChildService {
                 new ChildRuleReviewOutput.TomorrowAction(
                         requiredModelText(action.title(), "模型返回缺少明日行动标题", RULE_MAX_LENGTH),
                         textList(action.steps(), LIST_ITEM_MAX_LENGTH)),
+                normalizeDecision(output.decision()),
+                modelText(output.decisionReason(), LIST_ITEM_MAX_LENGTH),
                 textList(output.riskFlags(), LIST_ITEM_MAX_LENGTH));
+    }
+
+    private ChildEntryDraftOutput normalizeEntryDraftOutput(ChildEntryDraftOutput output) {
+        String intensity = output.intensity() == null || output.intensity().isBlank()
+                ? "medium"
+                : validateEnum(output.intensity(), INTENSITIES, "强度无效");
+        double confidence = output.confidence() == null ? 0.7 : Math.max(0, Math.min(1, output.confidence()));
+        return new ChildEntryDraftOutput(
+                modelText(output.ruleName(), RULE_MAX_LENGTH),
+                modelText(output.scene(), DETAIL_MAX_LENGTH),
+                modelText(output.childReaction(), DETAIL_MAX_LENGTH),
+                modelText(output.parentResponse(), DETAIL_MAX_LENGTH),
+                modelText(output.outcome(), DETAIL_MAX_LENGTH),
+                modelText(output.nextObservation(), DETAIL_MAX_LENGTH),
+                intensity,
+                confidence,
+                textList(output.missingFields(), LIST_ITEM_MAX_LENGTH));
     }
 
     private ChildGrowthTopic requireTopic(Long familyId, Long topicId) {
@@ -541,6 +819,25 @@ public class ChildService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "规则主题不存在"));
     }
 
+    private ChildRuleExperiment finishExperiment(Long familyId, Long experimentId, String status) {
+        ChildRuleExperiment existing = requireExperiment(familyId, experimentId);
+        String normalizedStatus = validateEnum(status, EXPERIMENT_STATUSES, "规则实验状态无效");
+        return experiments.update(new ChildRuleExperiment(
+                existing.id(),
+                existing.familyId(),
+                existing.topicId(),
+                existing.title(),
+                existing.hypothesis(),
+                existing.strategySteps(),
+                existing.successSignal(),
+                existing.startDate(),
+                existing.endDate() == null ? familyToday(familyId) : existing.endDate(),
+                normalizedStatus,
+                existing.createdFromReviewId(),
+                existing.createdAt(),
+                Instant.now(clock)));
+    }
+
     private ChildGrowthEntry requireEntry(Long familyId, Long entryId) {
         return entries.findByIdAndFamilyId(entryId, familyId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "小小少年记录不存在"));
@@ -549,6 +846,11 @@ public class ChildService {
     private ChildRuleReview requireReview(Long familyId, Long reviewId) {
         return reviews.findByIdAndFamilyId(reviewId, familyId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "规则复盘不存在"));
+    }
+
+    private ChildRuleExperiment requireExperiment(Long familyId, Long experimentId) {
+        return experiments.findByIdAndFamilyId(experimentId, familyId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "规则实验不存在"));
     }
 
     private Family requireFamily(Long familyId) {
@@ -671,6 +973,76 @@ public class ChildService {
             }
         }
         return List.copyOf(normalized);
+    }
+
+    private static List<String> requiredTextList(List<String> values, String blankMessage) {
+        List<String> normalized = textList(values, LIST_ITEM_MAX_LENGTH);
+        if (normalized.isEmpty()) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, blankMessage);
+        }
+        return normalized;
+    }
+
+    private static List<String> factPatterns(
+            ChildGrowthTopic topic,
+            List<ChildGrowthEntry> recent,
+            List<FamilyTask> feedbackTasks) {
+        if (recent.isEmpty()) {
+            return List.of("最近 7 天还没有“" + topic.title() + "”相关记录。");
+        }
+        LinkedHashSet<String> facts = new LinkedHashSet<>();
+        facts.add("最近 " + recent.size() + " 条记录都围绕“" + topic.title() + "”。");
+        long highCount = recent.stream().filter(entry -> "high".equals(entry.intensity())).count();
+        if (highCount > 0) {
+            facts.add("其中 " + highCount + " 条强度较高，复盘时优先看触发场景。");
+        }
+        if (!feedbackTasks.isEmpty()) {
+            double average = feedbackTasks.stream()
+                    .filter(task -> task.feedbackScore() != null)
+                    .mapToInt(FamilyTask::feedbackScore)
+                    .average()
+                    .orElse(0);
+            if (average > 0) {
+                facts.add("最近任务反馈平均 " + Math.round(average * 10.0) / 10.0 + " 分。");
+            }
+        }
+        return List.copyOf(facts);
+    }
+
+    private static List<String> workedResponses(List<ChildGrowthEntry> recent) {
+        return recent.stream()
+                .filter(entry -> entry.parentResponse() != null && !entry.parentResponse().isBlank())
+                .filter(entry -> entry.outcome() != null && !entry.outcome().isBlank())
+                .map(entry -> value(entry.parentResponse()) + " -> " + value(entry.outcome()))
+                .distinct()
+                .limit(3)
+                .toList();
+    }
+
+    private static List<String> stuckPoints(List<ChildGrowthEntry> recent) {
+        return recent.stream()
+                .filter(entry -> entry.childReaction() != null && !entry.childReaction().isBlank())
+                .map(ChildGrowthEntry::childReaction)
+                .map(ChildService::value)
+                .distinct()
+                .limit(3)
+                .toList();
+    }
+
+    private static String normalizeDecision(String decision) {
+        if (decision == null || decision.isBlank()) {
+            return null;
+        }
+        return validateEnum(decision, DECISIONS, "复盘决策无效");
+    }
+
+    private static String decisionLabel(String decision) {
+        return switch (decision) {
+            case "continue" -> "继续";
+            case "adjust" -> "调整";
+            case "pause" -> "暂停";
+            default -> "未定";
+        };
     }
 
     private static String optionalEnum(String value, Set<String> allowed, String message) {

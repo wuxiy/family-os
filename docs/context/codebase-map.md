@@ -51,7 +51,7 @@ com.familyos.journal   journals and suggestions
 com.familyos.ai        summary generation and prompt loading
 com.familyos.memory    candidates, memories, export
 com.familyos.task      family tasks, task drafts, task feedback sync
-com.familyos.child     child growth topics, entries, and rule reviews
+com.familyos.child     child growth topics, entries, rule experiments, facts, and reviews
 com.familyos.shared    config and web errors
 ```
 

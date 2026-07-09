@@ -2,9 +2,14 @@ import type {
   ChildGrowthEntry,
   ChildGrowthEntryRequest,
   ChildGrowthTopic,
+  ChildEntryDraft,
+  ChildEntryDraftRequest,
   ChildHomeInsight,
+  ChildRuleExperiment,
+  ChildRuleExperimentRequest,
   ChildRuleReview,
   ChildTopicRequest,
+  ChildTopicFacts,
   MemoryCandidate,
   TaskDraft,
 } from '@family-os/types';
@@ -20,6 +25,26 @@ export function createChildTopic(body: ChildTopicRequest) {
 
 export function archiveChildTopic(topicId: number) {
   return api.post<ChildGrowthTopic>(`/child/topics/${topicId}/archive`);
+}
+
+export async function getCurrentChildExperiment(topicId: number) {
+  return (await api.get<ChildRuleExperiment | null | undefined>(`/child/topics/${topicId}/experiments/current`)) ?? null;
+}
+
+export function createChildExperiment(topicId: number, body: ChildRuleExperimentRequest) {
+  return api.post<ChildRuleExperiment>(`/child/topics/${topicId}/experiments`, body);
+}
+
+export function updateChildExperiment(experimentId: number, body: ChildRuleExperimentRequest) {
+  return api.patch<ChildRuleExperiment>(`/child/experiments/${experimentId}`, body);
+}
+
+export function pauseChildExperiment(experimentId: number) {
+  return api.post<ChildRuleExperiment>(`/child/experiments/${experimentId}/pause`);
+}
+
+export function completeChildExperiment(experimentId: number) {
+  return api.post<ChildRuleExperiment>(`/child/experiments/${experimentId}/complete`);
 }
 
 export function listChildEntries(params: { topicId?: number; dateFrom?: string; dateTo?: string } = {}) {
@@ -39,6 +64,14 @@ export function listChildEntries(params: { topicId?: number; dateFrom?: string; 
 
 export function createChildEntry(body: ChildGrowthEntryRequest) {
   return api.post<ChildGrowthEntry>('/child/entries', body);
+}
+
+export function draftChildEntryFromText(body: ChildEntryDraftRequest) {
+  return api.post<ChildEntryDraft>('/child/entry-drafts/from-text', body);
+}
+
+export function getChildTopicFacts(topicId: number, days = 7) {
+  return api.get<ChildTopicFacts>(`/child/topics/${topicId}/facts?days=${days}`);
 }
 
 export function createChildReview(topicId: number) {

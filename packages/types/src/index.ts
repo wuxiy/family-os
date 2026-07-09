@@ -8,6 +8,8 @@ export type TaskSourceType = 'ai_suggestion' | 'ai_inbox' | 'manual' | 'child_ru
 export type ChildTopicStatus = 'active' | 'archived';
 export type ChildTopicCategory = 'rule_building';
 export type ChildEntryIntensity = 'low' | 'medium' | 'high';
+export type ChildRuleExperimentStatus = 'active' | 'completed' | 'paused' | 'archived';
+export type ChildRuleDecision = 'continue' | 'adjust' | 'pause';
 export type MemorySourceType = 'ai_summary' | 'child_rule_review';
 
 export interface Family {
@@ -343,6 +345,44 @@ export interface ChildGrowthEntryRequest {
   sensitivityLevel: Sensitivity;
 }
 
+export interface ChildRuleExperiment {
+  id: number;
+  familyId: number;
+  topicId: number;
+  title: string;
+  hypothesis: string;
+  strategySteps: string[];
+  successSignal: string;
+  startDate: string;
+  endDate: string | null;
+  status: ChildRuleExperimentStatus;
+  createdFromReviewId: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChildRuleExperimentRequest {
+  title: string;
+  hypothesis: string;
+  strategySteps: string[];
+  successSignal: string;
+  startDate: string | null;
+  endDate: string | null;
+  createdFromReviewId: number | null;
+}
+
+export interface ChildEntryDraftRequest {
+  topicId: number;
+  text: string;
+  entryDate: string | null;
+}
+
+export interface ChildEntryDraft {
+  draft: ChildGrowthEntryRequest;
+  confidence: number;
+  missingFields: string[];
+}
+
 export interface ChildRuleReview {
   id: number;
   familyId: number;
@@ -355,13 +395,27 @@ export interface ChildRuleReview {
   whatToAdjust: string[];
   tomorrowActionTitle: string;
   tomorrowActionSteps: string[];
+  experimentId: number | null;
+  decision: ChildRuleDecision | null;
+  decisionReason: string | null;
   taskId: number | null;
   createdAt: string;
   updatedAt: string;
 }
 
+export interface ChildTopicFacts {
+  topic: ChildGrowthTopic;
+  currentExperiment: ChildRuleExperiment | null;
+  recentEntries: ChildGrowthEntry[];
+  taskFeedback: FamilyTask[];
+  patterns: string[];
+  workedResponses: string[];
+  stuckPoints: string[];
+}
+
 export interface ChildHomeInsight {
   topic: ChildGrowthTopic | null;
+  currentExperiment: ChildRuleExperiment | null;
   latestReview: ChildRuleReview | null;
   recentEntryCount: number;
   prompt: string;

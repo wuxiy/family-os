@@ -26,7 +26,7 @@ Java version: 25.0.1
 ## Blocked
 
 `mvn test` could not complete inside the current sandbox because Maven needed to
-write to `/Users/wuxi/.m2/repository`, which is outside the writable workspace.
+write to `~/.m2/repository`, which is outside the writable workspace.
 
 An escalated rerun was attempted and rejected by the environment because the current
 usage limit was reached. This is an environment limitation, not a confirmed Maven

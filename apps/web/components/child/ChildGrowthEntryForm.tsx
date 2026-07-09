@@ -38,11 +38,13 @@ function initialState(topicId: number): ChildGrowthEntryRequest {
 export function ChildGrowthEntryForm({
   topicId,
   defaultRuleName,
+  draftSeed,
   disabled,
   onSubmit,
 }: {
   topicId: number;
   defaultRuleName: string;
+  draftSeed?: ChildGrowthEntryRequest | null;
   disabled?: boolean;
   onSubmit: (request: ChildGrowthEntryRequest) => Promise<unknown>;
 }) {
@@ -53,12 +55,19 @@ export function ChildGrowthEntryForm({
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (draftSeed) {
+      setForm({
+        ...draftSeed,
+        topicId,
+      });
+      return;
+    }
     setForm((current) => ({
       ...initialState(topicId),
       entryDate: current.entryDate,
       ruleName: defaultRuleName,
     }));
-  }, [defaultRuleName, topicId]);
+  }, [defaultRuleName, draftSeed, topicId]);
   const canSubmit =
     form.content.trim().length > 0 &&
     form.ruleName.trim().length > 0 &&

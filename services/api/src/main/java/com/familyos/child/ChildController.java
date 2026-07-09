@@ -51,6 +51,31 @@ public class ChildController {
         return service.archiveTopic(familyId(), id);
     }
 
+    @GetMapping("/topics/{id}/experiments/current")
+    public ChildRuleExperiment currentExperiment(@PathVariable Long id) {
+        return service.currentExperiment(familyId(), id);
+    }
+
+    @PostMapping("/topics/{id}/experiments")
+    public ChildRuleExperiment createExperiment(@PathVariable Long id, @RequestBody ChildRuleExperimentRequest req) {
+        return service.createExperiment(familyId(), id, req);
+    }
+
+    @PatchMapping("/experiments/{id}")
+    public ChildRuleExperiment updateExperiment(@PathVariable Long id, @RequestBody ChildRuleExperimentRequest req) {
+        return service.updateExperiment(familyId(), id, req);
+    }
+
+    @PostMapping("/experiments/{id}/pause")
+    public ChildRuleExperiment pauseExperiment(@PathVariable Long id) {
+        return service.pauseExperiment(familyId(), id);
+    }
+
+    @PostMapping("/experiments/{id}/complete")
+    public ChildRuleExperiment completeExperiment(@PathVariable Long id) {
+        return service.completeExperiment(familyId(), id);
+    }
+
     @GetMapping("/entries")
     public List<ChildGrowthEntry> entries(
             @RequestParam(required = false) Long topicId,
@@ -72,6 +97,16 @@ public class ChildController {
     @PatchMapping("/entries/{id}")
     public ChildGrowthEntry updateEntry(@PathVariable Long id, @RequestBody ChildGrowthEntryRequest req) {
         return service.updateEntry(familyId(), id, req);
+    }
+
+    @PostMapping("/entry-drafts/from-text")
+    public ChildEntryDraft entryDraftFromText(@RequestBody ChildEntryDraftRequest req) {
+        return service.draftEntryFromText(familyId(), req);
+    }
+
+    @GetMapping("/topics/{id}/facts")
+    public ChildTopicFacts topicFacts(@PathVariable Long id, @RequestParam(required = false) Integer days) {
+        return service.topicFacts(familyId(), id, days);
     }
 
     @PostMapping("/topics/{id}/reviews")

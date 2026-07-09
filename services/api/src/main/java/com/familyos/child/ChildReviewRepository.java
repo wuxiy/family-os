@@ -35,6 +35,9 @@ public class ChildReviewRepository {
             stringJsonList(rs.getString("what_to_adjust")),
             rs.getString("tomorrow_action_title"),
             stringJsonList(rs.getString("tomorrow_action_steps")),
+            nullableLong(rs.getObject("experiment_id")),
+            rs.getString("decision"),
+            rs.getString("decision_reason"),
             nullableLong(rs.getObject("task_id")),
             rs.getTimestamp("created_at").toInstant(),
             rs.getTimestamp("updated_at").toInstant());
@@ -49,8 +52,8 @@ public class ChildReviewRepository {
                 INSERT INTO child_rule_reviews (
                   family_id, topic_id, review_date, source_entry_ids, summary, possible_reasons,
                   what_worked, what_to_adjust, tomorrow_action_title, tomorrow_action_steps,
-                  task_id, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  experiment_id, decision, decision_reason, task_id, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbc.update(con -> {
@@ -70,14 +73,14 @@ public class ChildReviewRepository {
                 UPDATE child_rule_reviews SET
                   family_id = ?, topic_id = ?, review_date = ?, source_entry_ids = ?, summary = ?,
                   possible_reasons = ?, what_worked = ?, what_to_adjust = ?,
-                  tomorrow_action_title = ?, tomorrow_action_steps = ?, task_id = ?,
-                  created_at = ?, updated_at = ?
+                  tomorrow_action_title = ?, tomorrow_action_steps = ?, experiment_id = ?,
+                  decision = ?, decision_reason = ?, task_id = ?, created_at = ?, updated_at = ?
                 WHERE id = ?
                 """;
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(sql);
             bind(ps, review);
-            ps.setLong(14, review.id());
+            ps.setLong(17, review.id());
             return ps;
         });
         return findById(review.id()).orElseThrow();
@@ -118,6 +121,19 @@ public class ChildReviewRepository {
                 familyId).stream().findFirst();
     }
 
+    public List<ChildRuleReview> findRecentByTopic(Long familyId, Long topicId, LocalDate fromInclusive, LocalDate toInclusive) {
+        return jdbc.query("""
+                        SELECT * FROM child_rule_reviews
+                        WHERE family_id = ? AND topic_id = ? AND review_date >= ? AND review_date <= ?
+                        ORDER BY review_date DESC, created_at DESC
+                        """,
+                rowMapper,
+                familyId,
+                topicId,
+                fromInclusive,
+                toInclusive);
+    }
+
     public void attachTask(Long familyId, Long reviewId, Long taskId) {
         jdbc.update("""
                         UPDATE child_rule_reviews
@@ -140,9 +156,12 @@ public class ChildReviewRepository {
         ps.setObject(8, jsonb(writeList(review.whatToAdjust())));
         ps.setString(9, review.tomorrowActionTitle());
         ps.setObject(10, jsonb(writeList(review.tomorrowActionSteps())));
-        ps.setObject(11, review.taskId());
-        ps.setTimestamp(12, Timestamp.from(review.createdAt()));
-        ps.setTimestamp(13, Timestamp.from(review.updatedAt()));
+        ps.setObject(11, review.experimentId());
+        ps.setString(12, review.decision());
+        ps.setString(13, review.decisionReason());
+        ps.setObject(14, review.taskId());
+        ps.setTimestamp(15, Timestamp.from(review.createdAt()));
+        ps.setTimestamp(16, Timestamp.from(review.updatedAt()));
     }
 
     private String writeList(List<String> values) {

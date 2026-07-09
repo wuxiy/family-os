@@ -16,6 +16,9 @@ public record ChildRuleReview(
         List<String> whatToAdjust,
         String tomorrowActionTitle,
         List<String> tomorrowActionSteps,
+        Long experimentId,
+        String decision,
+        String decisionReason,
         Long taskId,
         Instant createdAt,
         Instant updatedAt) {}

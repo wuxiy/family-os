@@ -2,10 +2,14 @@
 
 import type {
   AiSettings,
+  ChildEntryDraft,
   ChildGrowthEntry,
   ChildGrowthTopic,
   ChildHomeInsight,
+  ChildRuleExperiment,
+  ChildRuleExperimentRequest,
   ChildRuleReview,
+  ChildTopicFacts,
   ChildTopicRequest,
   FamilyMemory,
   FamilyMember,
@@ -19,11 +23,15 @@ import {
   CalendarDays,
   CheckCircle2,
   Cloud,
+  Flag,
   Lightbulb,
+  PauseCircle,
   Plus,
   RefreshCw,
+  Send,
   Sparkles,
   Star,
+  Target,
   XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -36,14 +44,20 @@ import { ApiException, api } from '@/lib/api-client';
 import {
   archiveChildTopic,
   createChildEntry,
+  createChildExperiment,
   createChildReview,
   createChildTopic,
   createMemoryCandidatesFromChildReview,
   draftTaskFromChildReview,
+  draftChildEntryFromText,
+  getChildTopicFacts,
+  getCurrentChildExperiment,
   getChildHomeInsight,
   getLatestChildReview,
   listChildEntries,
   listChildTopics,
+  pauseChildExperiment,
+  completeChildExperiment,
 } from '@/lib/child-api';
 import { createTask } from '@/lib/tasks';
 
@@ -54,6 +68,7 @@ export default function ChildPage() {
   const [activeTopicId, setActiveTopicId] = useState<number | null>(null);
   const [showEntryForm, setShowEntryForm] = useState(false);
   const [draft, setDraft] = useState<TaskDraft | null>(null);
+  const [entryDraft, setEntryDraft] = useState<ChildEntryDraft | null>(null);
   const [createdCandidates, setCreatedCandidates] = useState<MemoryCandidate[]>([]);
 
   const { data: members = [] } = useQuery<FamilyMember[]>({
@@ -84,6 +99,14 @@ export default function ChildPage() {
   const { data: review = null, isLoading: reviewLoading } = useQuery<ChildRuleReview | null>({
     queryKey: ['childReview', selectedTopicId],
     queryFn: () => (selectedTopicId == null ? Promise.resolve(null) : getLatestChildReview(selectedTopicId)),
+  });
+  const { data: currentExperiment = null } = useQuery<ChildRuleExperiment | null>({
+    queryKey: ['childExperiment', selectedTopicId],
+    queryFn: () => (selectedTopicId == null ? Promise.resolve(null) : getCurrentChildExperiment(selectedTopicId)),
+  });
+  const { data: facts = null } = useQuery<ChildTopicFacts | null>({
+    queryKey: ['childFacts', selectedTopicId, 7],
+    queryFn: () => (selectedTopicId == null ? Promise.resolve(null) : getChildTopicFacts(selectedTopicId, 7)),
   });
   const { data: aiSettings } = useQuery<AiSettings>({
     queryKey: ['ai-settings'],
@@ -119,11 +142,54 @@ export default function ChildPage() {
     onSuccess: () => {
       toast.success('已保存到记录和小小少年');
       setShowEntryForm(false);
+      setEntryDraft(null);
       queryClient.invalidateQueries({ queryKey: ['childEntries'] });
+      queryClient.invalidateQueries({ queryKey: ['childFacts'] });
       queryClient.invalidateQueries({ queryKey: ['journals'] });
       queryClient.invalidateQueries({ queryKey: ['childInsight'] });
     },
     onError: showError('小小少年记录保存失败'),
+  });
+  const createExperimentMutation = useMutation({
+    mutationFn: ({ topicId, request }: { topicId: number; request: ChildRuleExperimentRequest }) =>
+      createChildExperiment(topicId, request),
+    onSuccess: () => {
+      toast.success('当前规则实验已创建');
+      queryClient.invalidateQueries({ queryKey: ['childExperiment'] });
+      queryClient.invalidateQueries({ queryKey: ['childFacts'] });
+      queryClient.invalidateQueries({ queryKey: ['childInsight'] });
+    },
+    onError: showError('规则实验创建失败'),
+  });
+  const pauseExperimentMutation = useMutation({
+    mutationFn: (experiment: ChildRuleExperiment) => pauseChildExperiment(experiment.id),
+    onSuccess: () => {
+      toast.success('规则实验已暂停');
+      queryClient.invalidateQueries({ queryKey: ['childExperiment'] });
+      queryClient.invalidateQueries({ queryKey: ['childFacts'] });
+      queryClient.invalidateQueries({ queryKey: ['childInsight'] });
+    },
+    onError: showError('规则实验暂停失败'),
+  });
+  const completeExperimentMutation = useMutation({
+    mutationFn: (experiment: ChildRuleExperiment) => completeChildExperiment(experiment.id),
+    onSuccess: () => {
+      toast.success('规则实验已完成');
+      queryClient.invalidateQueries({ queryKey: ['childExperiment'] });
+      queryClient.invalidateQueries({ queryKey: ['childFacts'] });
+      queryClient.invalidateQueries({ queryKey: ['childInsight'] });
+    },
+    onError: showError('规则实验完成失败'),
+  });
+  const entryDraftMutation = useMutation({
+    mutationFn: ({ topicId, text }: { topicId: number; text: string }) =>
+      draftChildEntryFromText({ topicId, text, entryDate: null }),
+    onSuccess: (draftResult) => {
+      setEntryDraft(draftResult);
+      setShowEntryForm(true);
+      toast.success(draftResult.missingFields.length > 0 ? '草稿已生成，请补充缺失字段' : '结构化草稿已生成');
+    },
+    onError: showError('记录草稿生成失败'),
   });
   const reviewMutation = useMutation({
     mutationFn: (topicId: number) => createChildReview(topicId),
@@ -131,6 +197,7 @@ export default function ChildPage() {
       toast.success('规则复盘已生成');
       setCreatedCandidates([]);
       queryClient.invalidateQueries({ queryKey: ['childReview'] });
+      queryClient.invalidateQueries({ queryKey: ['childFacts'] });
       queryClient.invalidateQueries({ queryKey: ['childInsight'] });
     },
     onError: showError('规则复盘生成失败'),
@@ -147,6 +214,7 @@ export default function ChildPage() {
       setDraft(null);
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['childReview'] });
+      queryClient.invalidateQueries({ queryKey: ['childFacts'] });
       queryClient.invalidateQueries({ queryKey: ['childInsight'] });
     },
     onError: showError('任务创建失败'),
@@ -185,6 +253,10 @@ export default function ChildPage() {
     createTopicMutation.isPending ||
     archiveTopicMutation.isPending ||
     createEntryMutation.isPending ||
+    createExperimentMutation.isPending ||
+    pauseExperimentMutation.isPending ||
+    completeExperimentMutation.isPending ||
+    entryDraftMutation.isPending ||
     reviewMutation.isPending ||
     draftMutation.isPending ||
     createTaskMutation.isPending ||
@@ -239,6 +311,7 @@ export default function ChildPage() {
                 onClick={() => {
                   setActiveTopicId(topic.id);
                   setDraft(null);
+                  setEntryDraft(null);
                   setCreatedCandidates([]);
                 }}
               >
@@ -288,10 +361,29 @@ export default function ChildPage() {
             </div>
           </div>
 
+          <ExperimentPanel
+            topic={activeTopic}
+            experiment={currentExperiment}
+            review={review}
+            disabled={busy}
+            onCreate={(topicId, request) => createExperimentMutation.mutate({ topicId, request })}
+            onPause={(experiment) => pauseExperimentMutation.mutate(experiment)}
+            onComplete={(experiment) => completeExperimentMutation.mutate(experiment)}
+          />
+
+          <QuickCapturePanel
+            topic={activeTopic}
+            disabled={busy}
+            isDrafting={entryDraftMutation.isPending}
+            draft={entryDraft}
+            onDraft={(topicId, text) => entryDraftMutation.mutateAsync({ topicId, text })}
+          />
+
           {showEntryForm && activeTopic ? (
             <ChildGrowthEntryForm
               topicId={activeTopic.id}
               defaultRuleName={activeTopic.title}
+              draftSeed={entryDraft?.draft ?? null}
               disabled={busy}
               onSubmit={(request) => createEntryMutation.mutateAsync(request)}
             />
@@ -301,6 +393,7 @@ export default function ChildPage() {
         </main>
 
         <aside className="child-ai-panel">
+          <ChildFactsPanel facts={facts} />
           <ChildReviewPanel
             activeTopic={activeTopic}
             review={review}
@@ -379,6 +472,239 @@ function QuickTopicCreator({
           <Plus size={16} />
         </button>
       </div>
+    </div>
+  );
+}
+
+function ExperimentPanel({
+  topic,
+  experiment,
+  review,
+  disabled,
+  onCreate,
+  onPause,
+  onComplete,
+}: {
+  topic: ChildGrowthTopic | null;
+  experiment: ChildRuleExperiment | null;
+  review: ChildRuleReview | null;
+  disabled?: boolean;
+  onCreate: (topicId: number, request: ChildRuleExperimentRequest) => void;
+  onPause: (experiment: ChildRuleExperiment) => void;
+  onComplete: (experiment: ChildRuleExperiment) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [request, setRequest] = useState<ChildRuleExperimentRequest>(() => experimentDefaults(topic, review));
+
+  useEffect(() => {
+    setRequest(experimentDefaults(topic, review));
+    setOpen(false);
+  }, [topic?.id, review?.id]);
+
+  if (!topic) {
+    return null;
+  }
+  if (experiment) {
+    return (
+      <section className="child-experiment-card">
+        <div className="child-section-header">
+          <div>
+            <span className="section-label">当前规则实验</span>
+            <h2 className="panel-title">{experiment.title}</h2>
+          </div>
+          <Target size={18} />
+        </div>
+        <p>{experiment.hypothesis}</p>
+        <div className="child-fact-list">
+          {experiment.strategySteps.map((step) => (
+            <span key={step}>{step}</span>
+          ))}
+        </div>
+        <p className="muted">成功信号：{experiment.successSignal}</p>
+        <div className="button-row">
+          <button className="button button-secondary" type="button" disabled={disabled} onClick={() => onPause(experiment)}>
+            <PauseCircle size={16} />
+            暂停
+          </button>
+          <button className="button button-soft" type="button" disabled={disabled} onClick={() => onComplete(experiment)}>
+            <Flag size={16} />
+            完成
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="child-experiment-card">
+      <div className="child-section-header">
+        <div>
+          <span className="section-label">当前规则实验</span>
+          <p className="muted">把明日行动变成 7 天可观察的小实验。</p>
+        </div>
+        <button className="button button-secondary" type="button" disabled={disabled} onClick={() => setOpen((value) => !value)}>
+          <Plus size={15} />
+          创建实验
+        </button>
+      </div>
+      {open ? (
+        <div className="child-experiment-form">
+          <label className="field">
+            <span>实验标题</span>
+            <input
+              className="input"
+              value={request.title}
+              maxLength={120}
+              onChange={(event) => setRequest((current) => ({ ...current, title: event.target.value }))}
+              disabled={disabled}
+            />
+          </label>
+          <label className="field">
+            <span>实验假设</span>
+            <textarea
+              className="textarea child-mini-textarea"
+              value={request.hypothesis}
+              maxLength={1000}
+              onChange={(event) => setRequest((current) => ({ ...current, hypothesis: event.target.value }))}
+              disabled={disabled}
+            />
+          </label>
+          <label className="field">
+            <span>做法</span>
+            <textarea
+              className="textarea child-mini-textarea"
+              value={request.strategySteps.join('\n')}
+              maxLength={1000}
+              onChange={(event) =>
+                setRequest((current) => ({
+                  ...current,
+                  strategySteps: event.target.value.split('\n').map((line) => line.trim()).filter(Boolean),
+                }))
+              }
+              disabled={disabled}
+            />
+          </label>
+          <label className="field">
+            <span>成功信号</span>
+            <input
+              className="input"
+              value={request.successSignal}
+              maxLength={1000}
+              onChange={(event) => setRequest((current) => ({ ...current, successSignal: event.target.value }))}
+              disabled={disabled}
+            />
+          </label>
+          <button
+            className="button button-primary"
+            type="button"
+            disabled={disabled || !request.title.trim() || !request.hypothesis.trim() || request.strategySteps.length === 0}
+            onClick={() => onCreate(topic.id, request)}
+          >
+            <Target size={16} />
+            保存为当前实验
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function QuickCapturePanel({
+  topic,
+  disabled,
+  isDrafting,
+  draft,
+  onDraft,
+}: {
+  topic: ChildGrowthTopic | null;
+  disabled?: boolean;
+  isDrafting: boolean;
+  draft: ChildEntryDraft | null;
+  onDraft: (topicId: number, text: string) => Promise<unknown>;
+}) {
+  const [text, setText] = useState('');
+  const canDraft = topic != null && text.trim().length > 0 && !disabled && !isDrafting;
+
+  return (
+    <section className="child-quick-capture">
+      <div className="child-section-header">
+        <div>
+          <span className="section-label">快速记录</span>
+          <p className="muted">先写自然语言，AI 只生成可编辑草稿。</p>
+        </div>
+        <Sparkles size={18} />
+      </div>
+      <textarea
+        className="textarea child-mini-textarea"
+        value={text}
+        maxLength={3000}
+        placeholder="例如：今晚读完第二本后还是哭了，但给他选择自己关灯以后，大概 2 分钟就好了。"
+        onChange={(event) => setText(event.target.value)}
+        disabled={disabled || isDrafting || !topic}
+      />
+      <div className="button-row">
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={!canDraft}
+          onClick={async () => {
+            if (!topic) return;
+            await onDraft(topic.id, text.trim());
+          }}
+        >
+          <Send size={16} />
+          {isDrafting ? '整理中' : '生成结构化草稿'}
+        </button>
+        {draft ? <span className="muted">置信度 {Math.round(draft.confidence * 100)}%</span> : null}
+      </div>
+      {draft?.missingFields.length ? (
+        <p className="muted">还需补充：{draft.missingFields.join('、')}</p>
+      ) : null}
+    </section>
+  );
+}
+
+function ChildFactsPanel({ facts }: { facts: ChildTopicFacts | null }) {
+  return (
+    <section className="panel child-facts-panel">
+      <div className="child-section-header">
+        <div>
+          <span className="section-label">关键事实</span>
+          <h2 className="panel-title">最近 7 天</h2>
+        </div>
+        <CheckCircle2 size={18} />
+      </div>
+      {!facts ? (
+        <p className="muted">选择一个规则主题后查看事实。</p>
+      ) : (
+        <>
+          <FactGroup title="近期模式" items={facts.patterns} />
+          <FactGroup title="有效做法" items={facts.workedResponses} />
+          <FactGroup title="卡点" items={facts.stuckPoints} />
+          {facts.taskFeedback.length > 0 ? (
+            <div className="child-fact-feedback">
+              <strong>任务反馈</strong>
+              {facts.taskFeedback.slice(0, 3).map((task) => (
+                <span key={task.id}>
+                  {task.status} · {task.feedbackScore ?? '-'} 分{task.feedbackNote ? ` · ${task.feedbackNote}` : ''}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
+}
+
+function FactGroup({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div className="child-fact-group">
+      <strong>{title}</strong>
+      {items.length === 0 ? <span className="muted">暂无足够事实。</span> : null}
+      {items.map((item) => (
+        <span key={item}>{item}</span>
+      ))}
     </div>
   );
 }
@@ -462,6 +788,12 @@ function ChildReviewPanel({
       ) : null}
       {review ? (
         <>
+          {review.decision ? (
+            <div className={`child-decision child-decision-${review.decision}`}>
+              <strong>{decisionLabel(review.decision)}</strong>
+              <span>{review.decisionReason || '基于近期事实和当前实验。'}</span>
+            </div>
+          ) : null}
           <ReviewBlock icon={<Lightbulb size={16} />} title="可能原因" items={review.possibleReasons} />
           <ReviewBlock icon={<CheckCircle2 size={16} />} title="有效做法" items={review.whatWorked} />
           <ReviewBlock icon={<Sparkles size={16} />} title="明天一个行动" items={[review.tomorrowActionTitle, ...review.tomorrowActionSteps]} />
@@ -572,6 +904,33 @@ function topicIcon(title: string) {
   if (title.includes('吃')) return '◌';
   if (title.includes('屏幕')) return '▭';
   return '•';
+}
+
+function experimentDefaults(
+  topic: ChildGrowthTopic | null,
+  review: ChildRuleReview | null,
+): ChildRuleExperimentRequest {
+  const title = review?.tomorrowActionTitle ?? (topic ? `尝试：${topic.title}` : '');
+  return {
+    title,
+    hypothesis: review?.summary ?? (topic ? `如果把“${topic.title}”做成稳定、可预期的小步骤，孩子会更容易接受。` : ''),
+    strategySteps: review?.tomorrowActionSteps.length
+      ? review.tomorrowActionSteps
+      : topic
+        ? [`提前说明 ${topic.title}`, '给出两个可接受选择', '完成后立即确认结果']
+        : [],
+    successSignal: topic ? '孩子抵触时间缩短，或能在提醒后完成规则。' : '',
+    startDate: null,
+    endDate: null,
+    createdFromReviewId: review?.id ?? null,
+  };
+}
+
+function decisionLabel(decision: ChildRuleReview['decision']) {
+  if (decision === 'continue') return '继续';
+  if (decision === 'adjust') return '调整';
+  if (decision === 'pause') return '暂停';
+  return '未定';
 }
 
 function shortTime(value: string) {
