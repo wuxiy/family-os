@@ -34,9 +34,12 @@ record why decisions changed.
 - P1.5A Actionable Tasks is the current execution foundation: AI suggestion ->
   confirmed task -> today follow-up -> done/skipped feedback synced back to the
   source suggestion.
-- Active implementation scope is P1.5C 小小少年: 2-year-old rule experiment
-  loop, quick capture, key facts, continue/adjust/pause decision support, and
-  next-day action feedback.
+- P1.5D 小小少年 is implemented for the non-Docker scope: 2-year-old rule
+  experiments become reusable rule playbooks with tonight actions, evening
+  3-question reviews, playbook updates, task feedback context, and
+  human-confirmed playbook memory candidates.
+- P1.5E 小小少年 is implemented for the non-runtime scope: summarize a complete
+  week of rule evidence into a user-confirmed weekly decision and next-week action.
 - The broader P1.5 Family AI Copilot draft remains future direction for events,
   lists, meal planning, preferences, and richer natural-language operations.
 - Docker full-stack verification is intentionally left for manual validation.

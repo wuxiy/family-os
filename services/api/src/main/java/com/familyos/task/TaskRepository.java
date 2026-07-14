@@ -6,6 +6,7 @@ import java.sql.PreparedStatement;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -178,6 +179,30 @@ public class TaskRepository {
                         """,
                 rowMapper,
                 familyId);
+    }
+
+    public List<FamilyTask> findChildRuleFeedbackByTopicWithin(
+            Long familyId, Long topicId, Instant fromInclusive, Instant toExclusive) {
+        return jdbc.query("""
+                        SELECT DISTINCT task.*
+                        FROM family_tasks task
+                        LEFT JOIN child_rule_reviews daily_review
+                          ON task.source_type = 'child_rule_review' AND task.source_id = daily_review.id
+                        LEFT JOIN child_weekly_rule_reviews weekly_review
+                          ON task.source_type = 'child_weekly_rule_review' AND task.source_id = weekly_review.id
+                        WHERE task.family_id = ?
+                          AND task.source_type IN ('child_rule_review', 'child_weekly_rule_review')
+                          AND (daily_review.topic_id = ? OR weekly_review.topic_id = ?)
+                          AND (task.feedback_score IS NOT NULL OR task.feedback_note IS NOT NULL)
+                          AND task.updated_at >= ? AND task.updated_at < ?
+                        ORDER BY task.updated_at ASC
+                        """,
+                rowMapper,
+                familyId,
+                topicId,
+                topicId,
+                Timestamp.from(fromInclusive),
+                Timestamp.from(toExclusive));
     }
 
     private static void bindMutableFields(PreparedStatement ps, FamilyTask task) throws java.sql.SQLException {

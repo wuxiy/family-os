@@ -781,12 +781,9 @@ button {
 .child-topic-item > span:first-child {
   width: 28px;
   height: 28px;
-  border-radius: 7px;
-  display: grid;
-  place-items: center;
-  background: var(--surface-soft);
-  color: var(--primary);
-  font-weight: 800;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
 }
 
 .child-topic-item strong,
@@ -806,6 +803,10 @@ button {
 .child-topic-item.active {
   border-color: rgba(47, 111, 94, 0.35);
   background: var(--primary-soft);
+}
+
+.child-topic-item.active > span:first-child {
+  color: var(--primary);
 }
 
 .child-topic-create {
@@ -835,22 +836,31 @@ button {
 }
 
 .child-experiment-card,
-.child-quick-capture {
+.child-playbook-card,
+.child-evening-card,
+.child-quick-capture,
+.child-weekly-card {
   display: grid;
   gap: 12px;
   padding: 14px;
   border: 1px solid rgba(47, 111, 94, 0.22);
   border-radius: var(--radius);
-  background: linear-gradient(180deg, #ffffff 0%, #f7fbf8 100%);
+  background: var(--surface);
 }
 
 .child-experiment-card svg,
-.child-quick-capture svg {
+.child-playbook-card svg,
+.child-evening-card svg,
+.child-quick-capture svg,
+.child-weekly-card svg {
   color: var(--primary);
 }
 
 .child-experiment-card p,
-.child-quick-capture p {
+.child-playbook-card p,
+.child-evening-card p,
+.child-quick-capture p,
+.child-weekly-card p {
   margin: 0;
 }
 
@@ -868,7 +878,8 @@ button {
 
 .child-fact-list span,
 .child-fact-group span,
-.child-fact-feedback span {
+.child-fact-feedback span,
+.child-tonight-grid span {
   display: block;
   padding: 8px 10px;
   border: 1px solid var(--border);
@@ -1031,6 +1042,161 @@ button {
   line-height: 1.35;
 }
 
+.child-playbook-summary {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid rgba(47, 111, 94, 0.24);
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+}
+
+.child-playbook-summary strong {
+  line-height: 1.45;
+}
+
+.child-playbook-summary span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.child-tonight-card,
+.child-playbook-draft,
+.child-evening-result {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgba(47, 111, 94, 0.24);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.child-tonight-card h3 {
+  margin: 3px 0 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.child-tonight-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.child-playbook-draft {
+  border-style: dashed;
+  background: #fbfdfb;
+}
+
+.child-weekly-card,
+.child-weekly-draft,
+.child-weekly-history {
+  display: grid;
+  gap: 12px;
+}
+
+.child-weekly-draft,
+.child-weekly-history-row {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.child-weekly-period,
+.child-evidence-row,
+.child-weekly-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.child-weekly-period {
+  justify-content: space-between;
+}
+
+.child-evidence-row span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.child-weekly-warning {
+  padding: 9px 10px;
+  border: 1px solid rgba(159, 106, 19, 0.28);
+  border-radius: var(--radius);
+  background: var(--warning-soft);
+  color: #77500e;
+  font-size: 13px;
+}
+
+.child-weekly-decision-grid {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.7fr) minmax(0, 1.3fr);
+  gap: 12px;
+}
+
+.child-weekly-history {
+  padding-top: 4px;
+}
+
+.child-weekly-history-row {
+  display: grid;
+  gap: 10px;
+}
+
+.child-weekly-history-row details {
+  display: grid;
+  gap: 10px;
+}
+
+.child-weekly-history-row summary {
+  display: grid;
+  gap: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.child-weekly-history-row summary::-webkit-details-marker {
+  display: none;
+}
+
+.child-weekly-expand-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.child-weekly-history-row details[open] .child-weekly-expand-hint svg {
+  transform: rotate(180deg);
+}
+
+.child-weekly-snapshot {
+  display: grid;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.child-weekly-snapshot-list {
+  display: grid;
+  gap: 4px;
+}
+
+.child-weekly-snapshot-list .list {
+  margin: 0;
+}
+
+.child-weekly-history-row p {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.child-decision-stabilize {
+  border-color: rgba(47, 111, 94, 0.28);
+  background: var(--primary-soft);
+}
+
 .child-memory-panel {
   border-color: rgba(161, 95, 63, 0.22);
   background: #fffdf9;
@@ -1079,6 +1245,16 @@ button {
 
 .child-home-panel .page-header svg {
   color: var(--primary);
+}
+
+.child-home-weekly-link {
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.child-home-weekly-link:hover {
+  text-decoration: underline;
 }
 
 @media (max-width: 1220px) and (min-width: 841px) {
@@ -1265,8 +1441,13 @@ button {
 
   .child-entry-grid,
   .child-form-options,
-  .child-entry-card {
+  .child-entry-card,
+  .child-weekly-decision-grid {
     grid-template-columns: 1fr;
+  }
+
+  .child-weekly-actions .button {
+    width: 100%;
   }
 
   .child-entry-row {

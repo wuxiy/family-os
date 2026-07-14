@@ -76,6 +76,83 @@ public class ChildController {
         return service.completeExperiment(familyId(), id);
     }
 
+    @GetMapping("/topics/{id}/playbooks/current")
+    public ChildRulePlaybook currentPlaybook(@PathVariable Long id) {
+        return service.currentPlaybook(familyId(), id);
+    }
+
+    @PostMapping("/topics/{id}/playbooks")
+    public ChildRulePlaybook createPlaybook(@PathVariable Long id, @RequestBody ChildRulePlaybookRequest req) {
+        return service.createPlaybook(familyId(), id, req);
+    }
+
+    @PatchMapping("/playbooks/{id}")
+    public ChildRulePlaybook updatePlaybook(@PathVariable Long id, @RequestBody ChildRulePlaybookRequest req) {
+        return service.updatePlaybook(familyId(), id, req);
+    }
+
+    @PostMapping("/playbooks/{id}/archive")
+    public ChildRulePlaybook archivePlaybook(@PathVariable Long id) {
+        return service.archivePlaybook(familyId(), id);
+    }
+
+    @PostMapping("/playbooks/{id}/memory-candidates")
+    public List<MemoryCandidate> playbookMemoryCandidates(@PathVariable Long id) {
+        return service.memoryCandidatesFromPlaybook(familyId(), id);
+    }
+
+    @PostMapping("/topics/{id}/playbook-drafts/from-review")
+    public ChildRulePlaybookDraft playbookDraft(
+            @PathVariable Long id,
+            @RequestBody(required = false) ChildRulePlaybookDraftRequest req) {
+        return service.draftPlaybookFromReview(familyId(), id, req);
+    }
+
+    @PostMapping("/topics/{id}/evening-review-drafts")
+    public ChildEveningReviewDraft eveningReviewDraft(
+            @PathVariable Long id,
+            @RequestBody ChildEveningReviewDraftRequest req) {
+        return service.draftEveningReview(familyId(), id, req);
+    }
+
+    @PostMapping("/topics/{id}/weekly-review-drafts")
+    public ChildWeeklyRuleReviewDraft weeklyReviewDraft(
+            @PathVariable Long id,
+            @RequestBody(required = false) ChildWeeklyRuleReviewDraftRequest req) {
+        return service.draftWeeklyReview(familyId(), id, req);
+    }
+
+    @GetMapping("/topics/{id}/weekly-reviews")
+    public List<ChildWeeklyRuleReview> weeklyReviews(
+            @PathVariable Long id,
+            @RequestParam(required = false) Integer limit) {
+        return service.listWeeklyReviews(familyId(), id, limit);
+    }
+
+    @GetMapping("/topics/{id}/weekly-reviews/{weekStart}")
+    public ChildWeeklyRuleReview weeklyReview(
+            @PathVariable Long id,
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate weekStart) {
+        return service.weeklyReview(familyId(), id, weekStart);
+    }
+
+    @PostMapping("/topics/{id}/weekly-reviews")
+    public ChildWeeklyRuleReview createWeeklyReview(
+            @PathVariable Long id,
+            @RequestBody ChildWeeklyRuleReviewRequest req) {
+        return service.createWeeklyReview(familyId(), id, req);
+    }
+
+    @PostMapping("/weekly-reviews/{id}/task-draft")
+    public TaskDraft weeklyReviewTaskDraft(@PathVariable Long id) {
+        return service.taskDraftFromWeeklyReview(familyId(), id);
+    }
+
+    @PostMapping("/weekly-reviews/{id}/memory-candidates")
+    public List<MemoryCandidate> weeklyReviewMemoryCandidates(@PathVariable Long id) {
+        return service.memoryCandidatesFromWeeklyReview(familyId(), id);
+    }
+
     @GetMapping("/entries")
     public List<ChildGrowthEntry> entries(
             @RequestParam(required = false) Long topicId,

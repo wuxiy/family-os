@@ -4,13 +4,23 @@ export type Sensitivity = 'normal' | 'private' | 'sensitive';
 export type SuggestionStatus = 'pending' | 'done' | 'skipped';
 export type CandidateStatus = 'pending' | 'confirmed' | 'rejected';
 export type TaskStatus = 'pending' | 'done' | 'skipped' | 'archived';
-export type TaskSourceType = 'ai_suggestion' | 'ai_inbox' | 'manual' | 'child_rule_review';
+export type TaskSourceType =
+  | 'ai_suggestion'
+  | 'ai_inbox'
+  | 'manual'
+  | 'child_rule_review'
+  | 'child_weekly_rule_review';
 export type ChildTopicStatus = 'active' | 'archived';
 export type ChildTopicCategory = 'rule_building';
 export type ChildEntryIntensity = 'low' | 'medium' | 'high';
 export type ChildRuleExperimentStatus = 'active' | 'completed' | 'paused' | 'archived';
-export type ChildRuleDecision = 'continue' | 'adjust' | 'pause';
-export type MemorySourceType = 'ai_summary' | 'child_rule_review';
+export type ChildRuleDecision = 'continue' | 'adjust' | 'pause' | 'stabilize';
+export type ChildRulePlaybookStatus = 'active' | 'superseded' | 'archived';
+export type MemorySourceType =
+  | 'ai_summary'
+  | 'child_rule_review'
+  | 'child_rule_playbook'
+  | 'child_weekly_rule_review';
 
 export interface Family {
   id: number;
@@ -371,8 +381,68 @@ export interface ChildRuleExperimentRequest {
   createdFromReviewId: number | null;
 }
 
+export interface ChildRulePlaybook {
+  id: number;
+  familyId: number;
+  topicId: number;
+  experimentId: number | null;
+  title: string;
+  goal: string;
+  scenario: string | null;
+  actionSteps: string[];
+  scripts: string[];
+  avoidances: string[];
+  fallbackSteps: string[];
+  successSignal: string;
+  evidenceSummary: string | null;
+  status: ChildRulePlaybookStatus;
+  version: number;
+  createdFromReviewId: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChildRulePlaybookRequest {
+  experimentId: number | null;
+  title: string;
+  goal: string;
+  scenario: string | null;
+  actionSteps: string[];
+  scripts: string[];
+  avoidances: string[];
+  fallbackSteps: string[];
+  successSignal: string;
+  evidenceSummary: string | null;
+  createdFromReviewId: number | null;
+}
+
+export interface ChildTonightAction {
+  title: string;
+  trigger: string | null;
+  script: string | null;
+  fallback: string | null;
+}
+
+export interface ChildRulePlaybookDraft {
+  draft: ChildRulePlaybookRequest;
+  tonightAction: ChildTonightAction;
+  confidence: number;
+  missingEvidence: string[];
+}
+
+export interface ChildRulePlaybookDraftRequest {
+  reviewId: number | null;
+  experimentId: number | null;
+  days: number | null;
+}
+
 export interface ChildEntryDraftRequest {
   topicId: number;
+  text: string;
+  entryDate: string | null;
+}
+
+export interface ChildEveningReviewDraftRequest {
   text: string;
   entryDate: string | null;
 }
@@ -398,6 +468,81 @@ export interface ChildRuleReview {
   experimentId: number | null;
   decision: ChildRuleDecision | null;
   decisionReason: string | null;
+  playbookId: number | null;
+  playbookUpdateSummary: string | null;
+  taskId: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChildEveningReviewDraft {
+  entryDraft: ChildEntryDraft;
+  playbookUpdateDraft: ChildRulePlaybookRequest | null;
+  decisionSuggestion: ChildRuleDecision | null;
+  tonightActionFeedbackPrompt: string | null;
+}
+
+export interface ChildWeeklyEvidenceCoverage {
+  entryCount: number;
+  taskFeedbackCount: number;
+  dailyReviewCount: number;
+  excludedPrivateEntryCount: number;
+  missingEvidence: string[];
+}
+
+export interface ChildWeeklyRuleReviewDraftRequest {
+  weekStart: string | null;
+}
+
+export interface ChildWeeklyRuleReviewDraft {
+  weekStart: string;
+  weekEnd: string;
+  evidenceCoverage: ChildWeeklyEvidenceCoverage;
+  summary: string;
+  observedPatterns: string[];
+  whatWorked: string[];
+  stuckPoints: string[];
+  possibleReasons: string[];
+  decision: ChildRuleDecision;
+  decisionReason: string | null;
+  nextWeekFocus: string;
+  nextActionTitle: string;
+  nextActionSteps: string[];
+  playbookUpdateDraft: ChildRulePlaybookRequest | null;
+  experimentUpdateDraft: ChildRuleExperimentRequest | null;
+  confidence: number;
+  missingEvidence: string[];
+}
+
+export interface ChildWeeklyRuleReviewRequest {
+  weekStart: string;
+  summary: string;
+  observedPatterns: string[];
+  whatWorked: string[];
+  stuckPoints: string[];
+  possibleReasons: string[];
+  decision: ChildRuleDecision;
+  decisionReason: string | null;
+  nextWeekFocus: string;
+  nextActionTitle: string;
+  nextActionSteps: string[];
+  playbookUpdateDraft: ChildRulePlaybookRequest | null;
+  experimentUpdateDraft: ChildRuleExperimentRequest | null;
+}
+
+export interface ChildWeeklyRuleReview extends ChildWeeklyRuleReviewRequest {
+  id: number;
+  familyId: number;
+  topicId: number;
+  playbookId: number | null;
+  playbookVersion: number | null;
+  experimentId: number | null;
+  experimentUpdatedAt: string | null;
+  weekEnd: string;
+  sourceEntryIds: number[];
+  sourceReviewIds: number[];
+  sourceTaskIds: number[];
+  evidenceCoverage: ChildWeeklyEvidenceCoverage;
   taskId: number | null;
   createdAt: string;
   updatedAt: string;
@@ -419,4 +564,7 @@ export interface ChildHomeInsight {
   latestReview: ChildRuleReview | null;
   recentEntryCount: number;
   prompt: string;
+  weeklyReviewDue: boolean;
+  dueWeekStart: string | null;
+  weeklyReviewDueCount: number;
 }

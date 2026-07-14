@@ -8,6 +8,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.familyos.child.ChildReviewRepository;
+import com.familyos.child.ChildWeeklyReviewRepository;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import com.familyos.family.Member;
@@ -196,7 +198,14 @@ class TaskServiceUnitTest {
             MemberRepository members,
             FamilyRepository families,
             SuggestionRepository suggestions) {
-        return new TaskService(tasks, members, families, suggestions, fixedClock());
+        return new TaskService(
+                tasks,
+                members,
+                families,
+                suggestions,
+                mock(ChildReviewRepository.class),
+                mock(ChildWeeklyReviewRepository.class),
+                fixedClock());
     }
 
     private static MemberRepository members(Long... ids) {

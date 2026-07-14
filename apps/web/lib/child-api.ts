@@ -7,7 +7,17 @@ import type {
   ChildHomeInsight,
   ChildRuleExperiment,
   ChildRuleExperimentRequest,
+  ChildRulePlaybook,
+  ChildRulePlaybookDraft,
+  ChildRulePlaybookDraftRequest,
+  ChildRulePlaybookRequest,
   ChildRuleReview,
+  ChildEveningReviewDraft,
+  ChildEveningReviewDraftRequest,
+  ChildWeeklyRuleReview,
+  ChildWeeklyRuleReviewDraft,
+  ChildWeeklyRuleReviewDraftRequest,
+  ChildWeeklyRuleReviewRequest,
   ChildTopicRequest,
   ChildTopicFacts,
   MemoryCandidate,
@@ -45,6 +55,50 @@ export function pauseChildExperiment(experimentId: number) {
 
 export function completeChildExperiment(experimentId: number) {
   return api.post<ChildRuleExperiment>(`/child/experiments/${experimentId}/complete`);
+}
+
+export async function getCurrentChildPlaybook(topicId: number) {
+  return (await api.get<ChildRulePlaybook | null | undefined>(`/child/topics/${topicId}/playbooks/current`)) ?? null;
+}
+
+export function createChildPlaybook(topicId: number, body: ChildRulePlaybookRequest) {
+  return api.post<ChildRulePlaybook>(`/child/topics/${topicId}/playbooks`, body);
+}
+
+export function updateChildPlaybook(playbookId: number, body: ChildRulePlaybookRequest) {
+  return api.patch<ChildRulePlaybook>(`/child/playbooks/${playbookId}`, body);
+}
+
+export function archiveChildPlaybook(playbookId: number) {
+  return api.post<ChildRulePlaybook>(`/child/playbooks/${playbookId}/archive`);
+}
+
+export function draftChildPlaybookFromReview(topicId: number, body: ChildRulePlaybookDraftRequest) {
+  return api.post<ChildRulePlaybookDraft>(`/child/topics/${topicId}/playbook-drafts/from-review`, body);
+}
+
+export function draftChildEveningReview(topicId: number, body: ChildEveningReviewDraftRequest) {
+  return api.post<ChildEveningReviewDraft>(`/child/topics/${topicId}/evening-review-drafts`, body);
+}
+
+export function draftChildWeeklyReview(topicId: number, body: ChildWeeklyRuleReviewDraftRequest) {
+  return api.post<ChildWeeklyRuleReviewDraft>(`/child/topics/${topicId}/weekly-review-drafts`, body);
+}
+
+export function listChildWeeklyReviews(topicId: number, limit = 8) {
+  return api.get<ChildWeeklyRuleReview[]>(`/child/topics/${topicId}/weekly-reviews?limit=${limit}`);
+}
+
+export function createChildWeeklyReview(topicId: number, body: ChildWeeklyRuleReviewRequest) {
+  return api.post<ChildWeeklyRuleReview>(`/child/topics/${topicId}/weekly-reviews`, body);
+}
+
+export function draftTaskFromChildWeeklyReview(weeklyReviewId: number) {
+  return api.post<TaskDraft>(`/child/weekly-reviews/${weeklyReviewId}/task-draft`);
+}
+
+export function createMemoryCandidatesFromChildWeeklyReview(weeklyReviewId: number) {
+  return api.post<MemoryCandidate[]>(`/child/weekly-reviews/${weeklyReviewId}/memory-candidates`);
 }
 
 export function listChildEntries(params: { topicId?: number; dateFrom?: string; dateTo?: string } = {}) {
@@ -88,6 +142,10 @@ export function draftTaskFromChildReview(reviewId: number) {
 
 export function createMemoryCandidatesFromChildReview(reviewId: number) {
   return api.post<MemoryCandidate[]>(`/child/reviews/${reviewId}/memory-candidates`);
+}
+
+export function createMemoryCandidatesFromChildPlaybook(playbookId: number) {
+  return api.post<MemoryCandidate[]>(`/child/playbooks/${playbookId}/memory-candidates`);
 }
 
 export async function getChildHomeInsight() {

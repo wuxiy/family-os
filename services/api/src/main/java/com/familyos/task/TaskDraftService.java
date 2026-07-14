@@ -59,7 +59,7 @@ public class TaskDraftService {
             PromptLoader promptLoader,
             @Value("${familyos.ai.cloud-allowed:true}") boolean cloudAllowed,
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
-            @Value("${spring.ai.deepseek.api-key:}") String apiKey,
+            @Value("${familyos.ai.provider-configured:}") String apiKey,
             Clock clock,
             ObjectProvider<ChatClient.Builder> chatClientBuilder) {
         this(families, members, journals, memories, suggestions, tasks, promptLoader,

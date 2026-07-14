@@ -29,7 +29,8 @@ Current stack:
 - Data: PostgreSQL 17, Flyway.
 - AI provider: DeepSeek first; fake AI supported for local smoke verification.
 
-P1 non-Docker verification has passed. Docker verification remains manual.
+P1 non-Docker verification has passed. Docker image verification remains a manual
+environment check when registry access is available.
 
 ## Active Direction
 
@@ -69,10 +70,44 @@ P1.5C is now implemented on top of P1.5B:
 - Rule review decision support: continue / adjust / pause.
 - Home-page 小小少年 prompt includes the current experiment when present.
 
+P1.5D has implemented the core rule playbook loop:
+
+- Turn rule experiments into reusable rule playbooks.
+- Show one tonight action with script and fallback.
+- Add evening 3-question review to reduce nightly recording friction.
+- Let AI draft playbook updates from recent entries, facts, reviews, and task
+  feedback, while the user confirms before durable changes.
+- Let stable effective responses become memory candidates through the existing
+  human-confirmed memory flow.
+- Keep playbook memory candidates pending until the user confirms them.
+
+P1.5D remaining hardening:
+
+- Mobile viewport verification.
+- Docker verification remains manual unless explicitly requested.
+
+P1.5E is implemented and has passed its local runtime Gate:
+
+- Weekly rule review for the same 2-year-old rule-building topic.
+- Consolidate one complete week of permitted entries, task feedback, daily reviews,
+  current experiment and playbook into an editable weekly decision.
+- Persist a user-confirmed weekly snapshot, then let the user independently
+  confirm next-week tasks, playbook/experiment changes, and memory candidates.
+- Use feedback completion time rather than source-review date for weekly evidence;
+  preserve playbook/experiment snapshots so historical drafts cannot overwrite
+  newer working methods.
+- Only stabilize conclusions can create weekly memory candidates; pause and
+  stabilize actions remain explicit user commands.
+- Keep the scope free of notifications, collaboration, new child topics,
+  background jobs and new infrastructure.
+- PostgreSQL Flyway V7, API/browser Gate and desktop/mobile visual QA passed with
+  local Fake AI. Docker Compose PostgreSQL was used successfully; API/Web image
+  validation remains dependent on Docker Hub registry access.
+
 The broader P1.5 Family AI Copilot direction remains later scope:
 
 - AI Inbox / command bar for natural-language family instructions.
 - Family events, lists, and today plan.
 - Family preferences and lightweight memory context for better planning.
 
-The active requirement is `docs/requirements/2026-07-08-p1-5c-child-rule-experiments.md`.
+The active requirement is `docs/requirements/2026-07-14-p1-5e-child-weekly-rule-review.md`.

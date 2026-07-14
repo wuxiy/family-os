@@ -2,11 +2,7 @@
 
 ## Active
 
-1. Manually verify P1.5C `/child` flow with backend fake AI:
-   topic -> current experiment -> quick capture draft -> confirmed entry -> facts -> review decision -> task draft -> task feedback.
-2. Add a P1.5C testing record after manual browser/backend verification.
-3. Polish `/child` visual fidelity against the P1.5C rule experiment workflow.
-4. Decide whether `/journal` needs a full mode switch or whether the `/child` entry route is sufficient.
+1. Keep `/journal` as the general family log and `/child` as the rule-building entry route unless real use exposes a mode-switch need.
 
 ## Later
 
@@ -14,7 +10,6 @@
 - Family lists/checklists.
 - Preferences and lightweight memory context.
 - More child growth topics: emotion, sleep, food, screen time.
-- Weekly child growth review after P1.5C validates the daily experiment loop.
 - pgvector memory chunks and embeddings.
 - Calendar `.ics` export.
 - Voice input and mobile-native experience.

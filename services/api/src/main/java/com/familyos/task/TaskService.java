@@ -2,6 +2,8 @@ package com.familyos.task;
 
 import com.familyos.child.ChildReviewRepository;
 import com.familyos.child.ChildRuleReview;
+import com.familyos.child.ChildWeeklyReviewRepository;
+import com.familyos.child.ChildWeeklyRuleReview;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import com.familyos.family.Member;
@@ -27,7 +29,8 @@ public class TaskService {
     private static final int FEEDBACK_NOTE_MAX_LENGTH = 500;
     private static final Set<String> STATUSES = Set.of("pending", "done", "skipped", "archived");
     private static final Set<String> MUTABLE_STATUSES = Set.of("pending", "archived");
-    private static final Set<String> SOURCE_TYPES = Set.of("ai_suggestion", "ai_inbox", "manual", "child_rule_review");
+    private static final Set<String> SOURCE_TYPES = Set.of(
+            "ai_suggestion", "ai_inbox", "manual", "child_rule_review", "child_weekly_rule_review");
     private static final Set<String> SENSITIVITIES = Set.of("normal", "private", "sensitive");
     private static final Set<String> SCOPES = Set.of("today", "overdue", "pending", "completed");
 
@@ -36,6 +39,7 @@ public class TaskService {
     private final FamilyRepository families;
     private final SuggestionRepository suggestions;
     private final ChildReviewRepository childReviews;
+    private final ChildWeeklyReviewRepository childWeeklyReviews;
     private final Clock clock;
 
     public TaskService(
@@ -44,12 +48,14 @@ public class TaskService {
             FamilyRepository families,
             SuggestionRepository suggestions,
             ChildReviewRepository childReviews,
+            ChildWeeklyReviewRepository childWeeklyReviews,
             Clock clock) {
         this.tasks = tasks;
         this.members = members;
         this.families = families;
         this.suggestions = suggestions;
         this.childReviews = childReviews;
+        this.childWeeklyReviews = childWeeklyReviews;
         this.clock = clock;
     }
 
@@ -96,6 +102,9 @@ public class TaskService {
         FamilyTask saved = tasks.insert(task);
         if ("child_rule_review".equals(saved.sourceType()) && saved.sourceId() != null) {
             childReviews.attachTask(familyId, saved.sourceId(), saved.id());
+        }
+        if ("child_weekly_rule_review".equals(saved.sourceType()) && saved.sourceId() != null) {
+            childWeeklyReviews.attachTask(familyId, saved.sourceId(), saved.id());
         }
         return saved;
     }
@@ -256,6 +265,21 @@ public class TaskService {
             tasks.findByFamilyIdAndSource(familyId, "child_rule_review", sourceId)
                     .ifPresent(existing -> {
                         throw new BusinessException(ErrorCode.VALIDATION_ERROR, "这次复盘已转为任务");
+                    });
+            return sourceId;
+        }
+        if ("child_weekly_rule_review".equals(sourceType)) {
+            if (sourceId == null) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "来源每周复盘不能为空");
+            }
+            ChildWeeklyRuleReview review = childWeeklyReviews.findByIdAndFamilyId(sourceId, familyId)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "来源每周复盘不存在"));
+            if (review.taskId() != null) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "这次每周复盘已转为任务");
+            }
+            tasks.findByFamilyIdAndSource(familyId, "child_weekly_rule_review", sourceId)
+                    .ifPresent(existing -> {
+                        throw new BusinessException(ErrorCode.VALIDATION_ERROR, "这次每周复盘已转为任务");
                     });
             return sourceId;
         }

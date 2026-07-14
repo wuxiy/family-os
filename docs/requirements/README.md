@@ -5,10 +5,15 @@ scope boundaries, data/API implications, UX constraints, and acceptance criteria
 
 ## Active
 
-- `2026-07-08-p1-5c-child-rule-experiments.md` - P1.5C: turn child rule-building into a 7-day rule experiment loop with quick capture, key facts, and decision support.
+- `2026-07-14-p1-5e-child-weekly-rule-review.md` - P1.5E: turn daily rule evidence into a confirmed weekly decision and next-week action.
+
+## Most Recent Foundation
+
+- `2026-07-09-p1-5d-child-rule-playbook.md` - P1.5D: turn child rule experiments into a reusable rule playbook with tonight action and evening review.
 
 ## Foundation
 
+- `2026-07-08-p1-5c-child-rule-experiments.md` - P1.5C: turn child rule-building into a 7-day rule experiment loop with quick capture, key facts, and decision support.
 - `2026-07-07-p1-5b-child-rule-building.md` - P1.5B thin slice: 小小少年 rule-building review to next-day action.
 - `2026-07-03-p1-5a-actionable-tasks.md` - P1.5A thin slice: AI suggestion to executable family task.
 - `2026-07-02-p1-5-family-ai-copilot.md` - broader P1.5 Family AI Copilot draft; narrowed by the P1.5A and P1.5B requirements above.

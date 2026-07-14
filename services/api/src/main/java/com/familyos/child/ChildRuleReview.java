@@ -19,6 +19,8 @@ public record ChildRuleReview(
         Long experimentId,
         String decision,
         String decisionReason,
+        Long playbookId,
+        String playbookUpdateSummary,
         Long taskId,
         Instant createdAt,
         Instant updatedAt) {}

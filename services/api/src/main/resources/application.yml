@@ -10,7 +10,8 @@ spring:
     locations: classpath:db/migration
   ai:
     deepseek:
-      api-key: ${DEEPSEEK_API_KEY:}
+      # Spring AI creates the client at startup; this harmless fallback keeps local Fake AI usable.
+      api-key: ${DEEPSEEK_API_KEY:local-fake-ai-placeholder}
       base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
       chat:
         options:
@@ -19,6 +20,8 @@ spring:
 familyos:
   owner-password: ${FAMILYOS_OWNER_PASSWORD:changeme}
   ai:
+    # Do not infer this from Spring AI's fallback key: only an explicitly supplied key enables the real provider.
+    provider-configured: ${DEEPSEEK_API_KEY:}
     prompt:
       daily-summary:
         version: ${APP_AI_PROMPT_DAILY_SUMMARY_VERSION:v2}

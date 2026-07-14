@@ -276,6 +276,11 @@ function HomeChildPanel({ insight }: { insight: ChildHomeInsight | null }) {
       ) : (
         <p className="muted">先聚焦一个规则主题，不做泛育儿问答。</p>
       )}
+      {insight?.weeklyReviewDue ? (
+          <Link href="/child" className="child-home-weekly-link">
+          本周规则复盘待完成：收束有效做法和下周一个行动。{insight.weeklyReviewDueCount > 1 ? `另有 ${insight.weeklyReviewDueCount - 1} 个主题待复盘。` : ''}
+          </Link>
+      ) : null}
       <div className="button-row">
         <Link href="/child" className="button button-soft">
           去复盘

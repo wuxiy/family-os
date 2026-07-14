@@ -21,7 +21,7 @@ public class AiSettingsController {
             @Value("${familyos.ai.prompt.daily-summary.version:v2}") String promptVersion,
             @Value("${familyos.ai.cloud-allowed:true}") boolean cloudAllowed,
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
-            @Value("${spring.ai.deepseek.api-key:}") String apiKey) {
+            @Value("${familyos.ai.provider-configured:}") String apiKey) {
         this.modelName = modelName;
         this.baseUrl = baseUrl;
         this.promptVersion = PromptLoader.normalizeVersion(promptVersion);
