@@ -1,7 +1,7 @@
 # FamilyOS P1.5D 小小少年 - 规则剧本与晚间复盘沉淀实施计划
 
 > 日期：2026-07-09
-> 状态：Phase A-G implemented for non-Docker scope; mobile visual QA pending
+> 状态：Phase A-G implemented; desktop/mobile visual QA covered by the P1.5E local runtime Gate
 > 需求：`docs/requirements/2026-07-09-p1-5d-child-rule-playbook.md`
 > 目标：把 P1.5C 的“当前实验 -> 快速记录 -> 关键事实 -> 决策建议”升级为“规则剧本 -> 今晚行动 -> 晚间 3 问 -> 剧本更新 -> 反馈回流”。
 

@@ -1,7 +1,7 @@
 # FamilyOS P1.5A Actionable Tasks Implementation Plan
 
 > 日期：2026-07-03
-> 状态：Ready for implementation
+> 状态：Implemented; historical execution plan
 > 需求：`docs/requirements/2026-07-03-p1-5a-actionable-tasks.md`
 > 目标：把 P1 AI suggestion 转成可执行任务，并支持 AI Inbox 生成任务草稿。
 

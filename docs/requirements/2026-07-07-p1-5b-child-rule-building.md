@@ -1,7 +1,7 @@
 # FamilyOS P1.5B 小小少年 - 规则建立复盘与次日行动
 
 > 日期：2026-07-07
-> 状态：Accepted for implementation planning
+> 状态：Implemented; extended by P1.5C-E
 > 上游：`docs/design/product-plan.md` §7.2 小小少年、`docs/requirements/2026-07-03-p1-5a-actionable-tasks.md`
 > 关系：本需求是 P1.5A 任务闭环之后的第一个垂直成长模块。P1.5A 仍是执行基础，P1.5B 只扩展孩子规则建立场景。
 

@@ -12,6 +12,9 @@ Current plans:
 - `2026-07-08-p1-5c-child-rule-experiments.md` - P1.5C implementation plan for the child rule experiment loop.
 - `2026-07-09-p1-5d-child-rule-playbook.md` - P1.5D implementation plan for child rule playbooks and evening review.
 - `2026-07-14-p1-5e-child-weekly-rule-review.md` - P1.5E implementation plan for weekly rule review and next-week decisions.
+- `2026-07-22-p1-5f-product-completion-calibration.md` - P1.5F product completion audit and 14-day self-use calibration plan.
+- `2026-07-22-p1-6a-child-emotion-co-regulation.md` - P1.6A implementation plan for emotion co-regulation and rule-conflict repair.
+- `2026-07-23-p1-7-family-decision-memory.md` - P1.7 implementation plan for source-backed family decision memory.
 
 When a plan completes, keep the file as historical execution context and add/update
 the corresponding testing record.

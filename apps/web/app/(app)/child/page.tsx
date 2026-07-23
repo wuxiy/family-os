@@ -34,6 +34,7 @@ import {
   ChevronDown,
   Cloud,
   Flag,
+  HeartHandshake,
   Lightbulb,
   ListChecks,
   Monitor,
@@ -53,6 +54,8 @@ import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ChildGrowthEntryForm } from '@/components/child/ChildGrowthEntryForm';
+import { ChildDecisionSearchPanel } from '@/components/child/ChildDecisionSearchPanel';
+import { EmotionRegulationSection } from '@/components/child/EmotionRegulationSection';
 import { TaskDraftConfirmPanel } from '@/components/tasks/TaskDraftConfirmPanel';
 import { ApiException, api } from '@/lib/api-client';
 import {
@@ -102,6 +105,7 @@ export default function ChildPage() {
   const [weeklyDraft, setWeeklyDraft] = useState<ChildWeeklyRuleReviewDraft | null>(null);
   const [weeklyWeekStart, setWeeklyWeekStart] = useState<string | null>(null);
   const [createdCandidates, setCreatedCandidates] = useState<MemoryCandidate[]>([]);
+  const [mode, setMode] = useState<'rules' | 'regulation'>('rules');
 
   const { data: members = [] } = useQuery<FamilyMember[]>({
     queryKey: ['members'],
@@ -434,9 +438,14 @@ export default function ChildPage() {
       <header className="child-header">
         <div>
           <h1 className="page-title">小小少年</h1>
-          <p className="muted">2 岁 · 规则建立</p>
+          <p className="muted">2 岁 · {mode === 'rules' ? '规则建立' : '情绪共调'}</p>
         </div>
-        <div className="header-actions">
+        <div className="child-header-controls">
+          <div className="child-mode-switch" role="group" aria-label="小小少年模式">
+            <button className={mode === 'rules' ? 'active' : ''} type="button" onClick={() => setMode('rules')}><ListChecks size={14} />规则建立</button>
+            <button className={mode === 'regulation' ? 'active' : ''} type="button" onClick={() => setMode('regulation')}><HeartHandshake size={14} />情绪共调</button>
+          </div>
+          {mode === 'rules' ? <div className="header-actions">
           <button
             className="button button-secondary"
             type="button"
@@ -455,10 +464,13 @@ export default function ChildPage() {
             <Plus size={16} />
             添加记录
           </button>
+          </div> : null}
         </div>
       </header>
 
-      <div className="child-layout">
+      <ChildDecisionSearchPanel childMemberId={childMember?.id ?? null} members={members} aiSettings={aiSettings} />
+
+      {mode === 'rules' ? <div className="child-layout">
         <aside className="child-topic-panel">
           <div className="child-section-header">
             <div>
@@ -670,7 +682,7 @@ export default function ChildPage() {
           />
           <AiPermissionPanel settings={aiSettings} />
         </aside>
-      </div>
+      </div> : <EmotionRegulationSection childMember={childMember} members={members} aiSettings={aiSettings} />}
     </div>
   );
 }

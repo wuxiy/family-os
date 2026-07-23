@@ -1,7 +1,7 @@
 # FamilyOS P1.5A Actionable Tasks - AI 建议任务化闭环
 
 > 日期：2026-07-03
-> 状态：Accepted for implementation planning
+> 状态：Implemented; superseded as the active slice by P1.5B-E
 > 上游：`docs/requirements/2026-07-02-p1-5-family-ai-copilot.md`
 > 关系：本需求是 P1.5 Family AI Copilot 的第一条可执行薄片，优先级高于 P1.5 草稿中的 events / lists / meal plan / routine 范围。
 

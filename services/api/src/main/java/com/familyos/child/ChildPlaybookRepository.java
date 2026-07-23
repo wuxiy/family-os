@@ -120,6 +120,14 @@ public class ChildPlaybookRepository {
                 topicId).stream().findFirst();
     }
 
+    public List<ChildRulePlaybook> findActiveByFamilyId(Long familyId) {
+        return jdbc.query("""
+                        SELECT * FROM child_rule_playbooks
+                        WHERE family_id = ? AND status = 'active'
+                        ORDER BY updated_at DESC
+                        """, rowMapper, familyId);
+    }
+
     public void supersedeCurrentByTopic(Long familyId, Long topicId, Instant updatedAt) {
         jdbc.update("""
                         UPDATE child_rule_playbooks

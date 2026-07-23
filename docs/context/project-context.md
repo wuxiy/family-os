@@ -81,11 +81,6 @@ P1.5D has implemented the core rule playbook loop:
   human-confirmed memory flow.
 - Keep playbook memory candidates pending until the user confirms them.
 
-P1.5D remaining hardening:
-
-- Mobile viewport verification.
-- Docker verification remains manual unless explicitly requested.
-
 P1.5E is implemented and has passed its local runtime Gate:
 
 - Weekly rule review for the same 2-year-old rule-building topic.
@@ -104,10 +99,28 @@ P1.5E is implemented and has passed its local runtime Gate:
   local Fake AI. Docker Compose PostgreSQL was used successfully; API/Web image
   validation remains dependent on Docker Hub registry access.
 
+P1.6A is implemented and locally Gate-verified; the 7-day self-use trial remains:
+
+- Extend 小小少年 with one adjacent 2-year-old concern: emotion co-regulation
+  and repair after rule conflict, without broadening into diagnosis or a general
+  parenting question-answering product. The delivered loop is event -> AI draft
+  -> confirmed review -> confirmed task -> feedback evidence.
+- Reuse journals, confirmed task drafts and task feedback; do not add
+  collaboration, notifications, new infrastructure or a separate page.
+
+P1.7 is now the active implementation direction:
+
+- Make existing child playbooks, reviews, task feedback and confirmed family
+  memories usable at the moment of a similar parenting decision.
+- Search stays PostgreSQL/application-based in the first slice; no pgvector or
+  new infrastructure is introduced.
+- Decision drafts show sources and still require user confirmation before a task
+  is created.
+
 The broader P1.5 Family AI Copilot direction remains later scope:
 
 - AI Inbox / command bar for natural-language family instructions.
 - Family events, lists, and today plan.
 - Family preferences and lightweight memory context for better planning.
 
-The active requirement is `docs/requirements/2026-07-14-p1-5e-child-weekly-rule-review.md`.
+The active requirement is `docs/requirements/2026-07-22-p1-6a-child-emotion-co-regulation.md`.

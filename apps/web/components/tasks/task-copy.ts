@@ -16,6 +16,7 @@ export function taskSourceLabel(sourceType: TaskSourceType) {
     ai_inbox: 'AI Inbox',
     child_rule_review: '规则复盘',
     child_weekly_rule_review: '每周规则复盘',
+    child_regulation_review: '情绪共调复盘',
     manual: '手动',
   };
   return labels[sourceType];

@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.familyos.child.ChildReviewRepository;
+import com.familyos.child.ChildRegulationReview;
+import com.familyos.child.ChildRegulationReviewRepository;
 import com.familyos.child.ChildWeeklyReviewRepository;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
@@ -191,6 +193,33 @@ class TaskServiceUnitTest {
 
         assertThat(archived.status()).isEqualTo("archived");
         assertThat(archived.feedbackScore()).isNull();
+    }
+
+    @Test
+    void createRegulationReviewTaskAttachesConfirmedReview() {
+        TaskRepository tasks = mock(TaskRepository.class);
+        ChildRegulationReviewRepository regulationReviews = mock(ChildRegulationReviewRepository.class);
+        TaskService service = new TaskService(
+                tasks, members(), familyRepository(), mock(SuggestionRepository.class), mock(ChildReviewRepository.class),
+                mock(ChildWeeklyReviewRepository.class), regulationReviews, fixedClock());
+        ChildRegulationReview review = new ChildRegulationReview(
+                31L, 1L, 2L, LocalDate.parse("2026-07-01"), LocalDate.parse("2026-07-03"), List.of(8L), List.of(),
+                new com.familyos.child.ChildRegulationEvidenceCoverage(1, 0, 0, List.of("证据不足")), List.of("事实"), List.of(),
+                "我在这里", "现在不可以", "抱一抱", "观察恢复", null, 0.5, null, Instant.EPOCH, Instant.EPOCH);
+        when(regulationReviews.findByIdAndFamilyId(31L, 1L)).thenReturn(Optional.of(review));
+        when(tasks.findByFamilyIdAndSource(1L, "child_regulation_review", 31L)).thenReturn(Optional.empty());
+        when(tasks.insert(any())).thenAnswer(invocation -> {
+            FamilyTask pending = invocation.getArgument(0);
+            return new FamilyTask(44L, pending.familyId(), pending.title(), pending.description(), pending.assignedMemberId(),
+                    pending.dueDate(), pending.dueTime(), pending.status(), pending.sourceType(), pending.sourceId(),
+                    pending.sensitivityLevel(), pending.feedbackScore(), pending.feedbackNote(), pending.createdAt(), pending.updatedAt());
+        });
+
+        FamilyTask task = service.create(1L, new TaskRequest(
+                "下次先连接", null, null, null, null, "child_regulation_review", 31L, "normal"));
+
+        assertThat(task.sourceType()).isEqualTo("child_regulation_review");
+        verify(regulationReviews).attachTask(1L, 31L, 44L);
     }
 
     private static TaskService service(

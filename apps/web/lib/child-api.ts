@@ -20,6 +20,15 @@ import type {
   ChildWeeklyRuleReviewRequest,
   ChildTopicRequest,
   ChildTopicFacts,
+  ChildRegulationEpisode,
+  ChildRegulationEpisodeRequest,
+  ChildRegulationReview,
+  ChildRegulationReviewDraft,
+  ChildRegulationReviewDraftRequest,
+  ChildRegulationReviewRequest,
+  ChildDecisionContext,
+  ChildDecisionDraft,
+  ChildDecisionDraftRequest,
   MemoryCandidate,
   TaskDraft,
 } from '@family-os/types';
@@ -150,4 +159,43 @@ export function createMemoryCandidatesFromChildPlaybook(playbookId: number) {
 
 export async function getChildHomeInsight() {
   return (await api.get<ChildHomeInsight | null | undefined>('/child/insight')) ?? null;
+}
+
+export function listChildRegulationEpisodes(params: { childMemberId?: number; dateFrom?: string; dateTo?: string } = {}) {
+  const search = new URLSearchParams();
+  if (params.childMemberId) search.set('childMemberId', String(params.childMemberId));
+  if (params.dateFrom) search.set('dateFrom', params.dateFrom);
+  if (params.dateTo) search.set('dateTo', params.dateTo);
+  const query = search.toString();
+  return api.get<ChildRegulationEpisode[]>(`/child/regulation/episodes${query ? `?${query}` : ''}`);
+}
+
+export function createChildRegulationEpisode(body: ChildRegulationEpisodeRequest) {
+  return api.post<ChildRegulationEpisode>('/child/regulation/episodes', body);
+}
+
+export function draftChildRegulationReview(body: ChildRegulationReviewDraftRequest) {
+  return api.post<ChildRegulationReviewDraft>('/child/regulation/review-drafts', body);
+}
+
+export function createChildRegulationReview(body: ChildRegulationReviewRequest) {
+  return api.post<ChildRegulationReview>('/child/regulation/reviews', body);
+}
+
+export function listChildRegulationReviews(childMemberId: number, limit = 8) {
+  return api.get<ChildRegulationReview[]>(`/child/regulation/reviews?childMemberId=${childMemberId}&limit=${limit}`);
+}
+
+export function draftTaskFromChildRegulationReview(reviewId: number) {
+  return api.post<TaskDraft>(`/child/regulation/reviews/${reviewId}/task-draft`);
+}
+
+export function getChildDecisionContext(childMemberId: number | null, query: string) {
+  const params = new URLSearchParams({ query });
+  if (childMemberId != null) params.set('childMemberId', String(childMemberId));
+  return api.get<ChildDecisionContext>(`/child/decision-context?${params.toString()}`);
+}
+
+export function draftChildDecision(body: ChildDecisionDraftRequest) {
+  return api.post<ChildDecisionDraft>('/child/decision-drafts', body);
 }

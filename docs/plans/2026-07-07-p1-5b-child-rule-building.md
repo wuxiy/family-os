@@ -1,7 +1,7 @@
 # FamilyOS P1.5B 小小少年 - 规则建立复盘与次日行动实施计划
 
 > 日期：2026-07-07
-> 状态：Ready for implementation
+> 状态：Implemented; extended by P1.5C-E
 > 需求：`docs/requirements/2026-07-07-p1-5b-child-rule-building.md`
 > 目标：围绕 2 岁孩子“规则建立”打通记录、复盘、次日行动、任务反馈和成长记忆闭环。
 

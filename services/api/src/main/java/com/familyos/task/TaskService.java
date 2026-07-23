@@ -2,6 +2,8 @@ package com.familyos.task;
 
 import com.familyos.child.ChildReviewRepository;
 import com.familyos.child.ChildRuleReview;
+import com.familyos.child.ChildRegulationReview;
+import com.familyos.child.ChildRegulationReviewRepository;
 import com.familyos.child.ChildWeeklyReviewRepository;
 import com.familyos.child.ChildWeeklyRuleReview;
 import com.familyos.family.Family;
@@ -19,6 +21,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +33,7 @@ public class TaskService {
     private static final Set<String> STATUSES = Set.of("pending", "done", "skipped", "archived");
     private static final Set<String> MUTABLE_STATUSES = Set.of("pending", "archived");
     private static final Set<String> SOURCE_TYPES = Set.of(
-            "ai_suggestion", "ai_inbox", "manual", "child_rule_review", "child_weekly_rule_review");
+            "ai_suggestion", "ai_inbox", "manual", "child_rule_review", "child_weekly_rule_review", "child_regulation_review");
     private static final Set<String> SENSITIVITIES = Set.of("normal", "private", "sensitive");
     private static final Set<String> SCOPES = Set.of("today", "overdue", "pending", "completed");
 
@@ -40,8 +43,10 @@ public class TaskService {
     private final SuggestionRepository suggestions;
     private final ChildReviewRepository childReviews;
     private final ChildWeeklyReviewRepository childWeeklyReviews;
+    private final ChildRegulationReviewRepository childRegulationReviews;
     private final Clock clock;
 
+    @Autowired
     public TaskService(
             TaskRepository tasks,
             MemberRepository members,
@@ -49,6 +54,7 @@ public class TaskService {
             SuggestionRepository suggestions,
             ChildReviewRepository childReviews,
             ChildWeeklyReviewRepository childWeeklyReviews,
+            ChildRegulationReviewRepository childRegulationReviews,
             Clock clock) {
         this.tasks = tasks;
         this.members = members;
@@ -56,7 +62,20 @@ public class TaskService {
         this.suggestions = suggestions;
         this.childReviews = childReviews;
         this.childWeeklyReviews = childWeeklyReviews;
+        this.childRegulationReviews = childRegulationReviews;
         this.clock = clock;
+    }
+
+    // Keeps the focused service tests independent while production wiring uses the full constructor.
+    TaskService(
+            TaskRepository tasks,
+            MemberRepository members,
+            FamilyRepository families,
+            SuggestionRepository suggestions,
+            ChildReviewRepository childReviews,
+            ChildWeeklyReviewRepository childWeeklyReviews,
+            Clock clock) {
+        this(tasks, members, families, suggestions, childReviews, childWeeklyReviews, null, clock);
     }
 
     public List<FamilyTask> list(Long familyId, String scope, String status, LocalDate date) {
@@ -105,6 +124,9 @@ public class TaskService {
         }
         if ("child_weekly_rule_review".equals(saved.sourceType()) && saved.sourceId() != null) {
             childWeeklyReviews.attachTask(familyId, saved.sourceId(), saved.id());
+        }
+        if ("child_regulation_review".equals(saved.sourceType()) && saved.sourceId() != null) {
+            childRegulationReviews.attachTask(familyId, saved.sourceId(), saved.id());
         }
         return saved;
     }
@@ -280,6 +302,24 @@ public class TaskService {
             tasks.findByFamilyIdAndSource(familyId, "child_weekly_rule_review", sourceId)
                     .ifPresent(existing -> {
                         throw new BusinessException(ErrorCode.VALIDATION_ERROR, "这次每周复盘已转为任务");
+                    });
+            return sourceId;
+        }
+        if ("child_regulation_review".equals(sourceType)) {
+            if (childRegulationReviews == null) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "情绪共调任务来源不可用");
+            }
+            if (sourceId == null) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "来源共调复盘不能为空");
+            }
+            ChildRegulationReview review = childRegulationReviews.findByIdAndFamilyId(sourceId, familyId)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "来源共调复盘不存在"));
+            if (review.taskId() != null) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "这次共调复盘已转为任务");
+            }
+            tasks.findByFamilyIdAndSource(familyId, "child_regulation_review", sourceId)
+                    .ifPresent(existing -> {
+                        throw new BusinessException(ErrorCode.VALIDATION_ERROR, "这次共调复盘已转为任务");
                     });
             return sourceId;
         }

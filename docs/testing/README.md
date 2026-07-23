@@ -12,7 +12,8 @@ Current records:
 - `2026/07-09-p1-5d-phase-b-e-verification.md` - P1.5D Phase B-E non-Docker compile/type verification.
 - `2026/07-09-p1-5d-phase-f-verification.md` - P1.5D Phase F playbook memory candidate verification.
 - `2026/07-09-p1-5d-phase-g-verification.md` - P1.5D Phase G backend unit and non-Docker regression verification.
-- `2026/07-14-p1-5e-implementation-verification.md` - P1.5E weekly rule review non-Docker implementation verification.
+- `2026/07-14-p1-5e-implementation-verification.md` - P1.5E weekly rule review local runtime verification.
+- `2026/07-23-p1-7-implementation-verification.md` - P1.7 family decision memory implementation and visual verification.
 
 Known command:
 

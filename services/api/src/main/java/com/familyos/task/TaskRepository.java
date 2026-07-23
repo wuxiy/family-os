@@ -205,6 +205,21 @@ public class TaskRepository {
                 Timestamp.from(toExclusive));
     }
 
+    public List<FamilyTask> findChildRegulationFeedbackByChildWithin(
+            Long familyId, Long childMemberId, Instant fromInclusive, Instant toExclusive) {
+        return jdbc.query("""
+                        SELECT task.*
+                        FROM family_tasks task
+                        JOIN child_regulation_reviews review
+                          ON task.source_type = 'child_regulation_review' AND task.source_id = review.id
+                        WHERE task.family_id = ? AND review.child_member_id = ?
+                          AND (task.feedback_score IS NOT NULL OR task.feedback_note IS NOT NULL)
+                          AND task.updated_at >= ? AND task.updated_at < ?
+                        ORDER BY task.updated_at ASC
+                        """,
+                rowMapper, familyId, childMemberId, Timestamp.from(fromInclusive), Timestamp.from(toExclusive));
+    }
+
     private static void bindMutableFields(PreparedStatement ps, FamilyTask task) throws java.sql.SQLException {
         ps.setLong(1, task.familyId());
         ps.setString(2, task.title());

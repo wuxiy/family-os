@@ -9,13 +9,15 @@ export type TaskSourceType =
   | 'ai_inbox'
   | 'manual'
   | 'child_rule_review'
-  | 'child_weekly_rule_review';
+  | 'child_weekly_rule_review'
+  | 'child_regulation_review';
 export type ChildTopicStatus = 'active' | 'archived';
 export type ChildTopicCategory = 'rule_building';
 export type ChildEntryIntensity = 'low' | 'medium' | 'high';
 export type ChildRuleExperimentStatus = 'active' | 'completed' | 'paused' | 'archived';
 export type ChildRuleDecision = 'continue' | 'adjust' | 'pause' | 'stabilize';
 export type ChildRulePlaybookStatus = 'active' | 'superseded' | 'archived';
+export type ChildRegulationIntensity = 'low' | 'medium' | 'high';
 export type MemorySourceType =
   | 'ai_summary'
   | 'child_rule_review'
@@ -567,4 +569,129 @@ export interface ChildHomeInsight {
   weeklyReviewDue: boolean;
   dueWeekStart: string | null;
   weeklyReviewDueCount: number;
+}
+
+export interface ChildRegulationEpisode {
+  id: number;
+  familyId: number;
+  childMemberId: number;
+  journalId: number;
+  episodeDate: string;
+  trigger: string | null;
+  observedSignals: string[];
+  parentFirstResponse: string | null;
+  boundaryUsed: string | null;
+  repairAttempt: string | null;
+  recoveryOutcome: string | null;
+  intensity: ChildRegulationIntensity;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChildRegulationEpisodeRequest {
+  childMemberId: number | null;
+  episodeDate: string | null;
+  content: string;
+  trigger: string | null;
+  observedSignals: string[];
+  parentFirstResponse: string | null;
+  boundaryUsed: string | null;
+  repairAttempt: string | null;
+  recoveryOutcome: string | null;
+  intensity: ChildRegulationIntensity;
+  aiAllowed: boolean;
+  memoryCandidateAllowed: boolean;
+  sensitivityLevel: Sensitivity;
+}
+
+export interface ChildRegulationEvidenceCoverage {
+  episodeCount: number;
+  taskFeedbackCount: number;
+  excludedPrivateEpisodeCount: number;
+  missingEvidence: string[];
+}
+
+export interface ChildRegulationReviewDraftRequest {
+  childMemberId: number | null;
+  days: number | null;
+}
+
+export interface ChildRegulationReviewDraft {
+  childMemberId: number;
+  windowStart: string;
+  windowEnd: string;
+  evidenceCoverage: ChildRegulationEvidenceCoverage;
+  facts: string[];
+  possibleTriggers: string[];
+  connectionScript: string;
+  boundaryScript: string;
+  repairAction: string;
+  nextObservation: string;
+  supportNote: string | null;
+  confidence: number;
+  missingEvidence: string[];
+}
+
+export interface ChildRegulationReviewRequest {
+  childMemberId: number | null;
+  windowStart: string;
+  facts: string[];
+  possibleTriggers: string[];
+  connectionScript: string;
+  boundaryScript: string;
+  repairAction: string;
+  nextObservation: string;
+  supportNote: string | null;
+  confidence: number;
+}
+
+export interface ChildRegulationReview extends ChildRegulationReviewRequest {
+  id: number;
+  familyId: number;
+  childMemberId: number;
+  windowEnd: string;
+  sourceEpisodeIds: number[];
+  sourceTaskIds: number[];
+  evidenceCoverage: ChildRegulationEvidenceCoverage;
+  taskId: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ChildDecisionSourceType = 'rule_playbook' | 'rule_review' | 'regulation_review' | 'family_memory' | 'task_feedback';
+
+export interface ChildDecisionSource {
+  sourceType: ChildDecisionSourceType;
+  sourceId: number;
+  title: string;
+  excerpt: string;
+  occurredDate: string | null;
+  sensitivityLevel: Sensitivity;
+  matchedReason: string;
+}
+
+export interface ChildDecisionContext {
+  childMemberId: number;
+  query: string;
+  sources: ChildDecisionSource[];
+  hasMore: boolean;
+}
+
+export interface ChildDecisionDraftRequest {
+  childMemberId: number | null;
+  query: string;
+}
+
+export interface ChildDecisionDraft {
+  childMemberId: number;
+  query: string;
+  sources: ChildDecisionSource[];
+  facts: string[];
+  possibleReasons: string[];
+  nextActionDescription: string;
+  suggestedWords: string;
+  observation: string;
+  confidence: number;
+  clarificationQuestion: string | null;
+  taskDraft: TaskDraft;
 }

@@ -19,10 +19,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/child")
 public class ChildController {
     private final ChildService service;
+    private final ChildRegulationService regulationService;
+    private final ChildDecisionService decisionService;
     private final FamilyRepository families;
 
-    public ChildController(ChildService service, FamilyRepository families) {
+    public ChildController(
+            ChildService service,
+            ChildRegulationService regulationService,
+            ChildDecisionService decisionService,
+            FamilyRepository families) {
         this.service = service;
+        this.regulationService = regulationService;
+        this.decisionService = decisionService;
         this.families = families;
     }
 
@@ -209,6 +217,53 @@ public class ChildController {
     @GetMapping("/insight")
     public ChildHomeInsight insight() {
         return service.homeInsight(familyId());
+    }
+
+    @GetMapping("/regulation/episodes")
+    public List<ChildRegulationEpisode> regulationEpisodes(
+            @RequestParam(required = false) Long childMemberId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo) {
+        return regulationService.listEpisodes(familyId(), childMemberId, dateFrom, dateTo);
+    }
+
+    @PostMapping("/regulation/episodes")
+    public ChildRegulationEpisode createRegulationEpisode(@RequestBody ChildRegulationEpisodeRequest req) {
+        return regulationService.createEpisode(familyId(), req);
+    }
+
+    @PostMapping("/regulation/review-drafts")
+    public ChildRegulationReviewDraft regulationReviewDraft(@RequestBody ChildRegulationReviewDraftRequest req) {
+        return regulationService.draftReview(familyId(), req);
+    }
+
+    @PostMapping("/regulation/reviews")
+    public ChildRegulationReview createRegulationReview(@RequestBody ChildRegulationReviewRequest req) {
+        return regulationService.createReview(familyId(), req);
+    }
+
+    @GetMapping("/regulation/reviews")
+    public List<ChildRegulationReview> regulationReviews(
+            @RequestParam(required = false) Long childMemberId,
+            @RequestParam(required = false) Integer limit) {
+        return regulationService.listReviews(familyId(), childMemberId, limit);
+    }
+
+    @PostMapping("/regulation/reviews/{id}/task-draft")
+    public TaskDraft regulationReviewTaskDraft(@PathVariable Long id) {
+        return regulationService.taskDraft(familyId(), id);
+    }
+
+    @GetMapping("/decision-context")
+    public ChildDecisionContext decisionContext(
+            @RequestParam(required = false) Long childMemberId,
+            @RequestParam String query) {
+        return decisionService.context(familyId(), new ChildDecisionContextRequest(childMemberId, query));
+    }
+
+    @PostMapping("/decision-drafts")
+    public ChildDecisionDraft decisionDraft(@RequestBody ChildDecisionDraftRequest req) {
+        return decisionService.draft(familyId(), req);
     }
 
     private Long familyId() {

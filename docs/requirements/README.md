@@ -5,6 +5,11 @@ scope boundaries, data/API implications, UX constraints, and acceptance criteria
 
 ## Active
 
+- `2026-07-22-p1-6a-child-emotion-co-regulation.md` - P1.6A: 2-year-old emotion co-regulation and rule-conflict repair.
+- `2026-07-23-p1-7-family-decision-memory.md` - P1.7: searchable family evidence and source-backed decision drafts.
+
+## Most Recent Completed Requirement
+
 - `2026-07-14-p1-5e-child-weekly-rule-review.md` - P1.5E: turn daily rule evidence into a confirmed weekly decision and next-week action.
 
 ## Most Recent Foundation

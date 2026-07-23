@@ -38,8 +38,14 @@ record why decisions changed.
   experiments become reusable rule playbooks with tonight actions, evening
   3-question reviews, playbook updates, task feedback context, and
   human-confirmed playbook memory candidates.
-- P1.5E 小小少年 is implemented for the non-runtime scope: summarize a complete
+- P1.5E 小小少年 is implemented and locally runtime-verified: summarize a complete
   week of rule evidence into a user-confirmed weekly decision and next-week action.
+- P1.5F remains a non-blocking self-use and release-quality activity for the
+  completed P1/P1.5 loops.
+- P1.6A is implemented and locally Gate-verified; a 7-day self-use trial remains
+  before broader child-topic expansion.
+- P1.7 is the active implementation direction: make existing child evidence and
+  confirmed family memories searchable at the point of a parenting decision.
 - The broader P1.5 Family AI Copilot draft remains future direction for events,
   lists, meal planning, preferences, and richer natural-language operations.
 - Docker full-stack verification is intentionally left for manual validation.

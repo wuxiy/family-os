@@ -2,7 +2,9 @@
 
 ## Active
 
-1. Keep `/journal` as the general family log and `/child` as the rule-building entry route unless real use exposes a mode-switch need.
+1. Implement P1.7 family decision memory on top of the validated P1.5/P1.6 child evidence loops.
+2. Run the 7-day P1.6A self-use trial and P1.7 decision lookup trial before expanding to another child topic or family operations.
+3. When Docker Hub access is available, run the deferred API/Web image build and container health Gate without changing product scope.
 
 ## Later
 

@@ -138,6 +138,15 @@ public class ChildReviewRepository {
                 toInclusive);
     }
 
+    public List<ChildRuleReview> findRecentByFamily(Long familyId, int limit) {
+        return jdbc.query("""
+                        SELECT * FROM child_rule_reviews
+                        WHERE family_id = ?
+                        ORDER BY review_date DESC, created_at DESC
+                        LIMIT ?
+                        """, rowMapper, familyId, limit);
+    }
+
     public void attachTask(Long familyId, Long reviewId, Long taskId) {
         jdbc.update("""
                         UPDATE child_rule_reviews
