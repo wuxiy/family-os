@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>FamilyOS · 让家庭生活更轻松</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --forest: #10251d;
+        --forest-deep: #08140f;
+        --mint: #a6e4a6;
+        --mint-soft: #d7ead8;
+        --paper: #f7fbf7;
+        --warm: #f1c568;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        margin: 0;
+        overflow: hidden;
+        background: var(--forest-deep);
+      }
+
+      body {
+        color: var(--paper);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      }
+
+      @font-face {
+        font-family: "PingFang SC";
+        src: local("PingFang SC");
+      }
+
+      @font-face {
+        font-family: "Noto Sans CJK SC";
+        src: local("Noto Sans CJK SC");
+      }
+
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--forest);
+      }
+
+      .clip {
+        position: absolute;
+        inset: 0;
+      }
+
+      #familyos-bg {
+        z-index: 0;
+        width: 1920px;
+        height: 1080px;
+        object-fit: cover;
+        filter: saturate(0.85) contrast(0.96);
+      }
+
+      #veil {
+        z-index: 1;
+        background:
+          radial-gradient(circle at 78% 38%, rgba(141, 211, 139, 0.12), transparent 34%),
+          rgba(8, 20, 15, 0.73);
+      }
+
+      .scene {
+        z-index: 2;
+        padding: 116px 148px;
+      }
+
+      .scene-content {
+        width: 100%;
+        height: 100%;
+        position: relative;
+      }
+
+      .kicker,
+      .scene-index,
+      .card-label,
+      .meta {
+        color: var(--mint);
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 0;
+      }
+
+      .kicker,
+      .scene-index {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .kicker::before,
+      .scene-index::before {
+        content: "";
+        width: 42px;
+        height: 3px;
+        display: block;
+        background: var(--mint);
+      }
+
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+
+      .line {
+        display: block;
+      }
+
+      h1 {
+        max-width: 1140px;
+        margin-top: 36px;
+        font-size: 112px;
+        line-height: 1.08;
+        letter-spacing: 0;
+        font-weight: 760;
+      }
+
+      h2 {
+        max-width: 940px;
+        margin-top: 30px;
+        font-size: 78px;
+        line-height: 1.14;
+        letter-spacing: 0;
+        font-weight: 720;
+      }
+
+      .lede {
+        max-width: 740px;
+        margin-top: 36px;
+        color: var(--mint-soft);
+        font-size: 36px;
+        line-height: 1.48;
+        font-weight: 420;
+      }
+
+      .title-mark {
+        position: absolute;
+        right: 36px;
+        bottom: 20px;
+        width: 232px;
+        height: 232px;
+        border: 3px solid rgba(139, 211, 139, 0.75);
+        border-radius: 50%;
+        opacity: 0.72;
+      }
+
+      .title-mark::before,
+      .title-mark::after {
+        content: "";
+        position: absolute;
+        inset: 34px;
+        border: 2px solid rgba(139, 211, 139, 0.55);
+        border-radius: 50%;
+      }
+
+      .title-mark::after {
+        inset: 74px;
+        border-color: rgba(241, 197, 104, 0.8);
+      }
+
+      .scene-grid {
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        align-items: center;
+        gap: 120px;
+        height: 100%;
+      }
+
+      .scene-grid--balanced {
+        grid-template-columns: 1fr 1fr;
+        gap: 110px;
+      }
+
+      .record-stack {
+        border-left: 3px solid var(--mint);
+        padding-left: 36px;
+        display: grid;
+        gap: 24px;
+      }
+
+      .record-line {
+        display: flex;
+        align-items: baseline;
+        gap: 24px;
+        padding-bottom: 22px;
+        border-bottom: 1px solid rgba(215, 234, 216, 0.28);
+      }
+
+      .record-time {
+        color: var(--mint);
+        font-size: 22px;
+        min-width: 70px;
+      }
+
+      .record-copy {
+        color: var(--paper);
+        font-size: 32px;
+        line-height: 1.35;
+      }
+
+      .action-card,
+      .memory-card {
+        padding: 46px 50px 48px;
+        border: 2px solid rgba(139, 211, 139, 0.7);
+        background: rgba(10, 32, 23, 0.86);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.24);
+      }
+
+      .action-card {
+        border-radius: 10px;
+      }
+
+      .memory-card {
+        border-color: rgba(241, 197, 104, 0.8);
+        border-radius: 10px;
+      }
+
+      .card-title {
+        margin-top: 20px;
+        font-size: 48px;
+        line-height: 1.2;
+        font-weight: 720;
+      }
+
+      .card-copy {
+        max-width: 630px;
+        margin-top: 20px;
+        color: var(--mint-soft);
+        font-size: 29px;
+        line-height: 1.45;
+      }
+
+      .card-action {
+        display: inline-flex;
+        margin-top: 32px;
+        padding: 16px 24px;
+        border-radius: 5px;
+        background: var(--mint);
+        color: #10251d;
+        font-size: 24px;
+        font-weight: 720;
+      }
+
+      .memory-card .card-label {
+        color: var(--warm);
+      }
+
+      .memory-card .card-action {
+        background: var(--warm);
+      }
+
+      .closing-lockup {
+        position: absolute;
+        left: 0;
+        bottom: 42px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        color: var(--mint-soft);
+        font-size: 24px;
+      }
+
+      .closing-lockup strong {
+        color: var(--paper);
+        font-size: 30px;
+      }
+
+      .closing-line {
+        width: 300px;
+        height: 2px;
+        background: rgba(139, 211, 139, 0.6);
+      }
+
+      .fade-node,
+      .rise-node,
+      .card-node,
+      .mark-node {
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <video
+        id="familyos-bg"
+        class="clip"
+        src="assets/familyos-ui-background.mp4"
+        data-start="0"
+        data-duration="30"
+        data-track-index="0"
+        muted
+        playsinline
+        preload="auto"
+      ></video>
+
+      <div
+        id="veil"
+        class="clip"
+        data-start="0"
+        data-duration="30"
+        data-track-index="1"
+      ></div>
+
+      <audio
+        id="bgm"
+        src="assets/calm-familyos-bgm.m4a"
+        data-start="0"
+        data-duration="30"
+        data-track-index="10"
+        data-volume="0.18"
+      ></audio>
+
+      <section
+        id="scene-title"
+        class="clip scene"
+        data-start="0"
+        data-duration="4"
+        data-track-index="2"
+      >
+        <div id="title-content" class="scene-content">
+          <div class="kicker fade-node">FAMILYOS · 家庭操作系统</div>
+          <h1 class="fade-node"><span class="line">让家庭生活</span><span class="line">更轻松</span></h1>
+          <p class="lede fade-node">把每天真实发生的事，变成明天可以做的一件事。</p>
+          <div class="title-mark mark-node" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <section
+        id="scene-record"
+        class="clip scene"
+        data-start="4"
+        data-duration="7"
+        data-track-index="3"
+      >
+        <div id="record-content" class="scene-content scene-grid">
+          <div>
+            <div class="scene-index rise-node">01 · 记录今天</div>
+            <h2 class="rise-node"><span class="line">先留下一条</span><span class="line">真实的线索</span></h2>
+            <p class="lede rise-node">不用写得完美。今晚的复盘，只需要知道刚刚发生了什么。</p>
+          </div>
+          <div class="record-stack">
+            <div class="record-line card-node">
+              <span class="record-time">20:10</span>
+              <span class="record-copy">睡前准备 · 孩子继续玩，不愿意收玩具</span>
+            </div>
+            <div class="record-line card-node">
+              <span class="record-time">20:13</span>
+              <span class="record-copy">家长处理 · 共情 + 给选择</span>
+            </div>
+            <div class="record-line card-node">
+              <span class="record-time">20:21</span>
+              <span class="record-copy">结果 · 选择后开始收起一部分玩具</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="scene-action"
+        class="clip scene"
+        data-start="11"
+        data-duration="8"
+        data-track-index="4"
+      >
+        <div id="action-content" class="scene-content scene-grid scene-grid--balanced">
+          <div>
+            <div class="scene-index rise-node">02 · AI 建议</div>
+            <h2 class="rise-node"><span class="line">理解之后，</span><span class="line">只做下一步</span></h2>
+            <p class="lede rise-node">AI 帮你整理原因和行动，但决定权始终在你。</p>
+          </div>
+          <div class="action-card card-node">
+            <div class="card-label">明日行动 · 草稿</div>
+            <div class="card-title"><span class="line">提前 10 分钟</span><span class="line">预告收玩具</span></div>
+            <p class="card-copy">“10 分钟后要收玩具啦，我们先把车送回家，好不好？”</p>
+            <div class="card-action">确认成为任务</div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="scene-memory"
+        class="clip scene"
+        data-start="19"
+        data-duration="7"
+        data-track-index="5"
+      >
+        <div id="memory-content" class="scene-content scene-grid scene-grid--balanced">
+          <div class="memory-card card-node">
+            <div class="card-label">成长记忆候选 · 草稿</div>
+            <div class="card-title">先连接，再只做一个小步骤</div>
+            <p class="card-copy">这次回应让收玩具的过程更快恢复，也值得下次继续试。</p>
+            <div class="card-action">确认记忆</div>
+          </div>
+          <div>
+            <div class="scene-index rise-node">03 · 家庭自己的方法</div>
+            <h2 class="rise-node"><span class="line">有效的回应，</span><span class="line">留在家庭里</span></h2>
+            <p class="lede rise-node">每一次小小的尝试，都会让下一次更有把握。</p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="scene-close"
+        class="clip scene"
+        data-start="26"
+        data-duration="4"
+        data-track-index="6"
+      >
+        <div id="close-content" class="scene-content">
+          <div class="kicker fade-node">FAMILYOS</div>
+          <h1 class="fade-node"><span class="line">记录家庭如何生活，</span><span class="line">也帮助家庭更好地生活。</span></h1>
+          <div class="closing-lockup fade-node">
+            <strong>FamilyOS</strong>
+            <span class="closing-line"></span>
+            <span>小小少年 · 家庭决策记忆</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo("#scene-title .fade-node", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, stagger: 0.12, ease: "power3.out" }, 0.24);
+      tl.fromTo("#scene-title .mark-node", { scale: 0.72, opacity: 0, rotation: -18 }, { scale: 1, opacity: 1, rotation: 0, duration: 1.25, ease: "power2.out" }, 0.65);
+
+      tl.fromTo("#record-content .rise-node", { x: -36, opacity: 0 }, { x: 0, opacity: 1, duration: 0.8, stagger: 0.11, ease: "power3.out" }, 4.2);
+      tl.fromTo("#record-content .card-node", { x: 42, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7, stagger: 0.16, ease: "power2.out" }, 4.55);
+
+      tl.fromTo("#action-content .rise-node", { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, stagger: 0.1, ease: "power3.out" }, 11.2);
+      tl.fromTo("#action-content .card-node", { x: 80, opacity: 0, rotation: 1.5 }, { x: 0, opacity: 1, rotation: 0, duration: 0.95, ease: "power3.out" }, 11.5);
+
+      tl.fromTo("#memory-content .card-node", { x: -70, opacity: 0, rotation: -1.5 }, { x: 0, opacity: 1, rotation: 0, duration: 0.95, ease: "power3.out" }, 19.25);
+      tl.fromTo("#memory-content .rise-node", { x: 42, opacity: 0 }, { x: 0, opacity: 1, duration: 0.8, stagger: 0.1, ease: "power2.out" }, 19.5);
+
+      tl.fromTo("#close-content .fade-node", { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85, stagger: 0.13, ease: "power3.out" }, 26.25);
+      tl.to("#bgm", { volume: 0.04, duration: 1.5, ease: "power2.inOut" }, 28.2);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
