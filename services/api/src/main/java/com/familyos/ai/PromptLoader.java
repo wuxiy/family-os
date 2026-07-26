@@ -37,6 +37,15 @@ public class PromptLoader {
         }
     }
 
+    public String actionDraft() {
+        String path = "prompts/action-draft/v1.st";
+        try (var input = new ClassPathResource(path).getInputStream()) {
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "找不到 prompt 模板: " + path);
+        }
+    }
+
     public String childRuleReview() {
         String path = "prompts/child-rule-review/v1.st";
         try (var input = new ClassPathResource(path).getInputStream()) {

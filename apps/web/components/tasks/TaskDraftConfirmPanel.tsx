@@ -8,12 +8,14 @@ import { sensitivityLabel } from './task-copy';
 
 export function TaskDraftConfirmPanel({
   draft,
+  sourceDraftKey,
   members,
   disabled,
   onCancel,
   onConfirm,
 }: {
   draft: TaskDraft;
+  sourceDraftKey?: string | null;
   members: FamilyMember[];
   disabled?: boolean;
   onCancel: () => void;
@@ -55,6 +57,8 @@ export function TaskDraftConfirmPanel({
         sourceType: draft.sourceType,
         sourceId: draft.sourceId,
         sensitivityLevel,
+        sourceDraftKey: sourceDraftKey ?? null,
+        decisionContext: draft.decisionContext,
       });
     } finally {
       setSaving(false);

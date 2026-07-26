@@ -2,6 +2,7 @@ package com.familyos.task;
 
 import com.familyos.child.ChildReviewRepository;
 import com.familyos.child.ChildRuleReview;
+import com.familyos.child.ChildDecisionService;
 import com.familyos.child.ChildRegulationReview;
 import com.familyos.child.ChildRegulationReviewRepository;
 import com.familyos.child.ChildWeeklyReviewRepository;
@@ -21,6 +22,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +38,11 @@ public class TaskService {
             "ai_suggestion", "ai_inbox", "manual", "child_rule_review", "child_weekly_rule_review", "child_regulation_review");
     private static final Set<String> SENSITIVITIES = Set.of("normal", "private", "sensitive");
     private static final Set<String> SCOPES = Set.of("today", "overdue", "pending", "completed");
+    private static final Set<String> HELPFULNESS = Set.of("helpful", "partly_helpful", "not_helpful");
+    private static final Set<String> CHILD_RESPONSES = Set.of("positive", "mixed", "no_change", "worse", "not_observed");
+    private static final Set<String> PARENT_JUDGMENTS = Set.of("sustainable", "needs_adjustment", "not_sustainable", "not_sure");
+    private static final Set<String> ADJUSTMENT_REASONS = Set.of(
+            "child_response", "parent_sustainability", "timing", "too_complex", "new_context", "not_executed", "other");
 
     private final TaskRepository tasks;
     private final MemberRepository members;
@@ -44,6 +51,7 @@ public class TaskService {
     private final ChildReviewRepository childReviews;
     private final ChildWeeklyReviewRepository childWeeklyReviews;
     private final ChildRegulationReviewRepository childRegulationReviews;
+    private final ChildDecisionService childDecisions;
     private final Clock clock;
 
     @Autowired
@@ -55,6 +63,7 @@ public class TaskService {
             ChildReviewRepository childReviews,
             ChildWeeklyReviewRepository childWeeklyReviews,
             ChildRegulationReviewRepository childRegulationReviews,
+            ChildDecisionService childDecisions,
             Clock clock) {
         this.tasks = tasks;
         this.members = members;
@@ -63,7 +72,20 @@ public class TaskService {
         this.childReviews = childReviews;
         this.childWeeklyReviews = childWeeklyReviews;
         this.childRegulationReviews = childRegulationReviews;
+        this.childDecisions = childDecisions;
         this.clock = clock;
+    }
+
+    TaskService(
+            TaskRepository tasks,
+            MemberRepository members,
+            FamilyRepository families,
+            SuggestionRepository suggestions,
+            ChildReviewRepository childReviews,
+            ChildWeeklyReviewRepository childWeeklyReviews,
+            ChildRegulationReviewRepository childRegulationReviews,
+            Clock clock) {
+        this(tasks, members, families, suggestions, childReviews, childWeeklyReviews, childRegulationReviews, null, clock);
     }
 
     // Keeps the focused service tests independent while production wiring uses the full constructor.
@@ -75,7 +97,7 @@ public class TaskService {
             ChildReviewRepository childReviews,
             ChildWeeklyReviewRepository childWeeklyReviews,
             Clock clock) {
-        this(tasks, members, families, suggestions, childReviews, childWeeklyReviews, null, clock);
+        this(tasks, members, families, suggestions, childReviews, childWeeklyReviews, null, null, clock);
     }
 
     public List<FamilyTask> list(Long familyId, String scope, String status, LocalDate date) {
@@ -100,7 +122,27 @@ public class TaskService {
         requireRequest(req);
         String sourceType = normalizeEnum(req.sourceType(), SOURCE_TYPES, "manual", "任务来源无效");
         Long sourceId = validateSource(familyId, sourceType, req.sourceId());
+        UUID sourceDraftKey = validateSourceDraftKey(sourceType, req.sourceDraftKey(), req.decisionContext());
+        if (sourceDraftKey != null) {
+            FamilyTask existing = tasks.findByFamilyIdAndSourceDraftKey(familyId, sourceDraftKey).orElse(null);
+            if (existing != null) {
+                return existing;
+            }
+        }
         Long assignedMemberId = validateAssignedMember(familyId, req.assignedMemberId());
+        ChildDecisionService.DecisionClaim decisionClaim = null;
+        if (req.decisionContext() != null) {
+            if (!"ai_inbox".equals(sourceType) || sourceId != null) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "决策任务必须使用 AI 草稿来源");
+            }
+            if (childDecisions == null) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "决策会话服务不可用");
+            }
+            decisionClaim = childDecisions.claimConfirmation(familyId, req.decisionContext());
+            if (decisionClaim.confirmedTaskId() != null) {
+                return requireTask(familyId, decisionClaim.confirmedTaskId());
+            }
+        }
         Instant now = Instant.now(clock);
         FamilyTask task = new FamilyTask(
                 null,
@@ -116,9 +158,10 @@ public class TaskService {
                 normalizeEnum(req.sensitivityLevel(), SENSITIVITIES, "normal", "敏感等级无效"),
                 null,
                 null,
+                null,
                 now,
                 now);
-        FamilyTask saved = tasks.insert(task);
+        FamilyTask saved = sourceDraftKey == null ? tasks.insert(task) : tasks.insert(task, sourceDraftKey);
         if ("child_rule_review".equals(saved.sourceType()) && saved.sourceId() != null) {
             childReviews.attachTask(familyId, saved.sourceId(), saved.id());
         }
@@ -127,6 +170,9 @@ public class TaskService {
         }
         if ("child_regulation_review".equals(saved.sourceType()) && saved.sourceId() != null) {
             childRegulationReviews.attachTask(familyId, saved.sourceId(), saved.id());
+        }
+        if (decisionClaim != null) {
+            childDecisions.attachConfirmedTask(familyId, decisionClaim.confirmationKey(), saved.id());
         }
         return saved;
     }
@@ -161,6 +207,7 @@ public class TaskService {
                         : validateEnum(req.sensitivityLevel(), SENSITIVITIES, "敏感等级无效"),
                 existing.feedbackScore(),
                 existing.feedbackNote(),
+                existing.outcomeFeedback(),
                 existing.createdAt(),
                 Instant.now(clock));
         return tasks.update(updated);
@@ -193,6 +240,7 @@ public class TaskService {
                 existing.sensitivityLevel(),
                 existing.feedbackScore(),
                 existing.feedbackNote(),
+                existing.outcomeFeedback(),
                 existing.createdAt(),
                 Instant.now(clock));
         return tasks.update(updated);
@@ -214,7 +262,10 @@ public class TaskService {
         if (req == null) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "完成或跳过任务时必须选择有用度");
         }
-        Integer feedbackScore = validateFeedbackScore(req.feedbackScore());
+        TaskOutcomeFeedback outcomeFeedback = normalizeOutcomeFeedback(status, req.outcomeFeedback());
+        Integer feedbackScore = outcomeFeedback == null
+                ? validateFeedbackScore(req.feedbackScore())
+                : scoreFor(outcomeFeedback.helpfulness(), status);
         String feedbackNote = optionalText(req.feedbackNote(), FEEDBACK_NOTE_MAX_LENGTH, "反馈备注最多 500 字");
         FamilyTask existing = requireTask(familyId, id);
         if ("archived".equals(existing.status())) {
@@ -235,6 +286,7 @@ public class TaskService {
                 existing.sensitivityLevel(),
                 feedbackScore,
                 feedbackNote,
+                outcomeFeedback,
                 existing.createdAt(),
                 now);
         syncSuggestionIfNeeded(updated, now);
@@ -334,6 +386,22 @@ public class TaskService {
         return sourceId;
     }
 
+    private static UUID validateSourceDraftKey(
+            String sourceType,
+            UUID sourceDraftKey,
+            TaskDecisionContext decisionContext) {
+        if (sourceDraftKey == null) {
+            return null;
+        }
+        if (!"ai_inbox".equals(sourceType)) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "只有 AI Inbox 任务可以带草稿标识");
+        }
+        if (decisionContext != null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "决策任务不能同时带通用草稿标识");
+        }
+        return sourceDraftKey;
+    }
+
     private AiSuggestion requireSuggestion(Long familyId, Long sourceId) {
         AiSuggestion source = suggestions.findById(sourceId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "来源建议不存在"));
@@ -393,6 +461,50 @@ public class TaskService {
         return score;
     }
 
+    private static TaskOutcomeFeedback normalizeOutcomeFeedback(String status, TaskOutcomeFeedback feedback) {
+        if (feedback == null) {
+            return null;
+        }
+        String helpfulness = optionalEnum(feedback.helpfulness(), HELPFULNESS, "帮助程度无效");
+        String childResponse = optionalEnum(feedback.childResponse(), CHILD_RESPONSES, "孩子反应无效");
+        String parentJudgment = optionalEnum(feedback.parentJudgment(), PARENT_JUDGMENTS, "家长判断无效");
+        String adjustmentReason = optionalEnum(feedback.adjustmentReason(), ADJUSTMENT_REASONS, "调整原因无效");
+        String observation = optionalText(feedback.observation(), FEEDBACK_NOTE_MAX_LENGTH, "反馈观察最多 500 字");
+        if ("skipped".equals(status)) {
+            if (helpfulness != null) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "未执行的任务不能判断方法是否有效");
+            }
+            if (adjustmentReason == null) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "跳过任务时请选择未执行原因");
+            }
+            return new TaskOutcomeFeedback(null, childResponse, parentJudgment, adjustmentReason, observation);
+        }
+        if (helpfulness == null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "请选择帮助程度");
+        }
+        if (childResponse == null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "请选择孩子当下反应");
+        }
+        if (parentJudgment == null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "请选择家长可持续性判断");
+        }
+        if (("partly_helpful".equals(helpfulness) || "not_helpful".equals(helpfulness))
+                && adjustmentReason == null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "部分有帮助或没帮助时请选择调整原因");
+        }
+        return new TaskOutcomeFeedback(helpfulness, childResponse, parentJudgment, adjustmentReason, observation);
+    }
+
+    private static Integer scoreFor(String helpfulness, String status) {
+        if ("skipped".equals(status)) return null;
+        return switch (helpfulness) {
+            case "helpful" -> 5;
+            case "partly_helpful" -> 3;
+            case "not_helpful" -> 1;
+            default -> throw new BusinessException(ErrorCode.VALIDATION_ERROR, "帮助程度无效");
+        };
+    }
+
     private static String requiredText(String value, String blankMessage, int maxLength, String longMessage) {
         if (value == null || value.isBlank()) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, blankMessage);
@@ -428,5 +540,12 @@ public class TaskService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, message);
         }
         return normalized;
+    }
+
+    private static String optionalEnum(String value, Set<String> allowed, String message) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return validateEnum(value, allowed, message);
     }
 }

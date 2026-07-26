@@ -1,5 +1,6 @@
 package com.familyos.task;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.familyos.shared.web.BusinessException;
 import com.familyos.shared.web.ErrorCode;
 import java.sql.PreparedStatement;
@@ -10,6 +11,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+import org.postgresql.util.PGobject;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -20,6 +23,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class TaskRepository {
     private final JdbcTemplate jdbc;
+    private final ObjectMapper objectMapper;
 
     private final RowMapper<FamilyTask> rowMapper = (rs, rowNum) -> new FamilyTask(
             rs.getLong("id"),
@@ -35,33 +39,49 @@ public class TaskRepository {
             rs.getString("sensitivity_level"),
             nullableInteger(rs.getObject("feedback_score")),
             rs.getString("feedback_note"),
+            readOutcomeFeedback(rs.getString("outcome_feedback")),
             rs.getTimestamp("created_at").toInstant(),
             rs.getTimestamp("updated_at").toInstant());
 
-    public TaskRepository(JdbcTemplate jdbc) {
+    public TaskRepository(JdbcTemplate jdbc, ObjectMapper objectMapper) {
         this.jdbc = jdbc;
+        this.objectMapper = objectMapper;
     }
 
     public FamilyTask insert(FamilyTask task) {
+        return insert(task, null);
+    }
+
+    public FamilyTask insert(FamilyTask task, UUID sourceDraftKey) {
         String sql = """
                 INSERT INTO family_tasks (
                   family_id, title, description, assigned_member_id, due_date, due_time,
                   status, source_type, source_id, sensitivity_level, feedback_score,
-                  feedback_note, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  feedback_note, outcome_feedback, created_at, updated_at, source_draft_key
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT DO NOTHING
                 """;
         KeyHolder keyHolder = new GeneratedKeyHolder();
         try {
             jdbc.update(con -> {
                 PreparedStatement ps = con.prepareStatement(sql, new String[] {"id"});
                 bindMutableFields(ps, task);
+                ps.setObject(16, sourceDraftKey);
                 return ps;
             }, keyHolder);
         } catch (DuplicateKeyException e) {
+            if (sourceDraftKey != null) {
+                return findByFamilyIdAndSourceDraftKey(task.familyId(), sourceDraftKey)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR, "任务草稿重复确认失败"));
+            }
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "这条建议已转为任务");
         }
         Number key = keyHolder.getKey();
         if (key == null) {
+            if (sourceDraftKey != null) {
+                return findByFamilyIdAndSourceDraftKey(task.familyId(), sourceDraftKey)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR, "任务草稿重复确认失败"));
+            }
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "任务保存失败");
         }
         return findById(key.longValue()).orElseThrow();
@@ -72,7 +92,7 @@ public class TaskRepository {
                 UPDATE family_tasks SET
                   family_id = ?, title = ?, description = ?, assigned_member_id = ?,
                   due_date = ?, due_time = ?, status = ?, source_type = ?, source_id = ?,
-                  sensitivity_level = ?, feedback_score = ?, feedback_note = ?,
+                  sensitivity_level = ?, feedback_score = ?, feedback_note = ?, outcome_feedback = ?,
                   created_at = ?, updated_at = ?
                 WHERE id = ?
                 """;
@@ -80,7 +100,7 @@ public class TaskRepository {
             jdbc.update(con -> {
                 PreparedStatement ps = con.prepareStatement(sql);
                 bindMutableFields(ps, task);
-                ps.setLong(15, task.id());
+                ps.setLong(16, task.id());
                 return ps;
             });
         } catch (DuplicateKeyException e) {
@@ -112,6 +132,17 @@ public class TaskRepository {
                 familyId,
                 sourceType,
                 sourceId).stream().findFirst();
+    }
+
+    public Optional<FamilyTask> findByFamilyIdAndSourceDraftKey(Long familyId, UUID sourceDraftKey) {
+        return jdbc.query("""
+                        SELECT * FROM family_tasks
+                        WHERE family_id = ? AND source_type = 'ai_inbox' AND source_draft_key = ?
+                        LIMIT 1
+                        """,
+                rowMapper,
+                familyId,
+                sourceDraftKey).stream().findFirst();
     }
 
     public List<FamilyTask> findByFamilyId(Long familyId, String status, LocalDate date) {
@@ -220,7 +251,7 @@ public class TaskRepository {
                 rowMapper, familyId, childMemberId, Timestamp.from(fromInclusive), Timestamp.from(toExclusive));
     }
 
-    private static void bindMutableFields(PreparedStatement ps, FamilyTask task) throws java.sql.SQLException {
+    private void bindMutableFields(PreparedStatement ps, FamilyTask task) throws java.sql.SQLException {
         ps.setLong(1, task.familyId());
         ps.setString(2, task.title());
         ps.setString(3, task.description());
@@ -233,8 +264,35 @@ public class TaskRepository {
         ps.setString(10, task.sensitivityLevel());
         ps.setObject(11, task.feedbackScore());
         ps.setString(12, task.feedbackNote());
-        ps.setTimestamp(13, Timestamp.from(task.createdAt()));
-        ps.setTimestamp(14, Timestamp.from(task.updatedAt()));
+        ps.setObject(13, task.outcomeFeedback() == null ? null : jsonb(writeOutcomeFeedback(task.outcomeFeedback())));
+        ps.setTimestamp(14, Timestamp.from(task.createdAt()));
+        ps.setTimestamp(15, Timestamp.from(task.updatedAt()));
+    }
+
+    private String writeOutcomeFeedback(TaskOutcomeFeedback feedback) {
+        try {
+            return objectMapper.writeValueAsString(feedback);
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "任务结果反馈序列化失败");
+        }
+    }
+
+    private TaskOutcomeFeedback readOutcomeFeedback(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return objectMapper.readValue(value, TaskOutcomeFeedback.class);
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "任务结果反馈解析失败");
+        }
+    }
+
+    private static PGobject jsonb(String value) throws java.sql.SQLException {
+        PGobject object = new PGobject();
+        object.setType("jsonb");
+        object.setValue(value);
+        return object;
     }
 
     private static Long nullableLong(Object value) {

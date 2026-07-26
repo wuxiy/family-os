@@ -1,16 +1,17 @@
 'use client';
 
 import type {
+  ActionDraft,
   AiSettings,
   ChildHomeInsight,
   AiSuggestion,
   DailyJournal,
+  FamilyListRequest,
   FamilyMember,
   FamilyTask,
   FeedbackRequest,
   JournalDayStatus,
   MemoryCandidate,
-  TaskDraft,
   TaskFeedbackRequest,
   TaskRequest,
 } from '@family-os/types';
@@ -23,13 +24,15 @@ import { toast } from 'sonner';
 import { TomorrowActionCard } from '@/components/home/TomorrowActionCard';
 import { AiInbox } from '@/components/tasks/AiInbox';
 import { TaskCard } from '@/components/tasks/TaskCard';
+import { createActionDraft } from '@/lib/action-drafts';
 import { ApiException, api } from '@/lib/api-client';
 import { getChildHomeInsight } from '@/lib/child-api';
-import { completeTask, createTask, draftTaskFromInbox, listTasks, skipTask } from '@/lib/tasks';
+import { createFamilyList } from '@/lib/family-lists';
+import { completeTask, createTask, listTasks, skipTask } from '@/lib/tasks';
 
 export default function HomePage() {
   const queryClient = useQueryClient();
-  const [inboxDraft, setInboxDraft] = useState<TaskDraft | null>(null);
+  const [inboxDraft, setInboxDraft] = useState<ActionDraft | null>(null);
   const suggestionQueryKey = ['suggestion', 'family-local-date'];
   const { data: suggestion, isLoading } = useQuery<AiSuggestion | null>({
     queryKey: suggestionQueryKey,
@@ -102,7 +105,8 @@ export default function HomePage() {
     },
   });
   const inboxDraftMutation = useMutation({
-    mutationFn: (input: string) => draftTaskFromInbox({ input }),
+    mutationFn: ({ input, preferredType }: { input: string; preferredType?: 'task' | 'list' }) =>
+      createActionDraft({ input, preferredType }),
     onSuccess: (draft) => setInboxDraft(draft),
   });
   const createTaskMutation = useMutation({
@@ -113,6 +117,15 @@ export default function HomePage() {
       invalidateHomeTaskQueries(queryClient);
     },
     onError: showTaskError('任务创建失败'),
+  });
+  const createListMutation = useMutation({
+    mutationFn: (request: FamilyListRequest) => createFamilyList(request),
+    onSuccess: () => {
+      setInboxDraft(null);
+      toast.success('清单已加入家庭计划');
+      queryClient.invalidateQueries({ queryKey: ['family-lists'] });
+    },
+    onError: showTaskError('清单创建失败'),
   });
   const completeMutation = useMutation({
     mutationFn: ({ task, request }: { task: FamilyTask; request: TaskFeedbackRequest }) =>
@@ -133,7 +146,7 @@ export default function HomePage() {
   });
   const taskActionDisabled = completeMutation.isPending || skipMutation.isPending;
   const inboxErrorMessage = inboxDraftMutation.error
-    ? taskErrorMessage(inboxDraftMutation.error, '任务草稿生成失败')
+    ? taskErrorMessage(inboxDraftMutation.error, '家庭事务草稿生成失败')
     : null;
 
   return (
@@ -167,12 +180,15 @@ export default function HomePage() {
           <AiInbox
             draft={inboxDraft}
             members={members}
+            providerLabel={formatProvider(aiSettings?.provider)}
+            cloudAllowed={aiSettings?.cloudAllowed}
             errorMessage={inboxErrorMessage}
             isDrafting={inboxDraftMutation.isPending}
-            isCreating={createTaskMutation.isPending}
+            isCreating={createTaskMutation.isPending || createListMutation.isPending}
             onCancelDraft={() => setInboxDraft(null)}
+            onConfirmList={(request) => createListMutation.mutateAsync(request)}
             onConfirmDraft={(request) => createTaskMutation.mutateAsync(request)}
-            onDraft={(input) => inboxDraftMutation.mutateAsync(input)}
+            onDraft={(input, preferredType) => inboxDraftMutation.mutateAsync({ input, preferredType })}
           />
           <HomeChildPanel insight={childInsight} />
           <HomeTaskPanel

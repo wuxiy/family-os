@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.familyos.child.ChildReviewRepository;
+import com.familyos.child.ChildDecisionService;
 import com.familyos.child.ChildRegulationReview;
 import com.familyos.child.ChildRegulationReviewRepository;
 import com.familyos.child.ChildWeeklyReviewRepository;
@@ -26,6 +27,7 @@ import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -220,6 +222,84 @@ class TaskServiceUnitTest {
 
         assertThat(task.sourceType()).isEqualTo("child_regulation_review");
         verify(regulationReviews).attachTask(1L, 31L, 44L);
+    }
+
+    @Test
+    void repeatedDecisionConfirmationReturnsExistingTaskWithoutCreatingDuplicate() {
+        TaskRepository tasks = mock(TaskRepository.class);
+        ChildDecisionService childDecisions = mock(ChildDecisionService.class);
+        TaskService service = new TaskService(
+                tasks, members(), familyRepository(), mock(SuggestionRepository.class), mock(ChildReviewRepository.class),
+                mock(ChildWeeklyReviewRepository.class), mock(ChildRegulationReviewRepository.class), childDecisions, fixedClock());
+        String key = "b74f69a9-6d9d-41fc-a23f-1c0b6f66996b";
+        TaskDecisionContext context = new TaskDecisionContext(key, 2L, "收玩具", "continue", null, null, null);
+        FamilyTask existing = task("pending", "ai_inbox", null);
+        when(childDecisions.claimConfirmation(1L, context))
+                .thenReturn(new ChildDecisionService.DecisionClaim(50L, 10L, key));
+        when(tasks.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(existing));
+
+        FamilyTask result = service.create(1L, new TaskRequest(
+                "再次确认", null, null, null, null, "ai_inbox", null, "private", context));
+
+        assertThat(result.id()).isEqualTo(10L);
+        verify(tasks, never()).insert(any());
+    }
+
+    @Test
+    void repeatedActionDraftConfirmationReturnsExistingTask() {
+        TaskRepository tasks = mock(TaskRepository.class);
+        TaskService service = service(tasks, members(), familyRepository(), mock(SuggestionRepository.class));
+        UUID draftKey = UUID.fromString("4fae9b94-89de-4fe4-9467-07b5b0cc32be");
+        FamilyTask existing = task("pending", "ai_inbox", null);
+        when(tasks.findByFamilyIdAndSourceDraftKey(1L, draftKey)).thenReturn(Optional.of(existing));
+
+        FamilyTask result = service.create(1L, new TaskRequest(
+                "提醒联系奶奶",
+                null,
+                null,
+                null,
+                null,
+                "ai_inbox",
+                null,
+                "normal",
+                draftKey,
+                null));
+
+        assertThat(result).isSameAs(existing);
+        verify(tasks, never()).insert(any());
+    }
+
+    @Test
+    void completeStoresStructuredChildAndParentOutcome() {
+        TaskRepository tasks = mock(TaskRepository.class);
+        TaskService service = service(tasks, members(), familyRepository(), mock(SuggestionRepository.class));
+        when(tasks.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(task("pending", "manual", null)));
+        when(tasks.update(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        TaskOutcomeFeedback outcome = new TaskOutcomeFeedback(
+                "partly_helpful", "mixed", "needs_adjustment", "timing", "恢复快了一点");
+
+        FamilyTask result = service.complete(1L, 10L, new TaskFeedbackRequest(null, "恢复快了一点", outcome));
+
+        assertThat(result.feedbackScore()).isEqualTo(3);
+        assertThat(result.outcomeFeedback()).isEqualTo(outcome);
+        assertThat(result.outcomeFeedback().childResponse()).isEqualTo("mixed");
+        assertThat(result.outcomeFeedback().parentJudgment()).isEqualTo("needs_adjustment");
+    }
+
+    @Test
+    void skipKeepsEffectUnknownAndRequiresNotExecutedReason() {
+        TaskRepository tasks = mock(TaskRepository.class);
+        TaskService service = service(tasks, members(), familyRepository(), mock(SuggestionRepository.class));
+        when(tasks.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(task("pending", "manual", null)));
+        when(tasks.update(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        TaskOutcomeFeedback outcome = new TaskOutcomeFeedback(null, null, null, "not_executed", "回家太晚");
+
+        FamilyTask result = service.skip(1L, 10L, new TaskFeedbackRequest(null, "回家太晚", outcome));
+
+        assertThat(result.status()).isEqualTo("skipped");
+        assertThat(result.feedbackScore()).isNull();
+        assertThat(result.outcomeFeedback().helpfulness()).isNull();
+        assertThat(result.outcomeFeedback().adjustmentReason()).isEqualTo("not_executed");
     }
 
     private static TaskService service(

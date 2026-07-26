@@ -7,6 +7,9 @@ scope boundaries, data/API implications, UX constraints, and acceptance criteria
 
 - `2026-07-22-p1-6a-child-emotion-co-regulation.md` - P1.6A: 2-year-old emotion co-regulation and rule-conflict repair.
 - `2026-07-23-p1-7-family-decision-memory.md` - P1.7: searchable family evidence and source-backed decision drafts.
+- `2026-07-24-p1-8-family-decision-replay.md` - P1.8: replay confirmed family decisions with task outcomes.
+- `2026-07-25-p1-9-ai-inbox-family-checklists.md` - P1.9: route AI Inbox input
+  to a confirmed task, preparation checklist or clarification.
 
 ## Most Recent Completed Requirement
 

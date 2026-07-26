@@ -28,6 +28,7 @@ export function TaskCard({
   const [feedbackAction, setFeedbackAction] = useState<'done' | 'skipped' | null>(null);
   const assignee = assigneeName(task, members);
   const canAct = task.status === 'pending';
+  const canReview = task.status === 'done' || task.status === 'skipped';
   const canManage = showManagementActions && onArchive && onEdit;
 
   async function saveFeedback(request: TaskFeedbackRequest) {
@@ -58,11 +59,17 @@ export function TaskCard({
           <span className={`chip ${task.sensitivityLevel === 'sensitive' ? 'warning' : ''}`}>
             {sensitivityLabel(task.sensitivityLevel)}
           </span>
-          {task.feedbackScore ? <span className="chip">反馈 {task.feedbackScore}/5</span> : null}
+          {task.outcomeFeedback?.helpfulness ? (
+            <span className="chip selected">
+              {task.outcomeFeedback.helpfulness === 'helpful' ? '有帮助' : task.outcomeFeedback.helpfulness === 'partly_helpful' ? '部分有帮助' : '没帮助'}
+            </span>
+          ) : task.feedbackScore ? <span className="chip">旧反馈 {task.feedbackScore}/5</span> : null}
         </div>
+        {task.outcomeFeedback?.observation ? <p className="muted task-outcome-note">结果观察：{task.outcomeFeedback.observation}</p> : null}
         {feedbackAction ? (
           <TaskFeedbackDialog
             action={feedbackAction}
+            initialFeedback={task.outcomeFeedback}
             disabled={disabled}
             onCancel={() => setFeedbackAction(null)}
             onSave={saveFeedback}
@@ -91,6 +98,17 @@ export function TaskCard({
               跳过
             </button>
           </>
+        ) : null}
+        {canReview && !feedbackAction ? (
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => setFeedbackAction(task.status === 'done' ? 'done' : 'skipped')}
+            disabled={disabled}
+          >
+            <Pencil size={16} />
+            补充反馈
+          </button>
         ) : null}
         {canManage && (task.status === 'pending' || task.status === 'archived') ? (
           <button className="button button-secondary icon-button" type="button" onClick={() => onEdit?.(task)} aria-label="编辑任务" disabled={disabled}>

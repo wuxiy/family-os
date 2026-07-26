@@ -44,8 +44,15 @@ record why decisions changed.
   completed P1/P1.5 loops.
 - P1.6A is implemented and locally Gate-verified; a 7-day self-use trial remains
   before broader child-topic expansion.
-- P1.7 is the active implementation direction: make existing child evidence and
-  confirmed family memories searchable at the point of a parenting decision.
+- P1.8 is implemented for the non-database scope: confirmed decisions can retain
+  source snapshots, replay task outcomes, and generate continue/adjust drafts.
+  The real PostgreSQL API Gate and 7-day self-use evidence remain active.
+- P1.9 is implemented for the non-database scope: the AI Inbox now routes one
+  input to a task, preparation checklist or clarification; confirmed checklists
+  live in the compatible Family Plan `/tasks` page. Automated and desktop/375px
+  Fake API browser checks pass. The real PostgreSQL V9 -> V10 Gate and 7-day
+  self-use evidence remain active.
 - The broader P1.5 Family AI Copilot draft remains future direction for events,
-  lists, meal planning, preferences, and richer natural-language operations.
+  richer lists, meal planning, preferences, and multi-object natural-language
+  operations.
 - Docker full-stack verification is intentionally left for manual validation.

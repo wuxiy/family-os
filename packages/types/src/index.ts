@@ -4,6 +4,20 @@ export type Sensitivity = 'normal' | 'private' | 'sensitive';
 export type SuggestionStatus = 'pending' | 'done' | 'skipped';
 export type CandidateStatus = 'pending' | 'confirmed' | 'rejected';
 export type TaskStatus = 'pending' | 'done' | 'skipped' | 'archived';
+export type FamilyListType = 'shopping' | 'packing' | 'medical' | 'activity' | 'other';
+export type FamilyListStatus = 'active' | 'completed' | 'archived';
+export type FamilyListSourceType = 'manual' | 'ai_inbox';
+export type TaskHelpfulness = 'helpful' | 'partly_helpful' | 'not_helpful';
+export type TaskChildResponse = 'positive' | 'mixed' | 'no_change' | 'worse' | 'not_observed';
+export type TaskParentJudgment = 'sustainable' | 'needs_adjustment' | 'not_sustainable' | 'not_sure';
+export type TaskAdjustmentReason =
+  | 'child_response'
+  | 'parent_sustainability'
+  | 'timing'
+  | 'too_complex'
+  | 'new_context'
+  | 'not_executed'
+  | 'other';
 export type TaskSourceType =
   | 'ai_suggestion'
   | 'ai_inbox'
@@ -131,6 +145,7 @@ export interface FamilyTask {
   sensitivityLevel: Sensitivity;
   feedbackScore: number | null;
   feedbackNote: string | null;
+  outcomeFeedback: TaskOutcomeFeedback | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -144,6 +159,8 @@ export interface TaskRequest {
   sourceType: TaskSourceType;
   sourceId: number | null;
   sensitivityLevel: Sensitivity;
+  sourceDraftKey?: string | null;
+  decisionContext?: TaskDecisionContext | null;
 }
 
 export interface TaskPatchRequest {
@@ -156,8 +173,27 @@ export interface TaskPatchRequest {
 }
 
 export interface TaskFeedbackRequest {
-  feedbackScore: number;
+  feedbackScore?: number | null;
   feedbackNote?: string | null;
+  outcomeFeedback?: TaskOutcomeFeedback | null;
+}
+
+export interface TaskOutcomeFeedback {
+  helpfulness: TaskHelpfulness | null;
+  childResponse: TaskChildResponse | null;
+  parentJudgment: TaskParentJudgment | null;
+  adjustmentReason: TaskAdjustmentReason | null;
+  observation: string | null;
+}
+
+export interface TaskDecisionContext {
+  confirmationKey: string;
+  childMemberId: number;
+  query: string;
+  decisionMode: 'continue' | 'adjust';
+  previousDecisionSessionId: number | null;
+  adjustmentReason: TaskAdjustmentReason | null;
+  adjustmentObservation: string | null;
 }
 
 export interface TaskDraft {
@@ -171,10 +207,121 @@ export interface TaskDraft {
   sourceId: number | null;
   confidence: number;
   clarificationQuestion: string | null;
+  decisionContext?: TaskDecisionContext | null;
 }
 
 export interface TaskDraftRequest {
   input: string;
+}
+
+export interface FamilyListItem {
+  id: number;
+  listId: number;
+  position: number;
+  content: string;
+  quantity: string | null;
+  note: string | null;
+  checked: boolean;
+  checkedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FamilyList {
+  id: number;
+  familyId: number;
+  title: string;
+  listType: FamilyListType;
+  targetDate: string | null;
+  status: FamilyListStatus;
+  sourceType: FamilyListSourceType;
+  sourceDraftKey: string | null;
+  sensitivityLevel: Sensitivity;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items: FamilyListItem[];
+}
+
+export interface FamilyListItemRequest {
+  content: string;
+  quantity: string | null;
+  note: string | null;
+}
+
+export interface FamilyListRequest {
+  title: string;
+  listType: FamilyListType;
+  targetDate: string | null;
+  sourceType: FamilyListSourceType;
+  sourceDraftKey: string | null;
+  sensitivityLevel: Sensitivity;
+  items: FamilyListItemRequest[];
+}
+
+export interface FamilyListPatchRequest {
+  title: string;
+  listType: FamilyListType;
+  targetDate: string | null;
+  sensitivityLevel: Sensitivity;
+}
+
+export interface FamilyListItemPatchRequest {
+  content?: string;
+  quantity?: string | null;
+  note?: string | null;
+  position?: number;
+  checked?: boolean;
+}
+
+export interface ListDraftItem {
+  content: string;
+  quantity: string | null;
+  note: string | null;
+}
+
+export interface ListDraft {
+  title: string;
+  listType: FamilyListType;
+  targetDate: string | null;
+  sensitivityLevel: Sensitivity;
+  items: ListDraftItem[];
+}
+
+interface ActionDraftBase {
+  confidence: number;
+  summary: string;
+}
+
+export interface TaskActionDraft extends ActionDraftBase {
+  draftKey: string;
+  intent: 'task';
+  taskDraft: TaskDraft;
+  listDraft: null;
+  question: null;
+}
+
+export interface ListActionDraft extends ActionDraftBase {
+  draftKey: string;
+  intent: 'list';
+  taskDraft: null;
+  listDraft: ListDraft;
+  question: null;
+}
+
+export interface QuestionActionDraft extends ActionDraftBase {
+  draftKey: null;
+  intent: 'question';
+  taskDraft: null;
+  listDraft: null;
+  question: string;
+}
+
+export type ActionDraft = TaskActionDraft | ListActionDraft | QuestionActionDraft;
+
+export interface ActionDraftRequest {
+  input: string;
+  preferredType?: 'task' | 'list' | null;
 }
 
 export interface TomorrowAction {
@@ -675,11 +822,33 @@ export interface ChildDecisionContext {
   query: string;
   sources: ChildDecisionSource[];
   hasMore: boolean;
+  previousDecisions: ChildDecisionReplay[];
 }
 
 export interface ChildDecisionDraftRequest {
   childMemberId: number | null;
   query: string;
+  decisionMode?: 'continue' | 'adjust';
+  previousDecisionSessionId?: number | null;
+  adjustmentReason?: TaskAdjustmentReason | null;
+  adjustmentObservation?: string | null;
+}
+
+export interface ChildDecisionReplay {
+  decisionSessionId: number;
+  query: string;
+  decisionMode: 'continue' | 'adjust';
+  previousDecisionSessionId: number | null;
+  adjustmentReason: TaskAdjustmentReason | null;
+  actionTitle: string;
+  actionStatus: TaskStatus;
+  feedbackScore: number | null;
+  feedbackNote: string | null;
+  outcomeFeedback: TaskOutcomeFeedback | null;
+  occurredDate: string | null;
+  sensitivityLevel: Sensitivity;
+  matchedReason: string;
+  sources: ChildDecisionSource[];
 }
 
 export interface ChildDecisionDraft {

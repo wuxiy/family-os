@@ -71,4 +71,17 @@ class PromptLoaderUnitTest {
                 .contains("任务草稿")
                 .contains("confidence");
     }
+
+    @Test
+    void loadsActionDraftPromptTemplate() {
+        PromptLoader loader = new PromptLoader("v2");
+
+        String template = loader.actionDraft();
+
+        assertThat(template)
+                .contains("{context}")
+                .contains("{outputSchema}")
+                .contains("task、list、question")
+                .contains("一次只返回一个对象");
+    }
 }

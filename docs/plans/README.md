@@ -15,6 +15,12 @@ Current plans:
 - `2026-07-22-p1-5f-product-completion-calibration.md` - P1.5F product completion audit and 14-day self-use calibration plan.
 - `2026-07-22-p1-6a-child-emotion-co-regulation.md` - P1.6A implementation plan for emotion co-regulation and rule-conflict repair.
 - `2026-07-23-p1-7-family-decision-memory.md` - P1.7 implementation plan for source-backed family decision memory.
+- `2026-07-24-p1-8-family-decision-replay.md` - P1.8 implementation plan for replaying confirmed decisions and task outcomes.
+- `2026-07-25-p1-9-ai-inbox-family-checklists-ui-shape.md` - P1.9 UI shape
+  brief for the task/list/question AI Inbox and family plan checklist view.
+- `2026-07-25-p1-9-ai-inbox-family-checklists.md` - P1.9 implementation plan,
+  implemented for the non-database scope; real PostgreSQL and self-use Gates
+  remain.
 
 When a plan completes, keep the file as historical execution context and add/update
 the corresponding testing record.

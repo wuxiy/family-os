@@ -108,7 +108,7 @@ P1.6A is implemented and locally Gate-verified; the 7-day self-use trial remains
 - Reuse journals, confirmed task drafts and task feedback; do not add
   collaboration, notifications, new infrastructure or a separate page.
 
-P1.7 is now the active implementation direction:
+P1.7 and the P1.8 implementation are now in the codebase:
 
 - Make existing child playbooks, reviews, task feedback and confirmed family
   memories usable at the moment of a similar parenting decision.
@@ -116,11 +116,41 @@ P1.7 is now the active implementation direction:
   new infrastructure is introduced.
 - Decision drafts show sources and still require user confirmation before a task
   is created.
+- P1.8 extends this into a replayable decision session: task confirmation stores
+  a server-rebuilt minimal source snapshot; the next similar search shows up to
+  three prior actions with execution state, child response and parent judgment.
+- Persist decision sessions only at task confirmation; unconfirmed AI drafts do
+  not become long-term family data.
+- Continue and adjust both regenerate an editable task draft; adjust requires a
+  structured reason and retains the previous-session relationship.
+- Maven tests, TypeScript, production build and desktop/375px Fake API browser
+  checks pass. The real PostgreSQL migration/API Gate and 7-day self-use trial
+  remain active because no local database was listening during this run.
 
 The broader P1.5 Family AI Copilot direction remains later scope:
 
 - AI Inbox / command bar for natural-language family instructions.
-- Family events, lists, and today plan.
+- Family events, broader list categories, and today plan.
 - Family preferences and lightweight memory context for better planning.
 
-The active requirement is `docs/requirements/2026-07-22-p1-6a-child-emotion-co-regulation.md`.
+P1.9 is implemented for the non-database scope:
+
+- The existing task-only AI Inbox now supports exactly one new object: a
+  user-confirmed family preparation checklist.
+- The first action-draft union is `task | list | question`; one input creates at
+  most one draft.
+- Confirmed lists support manual creation, item editing and checking, automatic
+  completion, reopening and archiving on the compatible `/tasks` route, now shown
+  as Family Plan.
+- AI draft confirmation is idempotent for both tasks and lists. Action-draft
+  context stays limited to the current input, local date/timezone and member
+  display names/roles.
+- Events, reminders, preferences, routines, meal plans and multi-object plans
+  remain out of scope.
+- Maven tests, TypeScript, production build and desktop/375px Fake API browser
+  checks pass. The real PostgreSQL V9 -> V10 migration/API Gate and 7-day
+  P1.8/P1.9 self-use evidence remain active.
+
+The active implementation requirements are
+`docs/requirements/2026-07-24-p1-8-family-decision-replay.md` and
+`docs/requirements/2026-07-25-p1-9-ai-inbox-family-checklists.md`.

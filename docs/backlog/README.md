@@ -2,14 +2,23 @@
 
 ## Active
 
-1. Implement P1.7 family decision memory on top of the validated P1.5/P1.6 child evidence loops.
-2. Run the 7-day P1.6A self-use trial and P1.7 decision lookup trial before expanding to another child topic or family operations.
-3. When Docker Hub access is available, run the deferred API/Web image build and container health Gate without changing product scope.
+1. Run the real PostgreSQL V9 -> V10 migration/API Gate when the local database
+   is available:
+   - P1.8 first confirmation -> structured task feedback -> similar-query replay
+     -> idempotent reconfirmation;
+   - P1.9 action draft -> list confirmation -> duplicate confirmation -> final
+     item check -> complete -> reopen;
+   - P1.9 manual list creation while cloud AI is disabled.
+2. Run the 7-day P1.6A/P1.7/P1.8/P1.9 self-use trial and record decision lookup,
+   replay, task confirmation, feedback evidence, checklist usage, edit ratio and
+   omission-reduction score.
+3. When Docker Hub access is available, run the deferred API/Web image build and
+   container health Gate without changing product scope.
 
 ## Later
 
 - Family events/calendar.
-- Family lists/checklists.
+- Broader family lists beyond the P1.9 preparation-checklist thin slice.
 - Preferences and lightweight memory context.
 - More child growth topics: emotion, sleep, food, screen time.
 - pgvector memory chunks and embeddings.

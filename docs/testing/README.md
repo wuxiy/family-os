@@ -14,6 +14,9 @@ Current records:
 - `2026/07-09-p1-5d-phase-g-verification.md` - P1.5D Phase G backend unit and non-Docker regression verification.
 - `2026/07-14-p1-5e-implementation-verification.md` - P1.5E weekly rule review local runtime verification.
 - `2026/07-23-p1-7-implementation-verification.md` - P1.7 family decision memory implementation and visual verification.
+- `2026/07-24-p1-8-implementation-verification.md` - P1.8 decision replay non-database implementation and browser verification.
+- `2026/07-25-p1-9-implementation-verification.md` - P1.9 action draft and
+  family preparation checklist non-database implementation and browser verification.
 
 Known command:
 
