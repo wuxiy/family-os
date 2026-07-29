@@ -3,6 +3,12 @@
 Feature requirements live here. Requirements should describe user behavior,
 scope boundaries, data/API implications, UX constraints, and acceptance criteria.
 
+## Next Planning Draft
+
+- `2026-07-29-p1-10-family-time-anchors.md` - P1.10 proposal: extend the
+  action-draft union with one-off family events and show a 7-day agenda inside
+  Family Plan.
+
 ## Active
 
 - `2026-07-22-p1-6a-child-emotion-co-regulation.md` - P1.6A: 2-year-old emotion co-regulation and rule-conflict repair.

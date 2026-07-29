@@ -46,12 +46,18 @@ record why decisions changed.
   before broader child-topic expansion.
 - P1.8 is implemented for the non-database scope: confirmed decisions can retain
   source snapshots, replay task outcomes, and generate continue/adjust drafts.
-  The real PostgreSQL API Gate and 7-day self-use evidence remain active.
+  The remote PostgreSQL connection/migration Gate passed; the full P1.8 replay
+  business flow and 7-day self-use evidence remain active.
 - P1.9 is implemented for the non-database scope: the AI Inbox now routes one
   input to a task, preparation checklist or clarification; confirmed checklists
   live in the compatible Family Plan `/tasks` page. Automated and desktop/375px
-  Fake API browser checks pass. The real PostgreSQL V9 -> V10 Gate and 7-day
-  self-use evidence remain active.
+  Fake API browser checks pass. The real PostgreSQL V9 -> V10/API Gate passed
+  with a Flyway compatibility warning for PostgreSQL 18; 7-day self-use
+  evidence remains active.
+- P1.10 is a planning draft, not an active implementation: add one-off family
+  time anchors to the action-draft union and show them in a 7-day Family Plan
+  agenda. The remaining gates are P1.9 self-use evidence and explicit event-only
+  scope confirmation.
 - The broader P1.5 Family AI Copilot draft remains future direction for events,
   richer lists, meal planning, preferences, and multi-object natural-language
   operations.

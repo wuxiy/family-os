@@ -26,7 +26,8 @@ Current stack:
 
 - Web: Next.js 16, React 19, TypeScript, Tailwind 4.
 - API: Maven, JDK 21, Spring Boot 3.5.3, Spring AI DeepSeek starter 1.0.0.
-- Data: PostgreSQL 17, Flyway.
+- Data: PostgreSQL 17-compatible schema with Flyway; the remote development
+  database is PostgreSQL 18.4 and currently carries a Flyway support warning.
 - AI provider: DeepSeek first; fake AI supported for local smoke verification.
 
 P1 non-Docker verification has passed. Docker image verification remains a manual
@@ -124,8 +125,10 @@ P1.7 and the P1.8 implementation are now in the codebase:
 - Continue and adjust both regenerate an editable task draft; adjust requires a
   structured reason and retains the previous-session relationship.
 - Maven tests, TypeScript, production build and desktop/375px Fake API browser
-  checks pass. The real PostgreSQL migration/API Gate and 7-day self-use trial
-  remain active because no local database was listening during this run.
+  checks pass. On 2026-07-29 the local API connected through an SSH tunnel to
+  remote PostgreSQL 18.4 and Flyway applied V1→V10 successfully; Flyway's
+  PostgreSQL 17 support warning is recorded. The full P1.8 replay business flow
+  and 7-day self-use trial remain active.
 
 The broader P1.5 Family AI Copilot direction remains later scope:
 
@@ -148,9 +151,24 @@ P1.9 is implemented for the non-database scope:
 - Events, reminders, preferences, routines, meal plans and multi-object plans
   remain out of scope.
 - Maven tests, TypeScript, production build and desktop/375px Fake API browser
-  checks pass. The real PostgreSQL V9 -> V10 migration/API Gate and 7-day
-  P1.8/P1.9 self-use evidence remain active.
+  checks pass. The real PostgreSQL V9 -> V10/API Gate passed on 2026-07-29 via
+  remote PostgreSQL 18.4, with a Flyway compatibility warning; 7-day P1.8/P1.9
+  self-use evidence remains active.
 
 The active implementation requirements are
 `docs/requirements/2026-07-24-p1-8-family-decision-replay.md` and
 `docs/requirements/2026-07-25-p1-9-ai-inbox-family-checklists.md`.
+
+The next planning draft is P1.10 Family Time Anchors:
+
+- Add exactly one new action-draft object: a one-off event with a required local
+  family date and optional same-day time, location, notes and involved members.
+- Show events as a 7-day agenda inside the compatible Family Plan `/tasks`
+  surface; do not add a month grid or primary navigation item.
+- Keep recurrence, multi-day events, reminders, invitations, collaboration,
+  conflict resolution and external calendar synchronization out of scope.
+- Implementation remains gated on P1.9 self-use evidence and explicit event-only
+  scope confirmation; the real PostgreSQL Gate has passed.
+
+The planning requirement is
+`docs/requirements/2026-07-29-p1-10-family-time-anchors.md`.

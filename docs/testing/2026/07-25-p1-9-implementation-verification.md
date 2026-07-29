@@ -1,8 +1,9 @@
 # P1.9 Implementation Verification
 
 > Date: 2026-07-25
-> Scope: non-database implementation and Fake API/browser Gate
-> Result: passed; real PostgreSQL V9 -> V10 Gate and 7-day self-use remain
+> Scope: implementation, Fake API/browser Gate and real PostgreSQL Gate
+> Result: passed; real PostgreSQL V9 -> V10/API Gate passed with a Flyway
+> compatibility warning for PostgreSQL 18; 7-day self-use remains
 
 ## Delivered
 
@@ -60,16 +61,30 @@ Verified at 1280 x 900 and 375 x 812:
 6. Browser console had no errors or warnings.
 7. Document width matched viewport width at both sizes; no horizontal overflow.
 
+## Real PostgreSQL Gate (2026-07-29)
+
+- PostgreSQL 18.4 was installed on the development server from the official
+  PGDG repository; `postgresql-18` is enabled and active.
+- The local Spring Boot API connected through an SSH tunnel to the remote
+  `familyos` database. Flyway validated and applied all ten migrations through
+  V10.
+- `/actuator/health` returned 200; login, `/families/me` and list queries returned
+  200.
+- Manual list lifecycle passed: create → check final item → completed → reopen →
+  archive. The returned states were `active`, `completed`, `active`, `archived`.
+- Repeating the same list `sourceDraftKey` returned the same list id; the cloud-off
+  action-draft request returned the expected `CLOUD_MODEL_DISABLED` error.
+- Test lists and items were deleted after verification; the remote database has
+  zero rows in `family_lists` and `family_list_items`.
+- Flyway warned that this version has tested PostgreSQL support up to 17. The
+  PostgreSQL 18.4 migration succeeded, but Flyway should be upgraded or strict
+  PostgreSQL 17 compatibility should be evaluated before release.
+
 ## Remaining Gates
 
 The following are intentionally not marked passed:
 
-1. Start a real PostgreSQL database at the existing V9 baseline and migrate to
-   V10.
-2. Run list draft -> confirm -> duplicate confirm -> final-item completion ->
-   reopen against the real API.
-3. Verify manual list creation with cloud AI disabled.
-4. Complete the P1.8/P1.9 7-day self-use record and evaluate checklist usage,
+1. Complete the P1.8/P1.9 7-day self-use record and evaluate checklist usage,
    editing ratio, confirmation time and omission-reduction score.
 
 Docker API/Web image verification remains manual by repository policy.

@@ -21,6 +21,10 @@ Current plans:
 - `2026-07-25-p1-9-ai-inbox-family-checklists.md` - P1.9 implementation plan,
   implemented for the non-database scope; real PostgreSQL and self-use Gates
   remain.
+- `2026-07-29-p1-10-family-time-anchors-ui-shape.md` - P1.10 UI shape for
+  event drafts, the Family Plan agenda and the home next-event summary.
+- `2026-07-29-p1-10-family-time-anchors.md` - P1.10 implementation plan,
+  pending P1.9 evidence, the real PostgreSQL Gate and explicit scope confirmation.
 
 When a plan completes, keep the file as historical execution context and add/update
 the corresponding testing record.

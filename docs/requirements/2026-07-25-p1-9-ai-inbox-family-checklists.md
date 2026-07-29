@@ -1,7 +1,7 @@
 # P1.9 AI Inbox 家庭准备清单
 
 > 日期：2026-07-25
-> 状态：已实施（非数据库 Gate 通过；真实 PostgreSQL V9 -> V10 Gate 与 7 天自用待完成）
+> 状态：已实施并通过真实 PostgreSQL V9→V10/API Gate（Flyway 对 PostgreSQL 18 有兼容性警告）；7 天自用待完成
 > 上游：`docs/requirements/2026-07-02-p1-5-family-ai-copilot.md`、`docs/requirements/2026-07-03-p1-5a-actionable-tasks.md`、`docs/plans/2026-07-22-p1-5f-product-completion-calibration.md`、`docs/requirements/2026-07-24-p1-8-family-decision-replay.md`
 
 ## 1. 选型结论
@@ -232,5 +232,6 @@ question nullable
 2. 确认本阶段只新增 list，不同时加入 event、偏好或组合计划。
 3. 允许先完成代码、单元测试和 Fake API/browser Gate。
 
-P1.8 V9 与 P1.9 V10 的真实 PostgreSQL migration/API Gate 没有被豁免。
-在该 Gate 与 7 天自用完成前，本需求不能标记为完整验收。
+P1.8 V9 与 P1.9 V10 的真实 PostgreSQL migration/API Gate 已于 2026-07-29
+通过；Flyway 对 PostgreSQL 18 的兼容性提示已记录在验证文档中。7 天自用
+完成前，本需求不能标记为完整验收。

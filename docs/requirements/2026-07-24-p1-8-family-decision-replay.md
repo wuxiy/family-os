@@ -1,7 +1,7 @@
 # P1.8 家庭决策回放闭环
 
 > 日期：2026-07-24
-> 状态：已实现并通过非数据库 Gate；真实 PostgreSQL API Gate 与 7 天自用待完成
+> 状态：已实现；真实 PostgreSQL 连接与 V1→V10 迁移 Gate 已通过（Flyway 对 PostgreSQL 18 有兼容性警告）；P1.8 回放业务流程与 7 天自用待完成
 > 上游：`docs/requirements/2026-07-23-p1-7-family-decision-memory.md`
 
 ## 1. 目标

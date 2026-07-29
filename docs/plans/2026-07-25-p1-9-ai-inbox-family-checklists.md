@@ -1,21 +1,21 @@
 # P1.9 AI Inbox 家庭准备清单实施计划
 
 > 日期：2026-07-25
-> 状态：Phase A-F 已实施，非数据库 Phase G 已通过；真实 PostgreSQL 与 7 天自用待完成
+> 状态：Phase A-F 已实施；真实 PostgreSQL V9→V10/API Gate 已通过（Flyway 对 PostgreSQL 18 有兼容性警告）；7 天自用待完成
 > 需求：`docs/requirements/2026-07-25-p1-9-ai-inbox-family-checklists.md`
 > UI：`docs/plans/2026-07-25-p1-9-ai-inbox-family-checklists-ui-shape.md`
 
 ## Phase 0 - 启动门
 
 2026-07-25 决议：用户明确确认 list-only 范围并要求开始实施，允许先行完成
-代码与非数据库验证；P1.8/P1.9 真实 PostgreSQL Gate 与自用证据继续保留，
-不计为已通过。
+代码与非数据库验证；P1.8/P1.9 真实 PostgreSQL Gate 与自用证据继续保留。
 
-1. 完成 P1.8 V9 真实 PostgreSQL migration/API Gate。
+1. 完成 P1.8 V9 与 P1.9 V10 真实 PostgreSQL migration/API Gate。
 2. 记录至少 2 次 P1.8 回放到结构化反馈的自用闭环，或由用户明确跳过证据门。
 3. 再次确认 P1.9 只有 task / list / question，不加入 event、偏好或组合计划。
 
-验收：P1.8 交付状态与 P1.9 功能扩展不混淆；V10 不建立在未验证的 V9 上。
+验收：P1.8 交付状态与 P1.9 功能扩展不混淆；V10 已在真实 PostgreSQL
+基线上验证。
 
 ## Phase A - 契约与模型
 
@@ -136,12 +136,12 @@
 | 阶段 | 状态 |
 | --- | --- |
 | Phase A 契约与模型 | 已完成 |
-| Phase B PostgreSQL 与清单领域 | 代码与迁移已完成；真实 PostgreSQL Gate 待运行 |
+| Phase B PostgreSQL 与清单领域 | 代码、迁移与真实 PostgreSQL Gate 已完成；Flyway 对 PG18 有兼容性警告 |
 | Phase C Action Draft Orchestrator | 已完成 |
-| Phase D 清单 API | 已完成；真实 PostgreSQL API Gate 待运行 |
+| Phase D 清单 API | 已完成；真实 PostgreSQL API Gate 已通过 |
 | Phase E 首页 AI Inbox | 已完成 |
 | Phase F 家庭计划页 | 已完成 |
-| Phase G 验证与自用 | 自动化与 Fake API/browser Gate 已通过；7 天自用待完成 |
+| Phase G 验证与自用 | 自动化、Fake API/browser 与真实 PostgreSQL Gate 已通过；7 天自用待完成 |
 
 详细证据见
 `docs/testing/2026/07-25-p1-9-implementation-verification.md`。
