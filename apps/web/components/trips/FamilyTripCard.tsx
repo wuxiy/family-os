@@ -139,11 +139,7 @@ export function FamilyTripCard({
             className="button button-secondary icon-button"
             type="button"
             aria-label="归档旅行"
-            onClick={() => {
-              if (window.confirm(`归档“${trip.title}”？归档后将从默认旅行列表隐藏。`)) {
-                void onArchive();
-              }
-            }}
+            onClick={() => void onArchive()}
             disabled={disabled}
           >
             <Archive size={16} />
@@ -269,11 +265,7 @@ export function FamilyTripCard({
                           className="button button-secondary icon-button"
                           type="button"
                           aria-label={`删除 ${item.title}`}
-                          onClick={() => {
-                            if (window.confirm(`删除行程“${item.title}”？`)) {
-                              void onDeleteItineraryItem(item);
-                            }
-                          }}
+                          onClick={() => void onDeleteItineraryItem(item)}
                           disabled={disabled}
                         >
                           <Trash2 size={14} />

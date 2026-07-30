@@ -7,7 +7,7 @@ import type {
   Sensitivity,
 } from '@family-os/types';
 import { Link2, Plus, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LIST_TYPE_OPTIONS } from '@/components/lists/list-copy';
 import { sensitivityLabel } from '@/components/tasks/task-copy';
 
@@ -29,6 +29,7 @@ export function FamilyTripPreparationListEditor({
   onSubmit: (request: FamilyListRequest) => Promise<unknown>;
 }) {
   const nextItemId = useRef(1);
+  const editorHeadingRef = useRef<HTMLDivElement>(null);
   const [title, setTitle] = useState(() => `${trip.title} · 准备清单`.slice(0, 120));
   const [listType, setListType] = useState<FamilyListType>('packing');
   const [targetDate, setTargetDate] = useState(trip.startDate);
@@ -39,12 +40,23 @@ export function FamilyTripPreparationListEditor({
     { id: 0, content: '', quantity: '' },
   ]);
   const [saving, setSaving] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const canSave =
     title.trim().length > 0 &&
     items.length > 0 &&
     items.every((item) => item.content.trim().length > 0) &&
     !saving &&
     !disabled;
+  const titleError = submitted && title.trim().length === 0 ? '请填写清单标题。' : null;
+  const itemErrors = items.map((item) =>
+    submitted && item.content.trim().length === 0 ? '请填写这项准备内容。' : null,
+  );
+  const titleInputId = `trip-${trip.id}-preparation-title`;
+  const titleErrorId = `trip-${trip.id}-preparation-title-error`;
+
+  useEffect(() => {
+    editorHeadingRef.current?.focus({ preventScroll: true });
+  }, []);
 
   function updateItem(id: number, field: 'content' | 'quantity', value: string) {
     setItems((current) =>
@@ -53,7 +65,16 @@ export function FamilyTripPreparationListEditor({
   }
 
   async function submit() {
+    const scrollTop = window.scrollY;
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    setSubmitted(true);
     if (!canSave) {
+      requestAnimationFrame(() => {
+        document.scrollingElement?.scrollTo({ top: scrollTop, behavior: 'auto' });
+        setTimeout(() => document.scrollingElement?.scrollTo({ top: scrollTop, behavior: 'auto' }), 0);
+      });
       return;
     }
     setSaving(true);
@@ -78,23 +99,36 @@ export function FamilyTripPreparationListEditor({
 
   return (
     <div className="trip-preparation-editor">
-      <div className="trip-preparation-editor-heading">
+      <div ref={editorHeadingRef} className="trip-preparation-editor-heading" tabIndex={-1}>
         <strong>新建旅行准备清单</strong>
         <p>创建后会立即关联到本次旅行，也能在“家庭计划”中继续编辑。</p>
       </div>
       <div className="form-grid">
-        <label className="field">
-          <span>清单标题</span>
+        <div className="field">
+          <label htmlFor={titleInputId}>
+            <span>清单标题 <span className="required-mark" aria-hidden="true">*</span><span className="sr-only">（必填）</span></span>
+          </label>
           <input
+            id={titleInputId}
             className="input"
             value={title}
             maxLength={120}
-            autoFocus
+            required
             aria-required="true"
+            aria-invalid={titleError ? 'true' : 'false'}
+            aria-describedby={titleError ? titleErrorId : undefined}
             onChange={(event) => setTitle(event.target.value)}
             disabled={saving || disabled}
           />
-        </label>
+          <p
+            id={titleErrorId}
+            className={`field-error ${titleError ? '' : 'field-error-empty'}`}
+            role={titleError ? 'alert' : undefined}
+            aria-hidden={titleError ? undefined : true}
+          >
+            {titleError ?? ' '}
+          </p>
+        </div>
         <div className="form-row">
           <label className="field">
             <span>类型</span>
@@ -154,6 +188,9 @@ export function FamilyTripPreparationListEditor({
                 placeholder="例如：身份证"
                 aria-label={`第 ${index + 1} 项准备内容`}
                 aria-required="true"
+                required
+                aria-invalid={itemErrors[index] ? 'true' : 'false'}
+                aria-describedby={itemErrors[index] ? `trip-${trip.id}-preparation-item-${item.id}-error` : undefined}
                 onChange={(event) => updateItem(item.id, 'content', event.target.value)}
                 disabled={saving || disabled}
               />
@@ -167,6 +204,14 @@ export function FamilyTripPreparationListEditor({
                 disabled={saving || disabled}
               />
             </div>
+            <p
+              id={`trip-${trip.id}-preparation-item-${item.id}-error`}
+              className={`field-error list-draft-item-error ${itemErrors[index] ? '' : 'field-error-empty'}`}
+              role={itemErrors[index] ? 'alert' : undefined}
+              aria-hidden={itemErrors[index] ? undefined : true}
+            >
+              {itemErrors[index] ?? ' '}
+            </p>
             <button
               className="button button-secondary icon-button"
               type="button"
@@ -210,12 +255,18 @@ export function FamilyTripPreparationListEditor({
           className="button button-primary"
           type="button"
           onClick={submit}
-          disabled={!canSave}
+          disabled={saving || disabled}
+          aria-describedby={submitted && !canSave ? `${titleErrorId}-summary` : undefined}
         >
           <Link2 size={16} />
           {saving ? '创建中' : '创建并关联'}
         </button>
       </div>
+      {submitted && !canSave ? (
+        <p id={`${titleErrorId}-summary`} className="form-status" role="alert">
+          请先补充带 * 的必填内容，再创建清单。
+        </p>
+      ) : null}
     </div>
   );
 }

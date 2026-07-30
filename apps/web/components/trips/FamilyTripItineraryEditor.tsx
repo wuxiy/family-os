@@ -61,7 +61,6 @@ export function FamilyTripItineraryEditor({
             className="input"
             value={title}
             maxLength={160}
-            autoFocus
             placeholder="例如：熊猫基地"
             onChange={(event) => setTitle(event.target.value)}
             disabled={saving || disabled}

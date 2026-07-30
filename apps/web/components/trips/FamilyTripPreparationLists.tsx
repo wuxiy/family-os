@@ -203,15 +203,7 @@ export function FamilyTripPreparationLists({
                         className="button button-secondary icon-button trip-preparation-unlink-button"
                         type="button"
                         aria-label={`解除关联 ${list.title}`}
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `解除“${list.title}”与本次旅行的关联？清单不会被删除。`,
-                            )
-                          ) {
-                            void onUnlink(list);
-                          }
-                        }}
+                        onClick={() => void onUnlink(list)}
                         disabled={disabled}
                       >
                         <Unlink size={15} />

@@ -110,7 +110,7 @@ export function FamilyListCard({
           <span>{progress}%</span>
         </div>
         <div className="family-list-progress-track">
-          <span style={{ width: `${progress}%` }} />
+          <span style={{ transform: `scaleX(${progress / 100})` }} />
         </div>
       </div>
       <div className="family-list-items">

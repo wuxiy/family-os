@@ -32,6 +32,7 @@ import {
   updateFamilyTripItineraryItem,
 } from '@/lib/family-trips';
 import { listFamilyLists } from '@/lib/family-lists';
+import { handleTabKeyDown } from '@/components/ui/accessible-tabs';
 import { FamilyTripCard } from './FamilyTripCard';
 import { FamilyTripEditor } from './FamilyTripEditor';
 
@@ -110,8 +111,13 @@ export function FamilyTripsPanel({
   });
   const archiveTripMutation = useMutation({
     mutationFn: (trip: FamilyTrip) => archiveFamilyTrip(trip.id),
-    onSuccess: () => {
-      toast.success('旅行已归档');
+    onSuccess: (_updatedTrip, trip) => {
+      toast.success('旅行已归档', {
+        action: {
+          label: '撤销',
+          onClick: () => reopenTripMutation.mutate(trip),
+        },
+      });
       invalidateTrips(queryClient);
     },
     onError: showError('旅行归档失败'),
@@ -144,8 +150,23 @@ export function FamilyTripsPanel({
   const deleteItemMutation = useMutation({
     mutationFn: ({ trip, item }: { trip: FamilyTrip; item: FamilyTripItineraryItem }) =>
       deleteFamilyTripItineraryItem(trip.id, item.id),
-    onSuccess: () => {
-      toast.success('行程已删除');
+    onSuccess: (_updatedTrip, variables) => {
+      toast.success('行程已删除', {
+        action: {
+          label: '撤销',
+          onClick: () => addItemMutation.mutate({
+            trip: variables.trip,
+            request: {
+              itemDate: variables.item.itemDate,
+              startTime: variables.item.startTime,
+              endTime: variables.item.endTime,
+              title: variables.item.title,
+              location: variables.item.location,
+              notes: variables.item.notes,
+            },
+          }),
+        },
+      });
       invalidateTrips(queryClient);
     },
     onError: showError('行程删除失败'),
@@ -173,6 +194,15 @@ export function FamilyTripsPanel({
     },
     onError: showError('准备清单关联失败'),
   });
+  const restorePreparationListMutation = useMutation({
+    mutationFn: ({ trip, listId }: { trip: FamilyTrip; listId: number }) =>
+      linkFamilyTripPreparationList(trip.id, listId),
+    onSuccess: () => {
+      toast.success('已恢复关联');
+      invalidateTripLists(queryClient);
+    },
+    onError: showError('恢复关联失败'),
+  });
   const unlinkPreparationListMutation = useMutation({
     mutationFn: ({
       trip,
@@ -181,8 +211,16 @@ export function FamilyTripsPanel({
       trip: FamilyTrip;
       list: FamilyTripPreparationList;
     }) => unlinkFamilyTripPreparationList(trip.id, list.listId),
-    onSuccess: () => {
-      toast.success('已解除关联，清单仍然保留');
+    onSuccess: (_updatedTrip, variables) => {
+      toast.success('已解除关联，清单仍然保留', {
+        action: {
+          label: '撤销',
+          onClick: () => restorePreparationListMutation.mutate({
+            trip: variables.trip,
+            listId: variables.list.listId,
+          }),
+        },
+      });
       invalidateTripLists(queryClient);
     },
     onError: showError('解除关联失败'),
@@ -211,11 +249,12 @@ export function FamilyTripsPanel({
     deleteItemMutation.isPending ||
     createPreparationListMutation.isPending ||
     linkPreparationListMutation.isPending ||
-    unlinkPreparationListMutation.isPending;
+    unlinkPreparationListMutation.isPending ||
+    restorePreparationListMutation.isPending;
 
   return (
     <>
-      <div className="task-tabs" role="tablist" aria-label="旅行范围">
+      <div className="task-tabs" role="tablist" aria-label="旅行范围" aria-orientation="horizontal">
         {TRIP_TABS.map((tab) => {
           const count = tab.value === 'active'
             ? activeTripsQuery.data?.length ?? 0
@@ -223,10 +262,14 @@ export function FamilyTripsPanel({
           return (
             <button
               key={tab.value}
+              id={`trip-tab-${tab.value}`}
               className={`task-tab ${activeTab === tab.value ? 'active' : ''}`}
               type="button"
               role="tab"
               aria-selected={activeTab === tab.value}
+              aria-controls={`trip-panel-${tab.value}`}
+              tabIndex={activeTab === tab.value ? 0 : -1}
+              onKeyDown={handleTabKeyDown}
               onClick={() => setActiveTab(tab.value)}
             >
               {tab.label}
@@ -258,7 +301,7 @@ export function FamilyTripsPanel({
         />
       ) : null}
 
-      <section className="task-section">
+      <section id={`trip-panel-${activeTab}`} className="task-section" role="tabpanel" aria-labelledby={`trip-tab-${activeTab}`} tabIndex={0}>
         <div>
           <h2 className="panel-title">{activeTab === 'active' ? '旅行计划' : '完成的旅行'}</h2>
           <p className="muted">

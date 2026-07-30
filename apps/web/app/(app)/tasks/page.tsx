@@ -24,6 +24,7 @@ import { FamilyListEditor } from '@/components/lists/FamilyListEditor';
 import { TaskEditor } from '@/components/tasks/TaskEditor';
 import { TaskSection } from '@/components/tasks/TaskSection';
 import { FamilyTripsPanel } from '@/components/trips/FamilyTripsPanel';
+import { handleTabKeyDown } from '@/components/ui/accessible-tabs';
 import { ApiException, api } from '@/lib/api-client';
 import {
   addFamilyListItem,
@@ -280,12 +281,16 @@ export default function TasksPage() {
         </button>
       </header>
 
-      <div className="task-tabs plan-view-tabs" role="tablist" aria-label="家庭计划类型">
+      <div className="task-tabs plan-view-tabs" role="tablist" aria-label="家庭计划类型" aria-orientation="horizontal">
         <button
+          id="plan-tab-tasks"
           className={`task-tab ${activeView === 'tasks' ? 'active' : ''}`}
           type="button"
           role="tab"
           aria-selected={activeView === 'tasks'}
+          aria-controls="plan-panel-tasks"
+          tabIndex={activeView === 'tasks' ? 0 : -1}
+          onKeyDown={handleTabKeyDown}
           onClick={() => {
             setActiveView('tasks');
             setFocusedListId(null);
@@ -295,10 +300,14 @@ export default function TasksPage() {
           任务
         </button>
         <button
+          id="plan-tab-lists"
           className={`task-tab ${activeView === 'lists' ? 'active' : ''}`}
           type="button"
           role="tab"
           aria-selected={activeView === 'lists'}
+          aria-controls="plan-panel-lists"
+          tabIndex={activeView === 'lists' ? 0 : -1}
+          onKeyDown={handleTabKeyDown}
           onClick={() => {
             setActiveView('lists');
             setFocusedListId(null);
@@ -308,10 +317,14 @@ export default function TasksPage() {
           清单
         </button>
         <button
+          id="plan-tab-trips"
           className={`task-tab ${activeView === 'trips' ? 'active' : ''}`}
           type="button"
           role="tab"
           aria-selected={activeView === 'trips'}
+          aria-controls="plan-panel-trips"
+          tabIndex={activeView === 'trips' ? 0 : -1}
+          onKeyDown={handleTabKeyDown}
           onClick={() => {
             setActiveView('trips');
             setFocusedListId(null);
@@ -323,16 +336,20 @@ export default function TasksPage() {
       </div>
 
       {activeView === 'tasks' ? (
-        <>
-          <div className="task-tabs" role="tablist" aria-label="任务范围">
+        <div id="plan-panel-tasks" role="tabpanel" aria-labelledby="plan-tab-tasks" tabIndex={0}>
+          <div className="task-tabs" role="tablist" aria-label="任务范围" aria-orientation="horizontal">
             {TASK_TABS.map((tab) => (
               <button
                 key={tab.value}
+                id={`task-tab-${tab.value}`}
                 className={`task-tab ${activeTaskTab === tab.value ? 'active' : ''}`}
                 type="button"
                 onClick={() => setActiveTaskTab(tab.value)}
                 role="tab"
                 aria-selected={activeTaskTab === tab.value}
+                aria-controls={`task-panel-${tab.value}`}
+                tabIndex={activeTaskTab === tab.value ? 0 : -1}
+                onKeyDown={handleTabKeyDown}
               >
                 {tab.label}
                 <span>
@@ -369,22 +386,24 @@ export default function TasksPage() {
             />
           ) : null}
 
-          <TaskSection
-            title={taskSectionTitle(activeTaskTab)}
-            description={taskSectionDescription(activeTaskTab)}
-            empty={taskEmptyState(activeTaskTab)}
-            tasks={taskData}
-            members={members}
-            disabled={taskDisabled}
-            onArchive={(task) => archiveTaskMutation.mutateAsync(task)}
-            onComplete={(task, request) => completeTaskMutation.mutateAsync({ task, request })}
-            onEdit={setEditingTask}
-            onSkip={(task, request) => skipTaskMutation.mutateAsync({ task, request })}
-          />
-        </>
+          <div id={`task-panel-${activeTaskTab}`} role="tabpanel" aria-labelledby={`task-tab-${activeTaskTab}`} tabIndex={0}>
+            <TaskSection
+              title={taskSectionTitle(activeTaskTab)}
+              description={taskSectionDescription(activeTaskTab)}
+              empty={taskEmptyState(activeTaskTab)}
+              tasks={taskData}
+              members={members}
+              disabled={taskDisabled}
+              onArchive={(task) => archiveTaskMutation.mutateAsync(task)}
+              onComplete={(task, request) => completeTaskMutation.mutateAsync({ task, request })}
+              onEdit={setEditingTask}
+              onSkip={(task, request) => skipTaskMutation.mutateAsync({ task, request })}
+            />
+          </div>
+        </div>
       ) : activeView === 'lists' ? (
-        <>
-          <div className="task-tabs" role="tablist" aria-label="清单范围">
+        <div id="plan-panel-lists" role="tabpanel" aria-labelledby="plan-tab-lists" tabIndex={0}>
+          <div className="task-tabs" role="tablist" aria-label="清单范围" aria-orientation="horizontal">
             {LIST_TABS.map((tab) => {
               const count = tab.value === 'active'
                 ? activeListsQuery.data?.length ?? 0
@@ -392,10 +411,14 @@ export default function TasksPage() {
               return (
                 <button
                   key={tab.value}
+                  id={`list-tab-${tab.value}`}
                   className={`task-tab ${activeListTab === tab.value ? 'active' : ''}`}
                   type="button"
                   role="tab"
                   aria-selected={activeListTab === tab.value}
+                  aria-controls={`list-panel-${tab.value}`}
+                  tabIndex={activeListTab === tab.value ? 0 : -1}
+                  onKeyDown={handleTabKeyDown}
                   onClick={() => {
                     setActiveListTab(tab.value);
                     setFocusedListId(null);
@@ -428,7 +451,7 @@ export default function TasksPage() {
             />
           ) : null}
 
-          <section className="task-section">
+          <section id={`list-panel-${activeListTab}`} className="task-section" role="tabpanel" aria-labelledby={`list-tab-${activeListTab}`} tabIndex={0}>
             <div>
               <h2 className="panel-title">{activeListTab === 'active' ? '使用中的清单' : '已完成清单'}</h2>
               <p className="muted">
@@ -470,18 +493,20 @@ export default function TasksPage() {
               </div>
             )}
           </section>
-        </>
+        </div>
       ) : (
-        <FamilyTripsPanel
-          members={members}
-          showCreate={showCreateTrip}
-          onCreateChange={setShowCreateTrip}
-          onOpenPreparationList={(list: FamilyTripPreparationList) => {
-            setActiveListTab(list.status === 'completed' ? 'completed' : 'active');
-            setFocusedListId(list.listId);
-            setActiveView('lists');
-          }}
-        />
+        <div id="plan-panel-trips" role="tabpanel" aria-labelledby="plan-tab-trips" tabIndex={0}>
+          <FamilyTripsPanel
+            members={members}
+            showCreate={showCreateTrip}
+            onCreateChange={setShowCreateTrip}
+            onOpenPreparationList={(list: FamilyTripPreparationList) => {
+              setActiveListTab(list.status === 'completed' ? 'completed' : 'active');
+              setFocusedListId(list.listId);
+              setActiveView('lists');
+            }}
+          />
+        </div>
       )}
     </div>
   );

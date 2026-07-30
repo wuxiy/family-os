@@ -93,7 +93,6 @@ export function FamilyTripEditor({
               className="input"
               value={title}
               maxLength={120}
-              autoFocus
               placeholder="例如：成都亲子旅行"
               onChange={(event) => setTitle(event.target.value)}
               disabled={saving || disabled}

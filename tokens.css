@@ -15,8 +15,16 @@
   --color-accent-strong: oklch(39% 0.072 163);
   --color-accent-soft: oklch(94% 0.028 163);
   --color-accent-ink: oklch(98% 0.008 150);
+  --color-warm-accent: oklch(48% 0.095 47);
+  --color-warm-accent-soft: oklch(93% 0.035 47);
+  --color-info: oklch(49% 0.095 250);
+  --color-warning: oklch(54% 0.12 75);
+  --color-warning-soft: oklch(96% 0.035 90);
   --color-focus: oklch(18% 0.02 150);
   --color-danger: oklch(49% 0.13 25);
+  --color-danger-soft: oklch(95% 0.035 25);
+  --color-shadow: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  --color-focus-soft: color-mix(in srgb, var(--color-accent) 14%, transparent);
 
   --font-display: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
     "Segoe UI", sans-serif;
