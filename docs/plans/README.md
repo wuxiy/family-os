@@ -24,7 +24,13 @@ Current plans:
 - `2026-07-29-p1-10-family-time-anchors-ui-shape.md` - P1.10 UI shape for
   event drafts, the Family Plan agenda and the home next-event summary.
 - `2026-07-29-p1-10-family-time-anchors.md` - P1.10 implementation plan,
-  pending P1.9 evidence, the real PostgreSQL Gate and explicit scope confirmation.
+  superseded by the travel-first direction.
+- `2026-07-30-p1-10-family-travel-plans.md` - P1.10 implementation plan for a
+  trip container and dated itinerary records inside Family Plan; completed and
+  verified on 2026-07-30.
+- `2026-07-30-p1-11-trip-preparation-lists.md` - P1.11 plan for linking trips
+  with existing or newly created preparation checklists; completed and verified
+  on 2026-07-30.
 
 When a plan completes, keep the file as historical execution context and add/update
 the corresponding testing record.

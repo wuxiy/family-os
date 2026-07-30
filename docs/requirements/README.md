@@ -3,12 +3,6 @@
 Feature requirements live here. Requirements should describe user behavior,
 scope boundaries, data/API implications, UX constraints, and acceptance criteria.
 
-## Next Planning Draft
-
-- `2026-07-29-p1-10-family-time-anchors.md` - P1.10 proposal: extend the
-  action-draft union with one-off family events and show a 7-day agenda inside
-  Family Plan.
-
 ## Active
 
 - `2026-07-22-p1-6a-child-emotion-co-regulation.md` - P1.6A: 2-year-old emotion co-regulation and rule-conflict repair.
@@ -19,7 +13,17 @@ scope boundaries, data/API implications, UX constraints, and acceptance criteria
 
 ## Most Recent Completed Requirement
 
+- `2026-07-30-p1-11-trip-preparation-lists.md` - P1.11 trip preparation
+  checklists: explicitly associate one trip with existing or newly created
+  checklists while keeping both lifecycles independent.
+- `2026-07-30-p1-10-family-travel-plans.md` - P1.10 travel-first Family Plan:
+  keep a trip and its dated itinerary records through completion and archive.
 - `2026-07-14-p1-5e-child-weekly-rule-review.md` - P1.5E: turn daily rule evidence into a confirmed weekly decision and next-week action.
+
+## Superseded Planning
+
+- `2026-07-29-p1-10-family-time-anchors.md` - generic one-off event proposal,
+  retained as historical research after the travel-first requirement replaced it.
 
 ## Most Recent Foundation
 

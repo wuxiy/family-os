@@ -1,7 +1,7 @@
 # P1.10 家庭时间锚点实施计划
 
 > 日期：2026-07-29
-> 状态：待启动门与范围确认
+> 状态：已被 `2026-07-30-p1-10-family-travel-plans.md` 取代
 > 需求：`docs/requirements/2026-07-29-p1-10-family-time-anchors.md`
 > UI：`docs/plans/2026-07-29-p1-10-family-time-anchors-ui-shape.md`
 

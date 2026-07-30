@@ -54,10 +54,17 @@ record why decisions changed.
   Fake API browser checks pass. The real PostgreSQL V9 -> V10/API Gate passed
   with a Flyway compatibility warning for PostgreSQL 18; 7-day self-use
   evidence remains active.
-- P1.10 is a planning draft, not an active implementation: add one-off family
-  time anchors to the action-draft union and show them in a 7-day Family Plan
-  agenda. The remaining gates are P1.9 self-use evidence and explicit event-only
-  scope confirmation.
+- P1.10 is implemented and verified as a travel-first thin slice: Family Plan
+  now keeps trip details and dated itinerary records, supports
+  complete/reopen/archive lifecycle, and remains fully usable with cloud AI
+  disabled. Automated verification, real PostgreSQL V10 -> V11/API lifecycle,
+  and desktop/375px browser checks pass. The superseded one-off event proposal
+  remains historical planning input.
+- P1.11 is implemented and verified: trips can associate existing preparation
+  checklists or create one transactionally, show progress, open the target
+  checklist in context, and unlink without changing the checklist lifecycle.
+  Automated verification, remote PostgreSQL V11 -> V12/API checks and
+  desktop/375px browser checks pass.
 - The broader P1.5 Family AI Copilot draft remains future direction for events,
   richer lists, meal planning, preferences, and multi-object natural-language
   operations.

@@ -1,7 +1,7 @@
 # P1.10 家庭时间锚点 UI Shape Brief
 
 > 日期：2026-07-29
-> 状态：规划草案
+> 状态：已被 travel-first P1.10 方向取代，保留作通用 event UI 参考
 > 需求：`docs/requirements/2026-07-29-p1-10-family-time-anchors.md`
 
 ## 1. 体验原则

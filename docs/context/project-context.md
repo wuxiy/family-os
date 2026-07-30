@@ -155,20 +155,47 @@ P1.9 is implemented for the non-database scope:
   remote PostgreSQL 18.4, with a Flyway compatibility warning; 7-day P1.8/P1.9
   self-use evidence remains active.
 
-The active implementation requirements are
+The active implementation and self-use requirements are
 `docs/requirements/2026-07-24-p1-8-family-decision-replay.md` and
 `docs/requirements/2026-07-25-p1-9-ai-inbox-family-checklists.md`.
 
-The next planning draft is P1.10 Family Time Anchors:
+P1.10 is implemented and verified as a travel-first Family Plan extension:
 
-- Add exactly one new action-draft object: a one-off event with a required local
-  family date and optional same-day time, location, notes and involved members.
-- Show events as a 7-day agenda inside the compatible Family Plan `/tasks`
-  surface; do not add a month grid or primary navigation item.
-- Keep recurrence, multi-day events, reminders, invitations, collaboration,
-  conflict resolution and external calendar synchronization out of scope.
-- Implementation remains gated on P1.9 self-use evidence and explicit event-only
-  scope confirmation; the real PostgreSQL Gate has passed.
+- Keep one trip's title, destination, date range, family members, notes and
+  sensitivity in the compatible `/tasks` surface.
+- Add dated itinerary records with optional times, location and notes, ordered
+  stably inside the trip.
+- Support active, completed and archived lifecycle; completed trips can be
+  reopened, while archived trips remain read-only.
+- Keep the slice manual and cloud-independent. AI planning, bookings, expenses,
+  maps, reminders, calendar sync and automatic checklist linkage remain out of
+  scope.
+- Maven/TypeScript/production build, real PostgreSQL V10 -> V11/API lifecycle,
+  and desktop/375px browser checks passed on 2026-07-30.
 
-The planning requirement is
-`docs/requirements/2026-07-29-p1-10-family-time-anchors.md`.
+The delivered requirement is
+`docs/requirements/2026-07-30-p1-10-family-travel-plans.md`. The prior
+`docs/requirements/2026-07-29-p1-10-family-time-anchors.md` proposal is
+superseded.
+
+P1.11 is implemented and verified as the first travel follow-up:
+
+- A trip can explicitly associate multiple existing or newly created
+  preparation checklists; one checklist can belong to at most one trip.
+- Creating a manual checklist inside a trip and associating it is one
+  transaction. Repeating the same association is idempotent, while cross-trip
+  ownership conflicts are rejected.
+- Trip cards show lightweight checklist progress and can open the full checklist
+  in Family Plan with the target prioritized and highlighted.
+- Unlinking, completing or archiving a trip does not delete, archive or otherwise
+  change the checklist lifecycle. Completed and archived trips keep read-only
+  summaries.
+- The slice remains manual and cloud-independent; no AI-generated items,
+  templates, reminders, external synchronization or new infrastructure were
+  introduced.
+- Maven/TypeScript/production build, remote PostgreSQL V11 -> V12/API lifecycle,
+  and desktop/375px browser checks passed on 2026-07-30. Gate data and the
+  temporary database role were removed after verification.
+
+The delivered requirement is
+`docs/requirements/2026-07-30-p1-11-trip-preparation-lists.md`.

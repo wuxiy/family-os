@@ -17,6 +17,11 @@ Current records:
 - `2026/07-24-p1-8-implementation-verification.md` - P1.8 decision replay non-database implementation and browser verification.
 - `2026/07-25-p1-9-implementation-verification.md` - P1.9 action draft and
   family preparation checklist non-database implementation and browser verification.
+- `2026/07-30-p1-10-family-travel-plans-verification.md` - P1.10 trip and
+  dated-itinerary implementation, real PostgreSQL and responsive browser Gate.
+- `2026/07-30-p1-11-trip-preparation-lists-verification.md` - P1.11 explicit
+  trip/checklist association, real PostgreSQL/API lifecycle and responsive
+  browser Gate.
 
 Known command:
 

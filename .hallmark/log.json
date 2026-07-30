@@ -1,0 +1,15 @@
+[
+  {
+    "date": "2026-07-30",
+    "surface": "P1.11 trip preparation lists",
+    "macrostructure": "Workbench",
+    "theme": "FamilyOS locked",
+    "archetypes": [
+      "quiet stacked section head",
+      "tabular hairline list rows",
+      "outlined secondary actions"
+    ],
+    "enrichment": "none",
+    "notes": "First Hallmark build in this project. Progress-led travel worksheet with flat rows and an integrated association shelf."
+  }
+]

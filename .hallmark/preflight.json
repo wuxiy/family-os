@@ -1,0 +1,38 @@
+{
+  "scannedAt": "2026-07-30",
+  "designSystem": {
+    "entry": "design.md",
+    "canonical": "docs/design/app-overview.md",
+    "direction": "quiet, clear, warm, restrained, trustworthy family workspace"
+  },
+  "fontStack": {
+    "source": "apps/web/app/globals.css",
+    "value": "system sans-serif with PingFang SC and Microsoft YaHei fallbacks"
+  },
+  "palette": {
+    "source": "apps/web/app/globals.css",
+    "format": "root-level hex custom properties",
+    "anchor": "restrained family green with warm terracotta accent"
+  },
+  "motion": {
+    "stance": "motion-cut",
+    "reason": "no dedicated motion library is installed"
+  },
+  "spacing": {
+    "source": "apps/web/app/globals.css",
+    "format": "existing pixel values without a named spacing scale"
+  },
+  "framework": {
+    "name": "Next.js",
+    "version": "16",
+    "router": "App Router",
+    "styling": "global CSS with Tailwind 4 available"
+  },
+  "preserve": [
+    "existing information architecture and routes",
+    "system font stack",
+    "quiet neutral and green visual language",
+    "8px maximum radius",
+    "desktop side navigation and mobile bottom navigation"
+  ]
+}

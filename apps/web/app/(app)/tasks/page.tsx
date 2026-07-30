@@ -9,12 +9,13 @@ import type {
   FamilyListStatus,
   FamilyMember,
   FamilyTask,
+  FamilyTripPreparationList,
   TaskFeedbackRequest,
   TaskPatchRequest,
   TaskRequest,
 } from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardList, ListChecks, Plus } from 'lucide-react';
+import { ClipboardList, ListChecks, Plane, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -22,6 +23,7 @@ import { FamilyListCard } from '@/components/lists/FamilyListCard';
 import { FamilyListEditor } from '@/components/lists/FamilyListEditor';
 import { TaskEditor } from '@/components/tasks/TaskEditor';
 import { TaskSection } from '@/components/tasks/TaskSection';
+import { FamilyTripsPanel } from '@/components/trips/FamilyTripsPanel';
 import { ApiException, api } from '@/lib/api-client';
 import {
   addFamilyListItem,
@@ -35,7 +37,7 @@ import {
 } from '@/lib/family-lists';
 import { archiveTask, completeTask, createTask, listTasks, skipTask, updateTask } from '@/lib/tasks';
 
-type PlanView = 'tasks' | 'lists';
+type PlanView = 'tasks' | 'lists' | 'trips';
 type TaskTab = 'today' | 'overdue' | 'pending' | 'completed';
 type ListTab = Extract<FamilyListStatus, 'active' | 'completed'>;
 
@@ -58,15 +60,20 @@ export default function TasksPage() {
   const [activeListTab, setActiveListTab] = useState<ListTab>('active');
   const [showCreateTask, setShowCreateTask] = useState(false);
   const [showCreateList, setShowCreateList] = useState(false);
+  const [showCreateTrip, setShowCreateTrip] = useState(false);
   const [editingTask, setEditingTask] = useState<FamilyTask | null>(null);
   const [editingList, setEditingList] = useState<FamilyList | null>(null);
+  const [focusedListId, setFocusedListId] = useState<number | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('view') === 'lists') {
-      setActiveView('lists');
+    const requestedView = params.get('view');
+    if (requestedView === 'lists' || requestedView === 'trips') {
+      setActiveView(requestedView);
     }
-    if (params.get('create') === '1') {
+    if (params.get('create') === '1' && requestedView === 'trips') {
+      setShowCreateTrip(true);
+    } else if (params.get('create') === '1') {
       setActiveView('lists');
       setShowCreateList(true);
     }
@@ -75,7 +82,7 @@ export default function TasksPage() {
   const { data: members = [] } = useQuery<FamilyMember[]>({
     queryKey: ['members'],
     queryFn: () => api.get<FamilyMember[]>('/members'),
-    enabled: activeView === 'tasks',
+    enabled: activeView === 'tasks' || activeView === 'trips',
   });
   const todayQuery = useQuery<FamilyTask[]>({
     queryKey: ['tasks', 'today'],
@@ -230,7 +237,9 @@ export default function TasksPage() {
     pending: pendingQuery.data ?? [],
     completed: completedQuery.data ?? [],
   });
-  const listData = activeListTab === 'active' ? activeListsQuery.data ?? [] : completedListsQuery.data ?? [];
+  const baseListData =
+    activeListTab === 'active' ? activeListsQuery.data ?? [] : completedListsQuery.data ?? [];
+  const listData = prioritizeFamilyList(baseListData, focusedListId);
   const taskDisabled =
     createTaskMutation.isPending ||
     updateTaskMutation.isPending ||
@@ -251,7 +260,7 @@ export default function TasksPage() {
       <header className="page-header">
         <div>
           <h1 className="page-title">家庭计划</h1>
-          <p className="muted">把今天要做的事和需要准备的东西放在一起。</p>
+          <p className="muted">把任务、准备清单和家庭旅行计划放在一起。</p>
         </div>
         <button
           className="button button-primary"
@@ -259,13 +268,15 @@ export default function TasksPage() {
           onClick={() => {
             if (activeView === 'tasks') {
               setShowCreateTask(true);
-            } else {
+            } else if (activeView === 'lists') {
               setShowCreateList(true);
+            } else {
+              setShowCreateTrip(true);
             }
           }}
         >
           <Plus size={17} />
-          {activeView === 'tasks' ? '新建任务' : '新建清单'}
+          {activeView === 'tasks' ? '新建任务' : activeView === 'lists' ? '新建清单' : '新建旅行'}
         </button>
       </header>
 
@@ -275,7 +286,10 @@ export default function TasksPage() {
           type="button"
           role="tab"
           aria-selected={activeView === 'tasks'}
-          onClick={() => setActiveView('tasks')}
+          onClick={() => {
+            setActiveView('tasks');
+            setFocusedListId(null);
+          }}
         >
           <ClipboardList size={15} />
           任务
@@ -285,10 +299,26 @@ export default function TasksPage() {
           type="button"
           role="tab"
           aria-selected={activeView === 'lists'}
-          onClick={() => setActiveView('lists')}
+          onClick={() => {
+            setActiveView('lists');
+            setFocusedListId(null);
+          }}
         >
           <ListChecks size={15} />
           清单
+        </button>
+        <button
+          className={`task-tab ${activeView === 'trips' ? 'active' : ''}`}
+          type="button"
+          role="tab"
+          aria-selected={activeView === 'trips'}
+          onClick={() => {
+            setActiveView('trips');
+            setFocusedListId(null);
+          }}
+        >
+          <Plane size={15} />
+          旅行
         </button>
       </div>
 
@@ -352,7 +382,7 @@ export default function TasksPage() {
             onSkip={(task, request) => skipTaskMutation.mutateAsync({ task, request })}
           />
         </>
-      ) : (
+      ) : activeView === 'lists' ? (
         <>
           <div className="task-tabs" role="tablist" aria-label="清单范围">
             {LIST_TABS.map((tab) => {
@@ -366,7 +396,10 @@ export default function TasksPage() {
                   type="button"
                   role="tab"
                   aria-selected={activeListTab === tab.value}
-                  onClick={() => setActiveListTab(tab.value)}
+                  onClick={() => {
+                    setActiveListTab(tab.value);
+                    setFocusedListId(null);
+                  }}
                 >
                   {tab.label}
                   <span>{count}</span>
@@ -419,6 +452,7 @@ export default function TasksPage() {
                   <FamilyListCard
                     key={list.id}
                     list={list}
+                    highlighted={focusedListId === list.id}
                     disabled={listDisabled}
                     onAddItem={(content) => addListItemMutation.mutateAsync({ list, content })}
                     onArchive={() => archiveListMutation.mutateAsync(list)}
@@ -437,6 +471,17 @@ export default function TasksPage() {
             )}
           </section>
         </>
+      ) : (
+        <FamilyTripsPanel
+          members={members}
+          showCreate={showCreateTrip}
+          onCreateChange={setShowCreateTrip}
+          onOpenPreparationList={(list: FamilyTripPreparationList) => {
+            setActiveListTab(list.status === 'completed' ? 'completed' : 'active');
+            setFocusedListId(list.listId);
+            setActiveView('lists');
+          }}
+        />
       )}
     </div>
   );
@@ -444,6 +489,21 @@ export default function TasksPage() {
 
 function currentTaskData(tab: TaskTab, data: Record<TaskTab, FamilyTask[]>) {
   return data[tab];
+}
+
+function prioritizeFamilyList(lists: FamilyList[], focusedListId: number | null) {
+  if (focusedListId == null) {
+    return lists;
+  }
+  const focusedIndex = lists.findIndex((list) => list.id === focusedListId);
+  if (focusedIndex <= 0) {
+    return lists;
+  }
+  return [
+    lists[focusedIndex],
+    ...lists.slice(0, focusedIndex),
+    ...lists.slice(focusedIndex + 1),
+  ];
 }
 
 function taskTabCount(

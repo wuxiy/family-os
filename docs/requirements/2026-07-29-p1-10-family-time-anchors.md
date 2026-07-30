@@ -1,7 +1,8 @@
 # P1.10 家庭时间锚点与 7 日议程
 
 > 日期：2026-07-29
-> 状态：规划草案；P1.9 真实 PostgreSQL Gate 已通过，待 P1.9 自用证据与范围确认后实施
+> 状态：已被 2026-07-30 的 travel-first P1.10 需求取代，保留作历史调研
+> 后续：`docs/requirements/2026-07-30-p1-10-family-travel-plans.md`
 > 上游：`docs/requirements/2026-07-25-p1-9-ai-inbox-family-checklists.md`
 > 调研：`docs/input/2026-07-29-family-operations-calendar-research.md`
 

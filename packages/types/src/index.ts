@@ -7,6 +7,7 @@ export type TaskStatus = 'pending' | 'done' | 'skipped' | 'archived';
 export type FamilyListType = 'shopping' | 'packing' | 'medical' | 'activity' | 'other';
 export type FamilyListStatus = 'active' | 'completed' | 'archived';
 export type FamilyListSourceType = 'manual' | 'ai_inbox';
+export type FamilyTripStatus = 'active' | 'completed' | 'archived';
 export type TaskHelpfulness = 'helpful' | 'partly_helpful' | 'not_helpful';
 export type TaskChildResponse = 'positive' | 'mixed' | 'no_change' | 'worse' | 'not_observed';
 export type TaskParentJudgment = 'sustainable' | 'needs_adjustment' | 'not_sustainable' | 'not_sure';
@@ -272,6 +273,87 @@ export interface FamilyListItemPatchRequest {
   note?: string | null;
   position?: number;
   checked?: boolean;
+}
+
+export interface FamilyTripItineraryItem {
+  id: number;
+  tripId: number;
+  itemDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  position: number;
+  title: string;
+  location: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FamilyTrip {
+  id: number;
+  familyId: number;
+  title: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  status: FamilyTripStatus;
+  notes: string | null;
+  sensitivityLevel: Sensitivity;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  memberIds: number[];
+  itineraryItems: FamilyTripItineraryItem[];
+  preparationLists: FamilyTripPreparationList[];
+}
+
+export interface FamilyTripPreparationList {
+  listId: number;
+  title: string;
+  listType: FamilyListType;
+  targetDate: string | null;
+  status: FamilyListStatus;
+  sensitivityLevel: Sensitivity;
+  completedItemCount: number;
+  totalItemCount: number;
+}
+
+export interface FamilyTripRequest {
+  title: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  notes: string | null;
+  sensitivityLevel: Sensitivity;
+  memberIds: number[];
+}
+
+export interface FamilyTripPatchRequest {
+  title?: string;
+  destination?: string;
+  startDate?: string;
+  endDate?: string;
+  notes?: string | null;
+  sensitivityLevel?: Sensitivity;
+  memberIds?: number[];
+}
+
+export interface FamilyTripItineraryItemRequest {
+  itemDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  title: string;
+  location: string | null;
+  notes: string | null;
+}
+
+export interface FamilyTripItineraryItemPatchRequest {
+  itemDate?: string;
+  startTime?: string | null;
+  endTime?: string | null;
+  title?: string;
+  location?: string | null;
+  notes?: string | null;
 }
 
 export interface ListDraftItem {

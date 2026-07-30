@@ -7,6 +7,7 @@ import { listTypeLabel } from './list-copy';
 
 export function FamilyListCard({
   list,
+  highlighted,
   disabled,
   onAddItem,
   onArchive,
@@ -17,6 +18,7 @@ export function FamilyListCard({
   onUpdateItem,
 }: {
   list: FamilyList;
+  highlighted?: boolean;
   disabled?: boolean;
   onAddItem: (content: string) => Promise<unknown>;
   onArchive: () => Promise<unknown>;
@@ -60,7 +62,7 @@ export function FamilyListCard({
   }
 
   return (
-    <article className="card family-list-card">
+    <article className={`card family-list-card ${highlighted ? 'highlighted' : ''}`}>
       <div className="family-list-header">
         <div>
           <div className="chip-row">
