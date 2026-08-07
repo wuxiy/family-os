@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { DailyJournalForm } from '@/components/journal/DailyJournalForm';
+import { sensitivityLabel } from '@/components/tasks/task-copy';
 import { ApiException, api } from '@/lib/api-client';
 import { dateParamOrToday, todayIso } from '@/lib/date';
 
@@ -62,10 +63,18 @@ export default function JournalPage() {
     }
   }
 
-  async function remove(journal: DailyJournal) {
-    if (!window.confirm('确定删除这条记录吗？')) {
-      return;
-    }
+  function remove(journal: DailyJournal) {
+    toast('确认删除这条记录？', {
+      action: {
+        label: '删除',
+        onClick: () => {
+          void confirmRemove(journal);
+        },
+      },
+    });
+  }
+
+  async function confirmRemove(journal: DailyJournal) {
     try {
       await deleteJournal.mutateAsync(journal);
       if (editing?.id === journal.id) {
@@ -150,12 +159,18 @@ export default function JournalPage() {
                     </div>
                   </div>
                   <div className="button-row">
-                    <button className="button button-secondary icon-button" type="button" onClick={() => setEditing(journal)}>
+                    <button
+                      className="button button-secondary icon-button"
+                      type="button"
+                      aria-label="编辑记录"
+                      onClick={() => setEditing(journal)}
+                    >
                       <Edit3 size={16} />
                     </button>
                     <button
                       className="button button-danger icon-button"
                       type="button"
+                      aria-label="删除记录"
                       disabled={deleteJournal.isPending}
                       onClick={() => remove(journal)}
                     >
@@ -171,7 +186,7 @@ export default function JournalPage() {
                     </span>
                   ))}
                   <span className={`chip ${journal.sensitivityLevel === 'sensitive' ? 'warning' : ''}`}>
-                    {journal.sensitivityLevel}
+                    {sensitivityLabel(journal.sensitivityLevel)}
                   </span>
                   <span className={`chip ${journal.aiAllowed ? 'selected' : 'warning'}`}>
                     {journal.aiAllowed ? '可 AI 分析' : '不进 AI'}

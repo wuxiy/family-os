@@ -2,15 +2,18 @@
 
 import type {
   ActionDraft,
+  AiSettings,
   FamilyListRequest,
   FamilyMember,
   TaskRequest,
 } from '@family-os/types';
+import { useQuery } from '@tanstack/react-query';
 import { ClipboardList, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ListDraftConfirmPanel } from '@/components/lists/ListDraftConfirmPanel';
+import { api } from '@/lib/api-client';
 import { TaskDraftConfirmPanel } from './TaskDraftConfirmPanel';
 
 export function AiInbox({
@@ -42,7 +45,26 @@ export function AiInbox({
 }) {
   const [input, setInput] = useState('');
   const [lastInput, setLastInput] = useState('');
-  const canSubmit = input.trim().length > 0 && !disabled && !isDrafting && !isCreating;
+  // 与首页共享 ['ai-settings'] 缓存，只为拿到云权限的读取中/失败状态。
+  const cloudPermissionQuery = useQuery<AiSettings>({
+    queryKey: ['ai-settings'],
+    queryFn: () => api.get<AiSettings>('/ai/settings'),
+  });
+  const cloudPermissionStatus = cloudPermissionQuery.isLoading
+    ? 'loading'
+    : cloudPermissionQuery.isError
+      ? 'error'
+      : 'ready';
+  const cloudPermissionLabel =
+    cloudPermissionStatus === 'loading'
+      ? '云权限读取中'
+      : cloudPermissionStatus === 'error'
+        ? '云权限读取失败'
+        : cloudAllowed === false
+          ? '云模型已关闭'
+          : '确认后保存';
+  const canSubmit =
+    input.trim().length > 0 && !disabled && !isDrafting && !isCreating && cloudPermissionStatus === 'ready';
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,8 +88,8 @@ export function AiInbox({
           <label className="field">
             <span className="ai-inbox-label">
               <span>AI Inbox</span>
-              <small>
-                {providerLabel ?? 'AI Provider'} · {cloudAllowed === false ? '云模型已关闭' : '确认后保存'}
+              <small style={cloudPermissionStatus === 'error' ? { color: 'var(--warning)' } : undefined}>
+                {providerLabel ?? 'AI Provider'} · {cloudPermissionLabel}
               </small>
             </span>
             <input
@@ -76,7 +98,7 @@ export function AiInbox({
               maxLength={240}
               onChange={(event) => setInput(event.target.value)}
               placeholder="交代一件家里的事..."
-              disabled={disabled || isDrafting || isCreating}
+              disabled={disabled || isDrafting || isCreating || cloudPermissionStatus !== 'ready'}
             />
           </label>
           <button className="button button-primary" type="submit" disabled={!canSubmit}>

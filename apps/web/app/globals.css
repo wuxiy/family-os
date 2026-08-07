@@ -199,6 +199,16 @@ button {
   box-shadow: 0 0 0 3px var(--focus-soft);
 }
 
+/* Keyboard focus must stay visible on every interactive element. */
+.button:focus-visible,
+.chip:focus-visible,
+.task-tab:focus-visible,
+.icon-button:focus-visible,
+.select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .button {
   border: 1px solid transparent;
   border-radius: var(--radius);

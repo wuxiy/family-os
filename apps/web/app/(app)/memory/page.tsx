@@ -5,16 +5,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { FamilyMemoryList } from '@/components/memory/FamilyMemoryList';
 import { MemoryCandidateList } from '@/components/memory/MemoryCandidateList';
+import { QueryState } from '@/components/ui/query-state';
 import { ApiException, api } from '@/lib/api-client';
 
 export default function MemoryPage() {
   const queryClient = useQueryClient();
   const queryKey = ['memory-candidates', 'pending'];
   const memoriesQueryKey = ['family-memories', 'recent'];
-  const { data: candidates = [] } = useQuery<MemoryCandidate[]>({
+  const candidatesQuery = useQuery<MemoryCandidate[]>({
     queryKey,
     queryFn: () => api.get<MemoryCandidate[]>('/memory-candidates?status=pending'),
   });
+  const candidates = candidatesQuery.data ?? [];
   const { data: memories = [], isLoading: isLoadingMemories } = useQuery<FamilyMemory[]>({
     queryKey: memoriesQueryKey,
     queryFn: () => api.get<FamilyMemory[]>('/memories/recent?limit=20'),
@@ -100,9 +102,10 @@ export default function MemoryPage() {
   });
 
   function removeMemory(id: number) {
-    if (window.confirm('确定删除这条家庭记忆吗？')) {
-      deleteMemory.mutate(id);
-    }
+    toast('确认删除这条家庭记忆吗？', {
+      action: { label: '删除', onClick: () => deleteMemory.mutate(id) },
+      cancel: { label: '取消', onClick: () => undefined },
+    });
   }
 
   return (
@@ -118,13 +121,21 @@ export default function MemoryPage() {
           <span className="section-label">待确认</span>
           <h2 className="panel-title">{candidates.length} 条记忆候选</h2>
         </div>
-        <MemoryCandidateList
-          candidates={candidates}
-          disabled={confirm.isPending || reject.isPending || edit.isPending}
-          onConfirm={confirm.mutate}
-          onReject={reject.mutate}
-          onEdit={edit.mutate}
-        />
+        <QueryState
+          isLoading={candidatesQuery.isLoading}
+          error={candidatesQuery.error}
+          isEmpty={false}
+          empty={null}
+          onRetry={() => candidatesQuery.refetch()}
+        >
+          <MemoryCandidateList
+            candidates={candidates}
+            disabled={confirm.isPending || reject.isPending || edit.isPending}
+            onConfirm={confirm.mutate}
+            onReject={reject.mutate}
+            onEdit={edit.mutate}
+          />
+        </QueryState>
       </section>
 
       <section className="page-stack">

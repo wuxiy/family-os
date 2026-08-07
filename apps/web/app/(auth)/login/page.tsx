@@ -67,8 +67,13 @@ function safeNextPath(value: string | null) {
 }
 
 function loginErrorMessage(err: unknown) {
-  if (err instanceof ApiException && err.error.code === 'NETWORK_ERROR') {
-    return err.error.message;
+  if (err instanceof ApiException) {
+    if (err.error.code === 'NETWORK_ERROR') {
+      return '无法连接后端服务，请确认 API 已启动。';
+    }
+    if (err.error.code === 'UNAUTHORIZED') {
+      return err.error.message;
+    }
   }
-  return '密码不对，再试一次。';
+  return '服务器开小差了，请稍后重试';
 }

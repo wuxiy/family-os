@@ -238,6 +238,12 @@ export default function TasksPage() {
     pending: pendingQuery.data ?? [],
     completed: completedQuery.data ?? [],
   });
+  const activeTaskQuery = {
+    today: todayQuery,
+    overdue: overdueQuery,
+    pending: pendingQuery,
+    completed: completedQuery,
+  }[activeTaskTab];
   const baseListData =
     activeListTab === 'active' ? activeListsQuery.data ?? [] : completedListsQuery.data ?? [];
   const listData = prioritizeFamilyList(baseListData, focusedListId);
@@ -394,6 +400,9 @@ export default function TasksPage() {
               tasks={taskData}
               members={members}
               disabled={taskDisabled}
+              isLoading={activeTaskQuery.isLoading}
+              error={activeTaskQuery.error}
+              onRetry={() => activeTaskQuery.refetch()}
               onArchive={(task) => archiveTaskMutation.mutateAsync(task)}
               onComplete={(task, request) => completeTaskMutation.mutateAsync({ task, request })}
               onEdit={setEditingTask}

@@ -3,6 +3,7 @@
 import type { FamilyMemory, MemoryUpdateRequest, Sensitivity } from '@family-os/types';
 import { Edit3, Save, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { sensitivityLabel } from '@/components/tasks/task-copy';
 import { todayIso } from '@/lib/date';
 
 export function FamilyMemoryList({
@@ -133,7 +134,7 @@ function FamilyMemoryItem({
           <p className="muted">发生日期：{memory.occurredDate}</p>
         </div>
         <span className={`chip ${memory.sensitivityLevel === 'sensitive' ? 'warning' : 'selected'}`}>
-          {memory.sensitivityLevel}
+          {sensitivityLabel(memory.sensitivityLevel)}
         </span>
       </div>
       <p>{memory.content}</p>

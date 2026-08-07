@@ -18,6 +18,7 @@ import type {
   ChildWeeklyRuleReviewRequest,
   ChildTopicFacts,
   ChildTopicRequest,
+  Family,
   FamilyMemory,
   FamilyMember,
   MemoryCandidate,
@@ -57,6 +58,8 @@ import { ChildGrowthEntryForm } from '@/components/child/ChildGrowthEntryForm';
 import { ChildDecisionSearchPanel } from '@/components/child/ChildDecisionSearchPanel';
 import { EmotionRegulationSection } from '@/components/child/EmotionRegulationSection';
 import { TaskDraftConfirmPanel } from '@/components/tasks/TaskDraftConfirmPanel';
+import { taskStatusLabel } from '@/components/tasks/task-copy';
+import { QueryState } from '@/components/ui/query-state';
 import { ApiException, api } from '@/lib/api-client';
 import {
   archiveChildTopic,
@@ -89,7 +92,7 @@ import {
   updateChildExperiment,
   updateChildPlaybook,
 } from '@/lib/child-api';
-import { todayIso } from '@/lib/date';
+import { formatAge, todayIsoInZone } from '@/lib/date';
 import { createTask } from '@/lib/tasks';
 
 const defaultTopicTitles = ['睡前规则', '玩具收纳', '吃饭规则', '屏幕时间'];
@@ -107,12 +110,21 @@ export default function ChildPage() {
   const [createdCandidates, setCreatedCandidates] = useState<MemoryCandidate[]>([]);
   const [mode, setMode] = useState<'rules' | 'regulation'>('rules');
 
-  const { data: members = [] } = useQuery<FamilyMember[]>({
+  const { data: members = [], isSuccess: membersLoaded } = useQuery<FamilyMember[]>({
     queryKey: ['members'],
     queryFn: () => api.get<FamilyMember[]>('/members'),
   });
   const childMember = members.find((member) => member.role === 'child') ?? null;
-  const { data: topics = [], isLoading: topicsLoading } = useQuery<ChildGrowthTopic[]>({
+  const { data: family } = useQuery<Family>({
+    queryKey: ['family'],
+    queryFn: () => api.get<Family>('/families/me'),
+  });
+  const {
+    data: topics = [],
+    isLoading: topicsLoading,
+    error: topicsError,
+    refetch: refetchTopics,
+  } = useQuery<ChildGrowthTopic[]>({
     queryKey: ['childTopics', 'active'],
     queryFn: () => listChildTopics('active'),
   });
@@ -128,11 +140,21 @@ export default function ChildPage() {
     }
   }, [activeTopicId, topics]);
 
-  const { data: entries = [], isLoading: entriesLoading } = useQuery<ChildGrowthEntry[]>({
+  const {
+    data: entries = [],
+    isLoading: entriesLoading,
+    error: entriesError,
+    refetch: refetchEntries,
+  } = useQuery<ChildGrowthEntry[]>({
     queryKey: ['childEntries', selectedTopicId],
     queryFn: () => (selectedTopicId == null ? Promise.resolve([]) : listChildEntries({ topicId: selectedTopicId })),
   });
-  const { data: review = null, isLoading: reviewLoading } = useQuery<ChildRuleReview | null>({
+  const {
+    data: review = null,
+    isLoading: reviewLoading,
+    error: reviewError,
+    refetch: refetchReview,
+  } = useQuery<ChildRuleReview | null>({
     queryKey: ['childReview', selectedTopicId],
     queryFn: () => (selectedTopicId == null ? Promise.resolve(null) : getLatestChildReview(selectedTopicId)),
   });
@@ -144,11 +166,21 @@ export default function ChildPage() {
     queryKey: ['childPlaybook', selectedTopicId],
     queryFn: () => (selectedTopicId == null ? Promise.resolve(null) : getCurrentChildPlaybook(selectedTopicId)),
   });
-  const { data: facts = null } = useQuery<ChildTopicFacts | null>({
+  const {
+    data: facts = null,
+    isLoading: factsLoading,
+    error: factsError,
+    refetch: refetchFacts,
+  } = useQuery<ChildTopicFacts | null>({
     queryKey: ['childFacts', selectedTopicId, 7],
     queryFn: () => (selectedTopicId == null ? Promise.resolve(null) : getChildTopicFacts(selectedTopicId, 7)),
   });
-  const { data: weeklyReviews = [] } = useQuery<ChildWeeklyRuleReview[]>({
+  const {
+    data: weeklyReviews = [],
+    isLoading: weeklyReviewsLoading,
+    error: weeklyReviewsError,
+    refetch: refetchWeeklyReviews,
+  } = useQuery<ChildWeeklyRuleReview[]>({
     queryKey: ['childWeeklyReviews', selectedTopicId],
     queryFn: () => (selectedTopicId == null ? Promise.resolve([]) : listChildWeeklyReviews(selectedTopicId)),
   });
@@ -433,12 +465,14 @@ export default function ChildPage() {
     confirmMemoryMutation.isPending ||
     rejectMemoryMutation.isPending;
 
+  const ageLabel = formatAge(childMember?.birthDate);
+
   return (
     <div className="child-workbench">
       <header className="child-header">
         <div>
           <h1 className="page-title">小小少年</h1>
-          <p className="muted">2 岁 · {mode === 'rules' ? '规则建立' : '情绪共调'}</p>
+          <p className="muted">{ageLabel ? `${ageLabel} · ` : ''}{mode === 'rules' ? '规则建立' : '情绪共调'}</p>
         </div>
         <div className="child-header-controls">
           <div className="child-mode-switch" role="group" aria-label="小小少年模式">
@@ -468,6 +502,21 @@ export default function ChildPage() {
         </div>
       </header>
 
+      {membersLoaded && childMember == null ? (
+        <section className="panel child-member-guide">
+          <div className="child-section-header">
+            <div>
+              <span className="section-label">小小少年</span>
+              <h2 className="panel-title">小小少年需要先添加孩子成员</h2>
+            </div>
+          </div>
+          <p className="muted">先在家庭成员设置里添加一位孩子成员，再开始记录规则、实验和复盘。</p>
+          <Link className="button button-primary" href="/settings">
+            前往设置
+          </Link>
+        </section>
+      ) : null}
+
       <ChildDecisionSearchPanel childMemberId={childMember?.id ?? null} members={members} aiSettings={aiSettings} />
 
       {mode === 'rules' ? <div className="child-layout">
@@ -478,34 +527,42 @@ export default function ChildPage() {
               <p className="muted">先聚焦一个规则。</p>
             </div>
           </div>
-          {topicsLoading ? <p className="muted">正在读取主题...</p> : null}
-          <div className="child-topic-list">
-            {topics.map((topic) => (
-              <button
-                key={topic.id}
-                className={`child-topic-item ${activeTopic?.id === topic.id ? 'active' : ''}`}
-                type="button"
-                onClick={() => {
-                  setActiveTopicId(topic.id);
-                  setDraft(null);
-                  setEntryDraft(null);
-                  setPlaybookDraft(null);
-                  setEveningDraft(null);
-                  setWeeklyDraft(null);
-                  setWeeklyWeekStart(null);
-                  setCreatedCandidates([]);
-                }}
-              >
-                <span>
-                  <TopicIcon title={topic.title} />
-                </span>
-                <span>
-                  <strong>{topic.title}</strong>
-                  <small>{topic.description || '规则建立'}</small>
-                </span>
-              </button>
-            ))}
-          </div>
+          <QueryState
+            isLoading={topicsLoading}
+            error={topicsError}
+            isEmpty={topics.length === 0}
+            empty="还没有规则主题，先从下方建议创建一个。"
+            errorTitle="主题加载失败"
+            onRetry={() => refetchTopics()}
+          >
+            <div className="child-topic-list">
+              {topics.map((topic) => (
+                <button
+                  key={topic.id}
+                  className={`child-topic-item ${activeTopic?.id === topic.id ? 'active' : ''}`}
+                  type="button"
+                  onClick={() => {
+                    setActiveTopicId(topic.id);
+                    setDraft(null);
+                    setEntryDraft(null);
+                    setPlaybookDraft(null);
+                    setEveningDraft(null);
+                    setWeeklyDraft(null);
+                    setWeeklyWeekStart(null);
+                    setCreatedCandidates([]);
+                  }}
+                >
+                  <span>
+                    <TopicIcon title={topic.title} />
+                  </span>
+                  <span>
+                    <strong>{topic.title}</strong>
+                    <small>{topic.description || '规则建立'}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </QueryState>
           <QuickTopicCreator
             disabled={busy || childMember == null}
             existing={topics}
@@ -570,7 +627,7 @@ export default function ChildPage() {
               })
             }
             onArchive={(playbook) => archivePlaybookMutation.mutate(playbook)}
-            onCreateTask={(playbook) => createTaskMutation.mutate(playbookTaskRequest(playbook))}
+            onCreateTask={(playbook) => createTaskMutation.mutate(playbookTaskRequest(playbook, todayIsoInZone(family?.timezone)))}
             onCreateMemory={(playbook) => playbookMemoryMutation.mutate(playbook)}
           />
 
@@ -595,7 +652,11 @@ export default function ChildPage() {
             topic={activeTopic}
             draft={weeklyDraft}
             reviews={weeklyReviews}
+            reviewsLoading={weeklyReviewsLoading}
+            reviewsError={weeklyReviewsError}
+            onRetryReviews={() => refetchWeeklyReviews()}
             weekStart={weeklyWeekStart}
+            timeZone={family?.timezone}
             currentPlaybook={currentPlaybook}
             currentExperiment={currentExperiment}
             disabled={busy}
@@ -649,16 +710,18 @@ export default function ChildPage() {
             />
           ) : null}
 
-          <EntryTimeline entries={entries} loading={entriesLoading} />
+          <EntryTimeline entries={entries} loading={entriesLoading} error={entriesError} onRetry={() => refetchEntries()} />
         </main>
 
         <aside className="child-ai-panel">
-          <ChildFactsPanel facts={facts} />
+          <ChildFactsPanel facts={facts} loading={factsLoading} error={factsError} onRetry={() => refetchFacts()} />
           <ChildReviewPanel
             activeTopic={activeTopic}
             review={review}
             insight={insight}
             loading={reviewLoading}
+            error={reviewError}
+            onRetry={() => refetchReview()}
             disabled={busy}
             onCreateReview={() => selectedTopicId && reviewMutation.mutate(selectedTopicId)}
             onDraftTask={() => review && draftMutation.mutate(review.id)}
@@ -1176,7 +1239,11 @@ function WeeklyReviewPanel({
   topic,
   draft,
   reviews,
+  reviewsLoading,
+  reviewsError,
+  onRetryReviews,
   weekStart,
+  timeZone,
   currentPlaybook,
   currentExperiment,
   disabled,
@@ -1195,7 +1262,11 @@ function WeeklyReviewPanel({
   topic: ChildGrowthTopic | null;
   draft: ChildWeeklyRuleReviewDraft | null;
   reviews: ChildWeeklyRuleReview[];
+  reviewsLoading: boolean;
+  reviewsError: unknown;
+  onRetryReviews: () => void;
   weekStart: string | null;
+  timeZone: string | null | undefined;
   currentPlaybook: ChildRulePlaybook | null;
   currentExperiment: ChildRuleExperiment | null;
   disabled?: boolean;
@@ -1267,7 +1338,7 @@ function WeeklyReviewPanel({
           onChange={(event) => onWeekStartChange(event.target.value || null)}
         >
           <option value="">最近完整周</option>
-          {completedWeekStarts().slice(1).map((value) => (
+          {completedWeekStarts(timeZone).slice(1).map((value) => (
             <option key={value} value={value}>
               {formatWeekRange(value, addDays(value, 6))}
             </option>
@@ -1344,6 +1415,18 @@ function WeeklyReviewPanel({
         </div>
       ) : null}
 
+      {reviewsLoading || reviewsError ? (
+        <QueryState
+          isLoading={reviewsLoading}
+          error={reviewsError}
+          isEmpty={false}
+          empty={null}
+          errorTitle="周度结论加载失败"
+          onRetry={onRetryReviews}
+        >
+          {null}
+        </QueryState>
+      ) : null}
       {reviews.length > 0 ? (
         <div className="child-weekly-history">
           <span className="section-label">已确认结论</span>
@@ -1535,7 +1618,17 @@ function QuickCapturePanel({
   );
 }
 
-function ChildFactsPanel({ facts }: { facts: ChildTopicFacts | null }) {
+function ChildFactsPanel({
+  facts,
+  loading,
+  error,
+  onRetry,
+}: {
+  facts: ChildTopicFacts | null;
+  loading: boolean;
+  error: unknown;
+  onRetry: () => void;
+}) {
   return (
     <section className="panel child-facts-panel">
       <div className="child-section-header">
@@ -1545,25 +1638,32 @@ function ChildFactsPanel({ facts }: { facts: ChildTopicFacts | null }) {
         </div>
         <CheckCircle2 size={18} />
       </div>
-      {!facts ? (
-        <p className="muted">选择一个规则主题后查看事实。</p>
-      ) : (
-        <>
-          <FactGroup title="近期模式" items={facts.patterns} />
-          <FactGroup title="有效做法" items={facts.workedResponses} />
-          <FactGroup title="卡点" items={facts.stuckPoints} />
-          {facts.taskFeedback.length > 0 ? (
-            <div className="child-fact-feedback">
-              <strong>任务反馈</strong>
-              {facts.taskFeedback.slice(0, 3).map((task) => (
-                <span key={task.id}>
-                  {task.status} · {task.feedbackScore ?? '-'} 分{task.feedbackNote ? ` · ${task.feedbackNote}` : ''}
-                </span>
-              ))}
-            </div>
-          ) : null}
-        </>
-      )}
+      <QueryState
+        isLoading={loading}
+        error={error}
+        isEmpty={!facts}
+        empty="选择一个规则主题后查看事实。"
+        errorTitle="关键事实加载失败"
+        onRetry={onRetry}
+      >
+        {facts ? (
+          <>
+            <FactGroup title="近期模式" items={facts.patterns} />
+            <FactGroup title="有效做法" items={facts.workedResponses} />
+            <FactGroup title="卡点" items={facts.stuckPoints} />
+            {facts.taskFeedback.length > 0 ? (
+              <div className="child-fact-feedback">
+                <strong>任务反馈</strong>
+                {facts.taskFeedback.slice(0, 3).map((task) => (
+                  <span key={task.id}>
+                    {taskStatusLabel(task.status)} · {task.feedbackScore ?? '-'} 分{task.feedbackNote ? ` · ${task.feedbackNote}` : ''}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </QueryState>
     </section>
   );
 }
@@ -1580,45 +1680,58 @@ function FactGroup({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-function EntryTimeline({ entries, loading }: { entries: ChildGrowthEntry[]; loading: boolean }) {
-  if (loading) {
-    return <div className="task-skeleton-row" />;
-  }
-  if (entries.length === 0) {
-    return (
-      <div className="task-empty">
-        <Lightbulb size={19} />
-        <span>记录一次真实规则事件，晚上再生成复盘。</span>
-      </div>
-    );
-  }
+function EntryTimeline({
+  entries,
+  loading,
+  error,
+  onRetry,
+}: {
+  entries: ChildGrowthEntry[];
+  loading: boolean;
+  error: unknown;
+  onRetry: () => void;
+}) {
   return (
-    <div className="child-timeline">
-      {entries.map((entry) => (
-        <article key={entry.id} className="child-entry-row">
-          <time>{shortTime(entry.createdAt)}</time>
-          <span className="child-timeline-dot" />
-          <div className="child-entry-card">
-            <div className="child-entry-field">
-              <span>场景</span>
-              <strong>{entry.scene || '未记录'}</strong>
+    <QueryState
+      isLoading={loading}
+      error={error}
+      isEmpty={entries.length === 0}
+      empty={
+        <>
+          <Lightbulb size={19} />
+          <span>记录一次真实规则事件，晚上再生成复盘。</span>
+        </>
+      }
+      errorTitle="记录加载失败"
+      onRetry={onRetry}
+    >
+      <div className="child-timeline">
+        {entries.map((entry) => (
+          <article key={entry.id} className="child-entry-row">
+            <time>{shortTime(entry.createdAt)}</time>
+            <span className="child-timeline-dot" />
+            <div className="child-entry-card">
+              <div className="child-entry-field">
+                <span>场景</span>
+                <strong>{entry.scene || '未记录'}</strong>
+              </div>
+              <div className="child-entry-field">
+                <span>孩子反应</span>
+                <strong>{entry.childReaction || '未记录'}</strong>
+              </div>
+              <div className="child-entry-field">
+                <span>家长处理</span>
+                <strong>{entry.parentResponse || '未记录'}</strong>
+              </div>
+              <div className="child-entry-field">
+                <span>结果</span>
+                <strong>{entry.outcome || '未记录'}</strong>
+              </div>
             </div>
-            <div className="child-entry-field">
-              <span>孩子反应</span>
-              <strong>{entry.childReaction || '未记录'}</strong>
-            </div>
-            <div className="child-entry-field">
-              <span>家长处理</span>
-              <strong>{entry.parentResponse || '未记录'}</strong>
-            </div>
-            <div className="child-entry-field">
-              <span>结果</span>
-              <strong>{entry.outcome || '未记录'}</strong>
-            </div>
-          </div>
-        </article>
-      ))}
-    </div>
+          </article>
+        ))}
+      </div>
+    </QueryState>
   );
 }
 
@@ -1627,6 +1740,8 @@ function ChildReviewPanel({
   review,
   insight,
   loading,
+  error,
+  onRetry,
   disabled,
   onCreateReview,
   onDraftTask,
@@ -1635,6 +1750,8 @@ function ChildReviewPanel({
   review: ChildRuleReview | null;
   insight: ChildHomeInsight | null | undefined;
   loading: boolean;
+  error: unknown;
+  onRetry: () => void;
   disabled?: boolean;
   onCreateReview: () => void;
   onDraftTask: () => void;
@@ -1646,46 +1763,53 @@ function ChildReviewPanel({
           <span className="section-label">AI 复盘</span>
           <h2 className="panel-title">基于今日记录</h2>
         </div>
-        <button className="button button-secondary icon-button" type="button" onClick={onCreateReview} disabled={disabled || !activeTopic}>
+        <button className="button button-secondary icon-button" type="button" aria-label="刷新复盘" onClick={onCreateReview} disabled={disabled || !activeTopic}>
           <RefreshCw size={15} />
         </button>
       </div>
-      {loading ? <p className="muted">正在读取复盘...</p> : null}
-      {!loading && !review ? (
-        <div className="task-empty">
-          <Sparkles size={18} />
-          <span>{insight?.prompt || '保存记录后生成一次规则复盘。'}</span>
-        </div>
-      ) : null}
-      {review ? (
-        <>
-          {review.decision ? (
-            <div className={`child-decision child-decision-${review.decision}`}>
-              <strong>{decisionLabel(review.decision)}</strong>
-              <span>{review.decisionReason || '基于近期事实和当前实验。'}</span>
+      <QueryState
+        isLoading={loading}
+        error={error}
+        isEmpty={!review}
+        empty={
+          <>
+            <Sparkles size={18} />
+            <span>{insight?.prompt || '保存记录后生成一次规则复盘。'}</span>
+          </>
+        }
+        errorTitle="复盘加载失败"
+        onRetry={onRetry}
+      >
+        {review ? (
+          <>
+            {review.decision ? (
+              <div className={`child-decision child-decision-${review.decision}`}>
+                <strong>{decisionLabel(review.decision)}</strong>
+                <span>{review.decisionReason || '基于近期事实和当前实验。'}</span>
+              </div>
+            ) : null}
+            <ReviewBlock icon={<Lightbulb size={16} />} title="可能原因" items={review.possibleReasons} />
+            <ReviewBlock icon={<CheckCircle2 size={16} />} title="有效做法" items={review.whatWorked} />
+            <ReviewBlock icon={<Sparkles size={16} />} title="明天一个行动" items={[review.tomorrowActionTitle, ...review.tomorrowActionSteps]} />
+            <div className="child-action-draft">
+              <div>
+                <span className="section-label">明日行动</span>
+                <h3>{review.tomorrowActionTitle}</h3>
+                <p className="muted">{review.taskId ? '已确认到任务系统。' : 'AI 生成，确认后才会成为任务。'}</p>
+              </div>
+              {review.taskId ? (
+                <Link href="/tasks" className="button button-soft">
+                  查看任务
+                </Link>
+              ) : (
+                <button className="button button-primary" type="button" onClick={onDraftTask} disabled={disabled}>
+                  确认为任务
+                </button>
+              )}
             </div>
-          ) : null}
-          <ReviewBlock icon={<Lightbulb size={16} />} title="可能原因" items={review.possibleReasons} />
-          <ReviewBlock icon={<CheckCircle2 size={16} />} title="有效做法" items={review.whatWorked} />
-          <ReviewBlock icon={<Sparkles size={16} />} title="明天一个行动" items={[review.tomorrowActionTitle, ...review.tomorrowActionSteps]} />
-          <div className="child-action-draft">
-            <div>
-              <span className="section-label">明日行动</span>
-              <h3>{review.tomorrowActionTitle}</h3>
-              <p className="muted">{review.taskId ? '已确认到任务系统。' : 'AI 生成，确认后才会成为任务。'}</p>
-            </div>
-            {review.taskId ? (
-              <Link href="/tasks" className="button button-soft">
-                查看任务
-              </Link>
-            ) : (
-              <button className="button button-primary" type="button" onClick={onDraftTask} disabled={disabled}>
-                确认为任务
-              </button>
-            )}
-          </div>
-        </>
-      ) : null}
+          </>
+        ) : null}
+      </QueryState>
     </section>
   );
 }
@@ -1827,7 +1951,7 @@ function normalizeWeeklyReviewRequest(request: ChildWeeklyRuleReviewRequest): Ch
   };
 }
 
-function playbookTaskRequest(playbook: ChildRulePlaybook): TaskRequest {
+function playbookTaskRequest(playbook: ChildRulePlaybook, today: string): TaskRequest {
   return {
     title: `今晚：${playbook.actionSteps[0] ?? playbook.title}`,
     description: [
@@ -1841,7 +1965,7 @@ function playbookTaskRequest(playbook: ChildRulePlaybook): TaskRequest {
       .filter(Boolean)
       .join('\n'),
     assignedMemberId: null,
-    dueDate: todayIso(),
+    dueDate: today,
     dueTime: null,
     sourceType: 'manual',
     sourceId: null,
@@ -1875,9 +1999,10 @@ function formatWeekRange(weekStart: string, weekEnd: string) {
   return start + ' - ' + end;
 }
 
-function completedWeekStarts() {
-  const current = new Date();
-  const localToday = new Date(current.getFullYear(), current.getMonth(), current.getDate());
+function completedWeekStarts(timeZone: string | null | undefined) {
+  const today = todayIsoInZone(timeZone);
+  const [year, month, day] = today.split('-').map(Number);
+  const localToday = new Date(year, month - 1, day);
   const daysSinceMonday = (localToday.getDay() + 6) % 7;
   localToday.setDate(localToday.getDate() - daysSinceMonday - 7);
   return Array.from({ length: 8 }, (_, index) => {

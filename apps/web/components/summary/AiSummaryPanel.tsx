@@ -16,6 +16,7 @@ import { AlertTriangle, CheckCircle2, ClipboardList, Copy, PenLine, RefreshCw, S
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { TaskDraftConfirmPanel } from '@/components/tasks/TaskDraftConfirmPanel';
+import { sensitivityLabel } from '@/components/tasks/task-copy';
 import { ApiException } from '@/lib/api-client';
 
 type PanelState =
@@ -364,7 +365,7 @@ function SummaryBody({
                 <strong>{candidate.title}</strong>
                 <p className="muted">{candidate.reason}</p>
                 <span className={`chip ${candidate.sensitivityLevel === 'sensitive' ? 'warning' : ''}`}>
-                  {candidate.sensitivityLevel}
+                  {sensitivityLabel(candidate.sensitivityLevel)}
                 </span>
               </div>
             ))}

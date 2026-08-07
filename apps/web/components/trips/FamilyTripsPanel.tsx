@@ -33,6 +33,7 @@ import {
 } from '@/lib/family-trips';
 import { listFamilyLists } from '@/lib/family-lists';
 import { handleTabKeyDown } from '@/components/ui/accessible-tabs';
+import { QueryState } from '@/components/ui/query-state';
 import { FamilyTripCard } from './FamilyTripCard';
 import { FamilyTripEditor } from './FamilyTripEditor';
 
@@ -229,6 +230,15 @@ export function FamilyTripsPanel({
   const trips = activeTab === 'active'
     ? activeTripsQuery.data ?? []
     : completedTripsQuery.data ?? [];
+  const tripsQuery = activeTab === 'active' ? activeTripsQuery : completedTripsQuery;
+  const tripsLoading =
+    tripsQuery.isLoading || activeListsQuery.isLoading || completedListsQuery.isLoading;
+  const tripsError = tripsQuery.error ?? activeListsQuery.error ?? completedListsQuery.error;
+  const retryTrips = () => {
+    tripsQuery.refetch();
+    activeListsQuery.refetch();
+    completedListsQuery.refetch();
+  };
   const linkedListIds = new Set(
     [...(activeTripsQuery.data ?? []), ...(completedTripsQuery.data ?? [])]
       .flatMap((trip) => trip.preparationLists)
@@ -310,16 +320,22 @@ export function FamilyTripsPanel({
               : '旅行结束后，行程仍会作为家庭记录保留。'}
           </p>
         </div>
-        {trips.length === 0 ? (
-          <div className="panel state-box family-list-empty">
-            <Plane size={20} />
-            <span>
-              {activeTab === 'active'
-                ? '还没有旅行计划。新建一趟旅行，再逐日添加安排。'
-                : '还没有完成的旅行。'}
-            </span>
-          </div>
-        ) : (
+        <QueryState
+          isLoading={tripsLoading}
+          error={tripsError}
+          isEmpty={trips.length === 0}
+          empty={
+            <>
+              <Plane size={20} />
+              <span>
+                {activeTab === 'active'
+                  ? '还没有旅行计划。新建一趟旅行，再逐日添加安排。'
+                  : '还没有完成的旅行。'}
+              </span>
+            </>
+          }
+          onRetry={retryTrips}
+        >
           <div className="family-trip-grid">
             {trips.map((trip) => (
               <FamilyTripCard
@@ -350,7 +366,7 @@ export function FamilyTripsPanel({
               />
             ))}
           </div>
-        )}
+        </QueryState>
       </section>
     </>
   );

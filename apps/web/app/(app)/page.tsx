@@ -23,6 +23,7 @@ import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { TomorrowActionCard } from '@/components/home/TomorrowActionCard';
 import { AiInbox } from '@/components/tasks/AiInbox';
+import { QueryState } from '@/components/ui/query-state';
 import { TaskCard } from '@/components/tasks/TaskCard';
 import { createActionDraft } from '@/lib/action-drafts';
 import { ApiException, api } from '@/lib/api-client';
@@ -43,11 +44,20 @@ export default function HomePage() {
     queryKey: ['members'],
     queryFn: () => api.get<FamilyMember[]>('/members'),
   });
-  const { data: todayTasks = [], isLoading: isLoadingTodayTasks } = useQuery<FamilyTask[]>({
+  const {
+    data: todayTasks = [],
+    isLoading: isLoadingTodayTasks,
+    error: todayTasksError,
+    refetch: refetchTodayTasks,
+  } = useQuery<FamilyTask[]>({
     queryKey: ['tasks', 'today'],
     queryFn: () => listTasks({ scope: 'today' }),
   });
-  const { data: overdueTasks = [] } = useQuery<FamilyTask[]>({
+  const {
+    data: overdueTasks = [],
+    error: overdueTasksError,
+    refetch: refetchOverdueTasks,
+  } = useQuery<FamilyTask[]>({
     queryKey: ['tasks', 'overdue'],
     queryFn: () => listTasks({ scope: 'overdue' }),
   });
@@ -64,19 +74,38 @@ export default function HomePage() {
     suggestionId === null
       ? null
       : sourceTasks.find((task) => task.sourceType === 'ai_suggestion' && task.sourceId === suggestionId) ?? null;
-  const { data: recentJournals = [], isLoading: isLoadingRecentJournals } = useQuery<DailyJournal[]>({
+  const {
+    data: recentJournals = [],
+    isLoading: isLoadingRecentJournals,
+    error: recentJournalsError,
+    refetch: refetchRecentJournals,
+  } = useQuery<DailyJournal[]>({
     queryKey: ['journals', 'recent-home', 7],
     queryFn: () => api.get<DailyJournal[]>('/journals?days=7'),
   });
-  const { data: candidates = [] } = useQuery<MemoryCandidate[]>({
+  const {
+    data: candidates = [],
+    isLoading: isLoadingCandidates,
+    error: candidatesError,
+    refetch: refetchCandidates,
+  } = useQuery<MemoryCandidate[]>({
     queryKey: ['memory-candidates', 'pending'],
     queryFn: () => api.get<MemoryCandidate[]>('/memory-candidates?status=pending'),
   });
-  const { data: recentDays = [], isLoading: isLoadingRecentDays } = useQuery<JournalDayStatus[]>({
+  const {
+    data: recentDays = [],
+    isLoading: isLoadingRecentDays,
+    error: recentDaysError,
+    refetch: refetchRecentDays,
+  } = useQuery<JournalDayStatus[]>({
     queryKey: ['journal-days', 7],
     queryFn: () => api.get<JournalDayStatus[]>('/journals/recent-days?days=7'),
   });
-  const { data: aiSettings } = useQuery<AiSettings>({
+  const {
+    data: aiSettings,
+    isLoading: isLoadingAiSettings,
+    isError: isErrorAiSettings,
+  } = useQuery<AiSettings>({
     queryKey: ['ai-settings'],
     queryFn: () => api.get<AiSettings>('/ai/settings'),
   });
@@ -196,67 +225,97 @@ export default function HomePage() {
             overdueCount={overdueTasks.length}
             members={members}
             isLoading={isLoadingTodayTasks}
+            error={todayTasksError}
+            overdueError={overdueTasksError}
             disabled={taskActionDisabled}
             onComplete={(task, request) => completeMutation.mutateAsync({ task, request })}
             onSkip={(task, request) => skipMutation.mutateAsync({ task, request })}
+            onRetry={() => refetchTodayTasks()}
+            onRetryOverdue={() => refetchOverdueTasks()}
           />
           <MobileFold summary="最近记录">
             <span className="section-label">最近记录</span>
-            {isLoadingRecentJournals ? <p className="muted">正在读取最近记录...</p> : null}
-            {!isLoadingRecentJournals && recentJournals.length === 0 ? (
-              <p className="muted">过去 7 天还没有记录。</p>
-            ) : null}
-            {recentJournals[0] ? (
-              <div className="page-stack">
-                <div>
-                  <h2 className="panel-title">{recentJournals[0].journalDate}</h2>
-                  <p>{recentJournals[0].content}</p>
+            <QueryState
+              isLoading={isLoadingRecentJournals}
+              error={recentJournalsError}
+              isEmpty={recentJournals.length === 0}
+              empty={<p className="muted">过去 7 天还没有记录。</p>}
+              errorTitle="最近记录加载失败"
+              onRetry={() => refetchRecentJournals()}
+            >
+              {recentJournals[0] ? (
+                <div className="page-stack">
+                  <div>
+                    <h2 className="panel-title">{recentJournals[0].journalDate}</h2>
+                    <p>{recentJournals[0].content}</p>
+                  </div>
+                  <div className="chip-row">
+                    {(recentJournals[0].tags ?? []).map((tag) => (
+                      <span key={tag} className="chip">
+                        {tag}
+                      </span>
+                    ))}
+                    {recentJournals[0].mood ? <span className="chip">{recentJournals[0].mood}</span> : null}
+                  </div>
                 </div>
-                <div className="chip-row">
-                  {(recentJournals[0].tags ?? []).map((tag) => (
-                    <span key={tag} className="chip">
-                      {tag}
-                    </span>
-                  ))}
-                  {recentJournals[0].mood ? <span className="chip">{recentJournals[0].mood}</span> : null}
-                </div>
-              </div>
-            ) : null}
+              ) : null}
+            </QueryState>
           </MobileFold>
           <MobileFold summary="过去 7 天状态">
             <h2 className="panel-title">过去 7 天状态</h2>
             <div className="chip-row" aria-label="记录状态示意">
-              {isLoadingRecentDays ? <span className="chip">读取中</span> : null}
-              {recentDays.map((day) => (
-                <span key={day.date} className={`chip ${day.recorded ? 'selected' : ''}`}>
-                  <CalendarDays size={14} />
-                  {formatShortDate(day.date)}
-                  {day.recorded ? `${day.journalCount} 条` : '待补'}
-                </span>
-              ))}
+              <QueryState
+                isLoading={isLoadingRecentDays}
+                error={recentDaysError}
+                empty={null}
+                errorTitle="记录状态读取失败"
+                onRetry={() => refetchRecentDays()}
+              >
+                {recentDays.map((day) => (
+                  <span key={day.date} className={`chip ${day.recorded ? 'selected' : ''}`}>
+                    <CalendarDays size={14} />
+                    {formatShortDate(day.date)}
+                    {day.recorded ? `${day.journalCount} 条` : '待补'}
+                  </span>
+                ))}
+              </QueryState>
             </div>
           </MobileFold>
         </div>
 
         <aside className="page-stack">
           <MobileFold summary={`待确认记忆候选 · ${candidates.length}`}>
-            <Link href="/memory" className="fold-action-link" aria-label="查看记忆候选">
-              <span className="section-label">待确认记忆候选</span>
-              <h2 className="action-title" style={{ color: 'var(--accent)' }}>
-                {candidates.length}
-              </h2>
-              <p className="muted">人工确认后才会进入长期家庭记忆。</p>
-            </Link>
+            <QueryState
+              isLoading={isLoadingCandidates}
+              error={candidatesError}
+              empty={null}
+              errorTitle="记忆候选加载失败"
+              onRetry={() => refetchCandidates()}
+            >
+              <Link href="/memory" className="fold-action-link" aria-label="查看记忆候选">
+                <span className="section-label">待确认记忆候选</span>
+                <h2 className="action-title" style={{ color: 'var(--accent)' }}>
+                  {candidates.length}
+                </h2>
+                <p className="muted">人工确认后才会进入长期家庭记忆。</p>
+              </Link>
+            </QueryState>
           </MobileFold>
           <MobileFold summary="AI Provider">
             <span className="section-label">AI Provider</span>
             <h2 className="panel-title">{formatProvider(aiSettings?.provider)}</h2>
-            <p className="muted">
-              {aiSettings
-                ? `${aiSettings.modelName} · ${aiSettings.cloudAllowed ? '云模型已允许' : '云模型已禁用'}`
-                : '正在读取模型状态...'}
-            </p>
-            {aiSettings ? (
+            {isLoadingAiSettings ? (
+              <p className="muted">权限读取中</p>
+            ) : isErrorAiSettings ? (
+              <div className="chip-row">
+                <span className="chip warning">权限读取失败</span>
+              </div>
+            ) : aiSettings ? (
+              <p className="muted">
+                {`${aiSettings.modelName} · ${aiSettings.cloudAllowed ? '云模型已允许' : '云模型已禁用'}`}
+              </p>
+            ) : null}
+            {aiSettings && !isErrorAiSettings ? (
               <div className="chip-row">
                 <span className={`chip ${aiSettings.apiKeyConfigured ? 'selected' : 'warning'}`}>
                   {aiSettings.apiKeyConfigured ? 'API Key 已配置' : 'API Key 未配置'}
@@ -323,17 +382,25 @@ function HomeTaskPanel({
   overdueCount,
   members,
   isLoading,
+  error,
+  overdueError,
   disabled,
   onComplete,
   onSkip,
+  onRetry,
+  onRetryOverdue,
 }: {
   tasks: FamilyTask[];
   overdueCount: number;
   members: FamilyMember[];
   isLoading: boolean;
+  error?: unknown;
+  overdueError?: unknown;
   disabled?: boolean;
   onComplete: (task: FamilyTask, request: TaskFeedbackRequest) => Promise<unknown>;
   onSkip: (task: FamilyTask, request: TaskFeedbackRequest) => Promise<unknown>;
+  onRetry?: () => void;
+  onRetryOverdue?: () => void;
 }) {
   const visibleTasks = tasks.slice(0, 5);
 
@@ -348,7 +415,15 @@ function HomeTaskPanel({
           查看全部
         </Link>
       </div>
-      {overdueCount > 0 ? (
+      {overdueError ? (
+        <div className="notice">
+          <AlertTriangle size={17} />
+          <span>逾期任务读取失败。</span>
+          <button className="button button-secondary" type="button" onClick={onRetryOverdue}>
+            重试
+          </button>
+        </div>
+      ) : overdueCount > 0 ? (
         <div className="notice">
           <AlertTriangle size={17} />
           <span>{overdueCount} 个逾期任务待处理。</span>
@@ -358,26 +433,31 @@ function HomeTaskPanel({
         </div>
       ) : null}
       <div className="task-list">
-        {isLoading ? [0, 1, 2].map((row) => <div key={row} className="task-skeleton-row" />) : null}
-        {!isLoading && visibleTasks.length === 0 ? (
-          <div className="task-empty">
-            <ClipboardList size={20} />
-            <span>今天还没有任务。可以从 AI 建议转入，或交代一件家里的事。</span>
-          </div>
-        ) : null}
-        {!isLoading
-          ? visibleTasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                members={members}
-                disabled={disabled}
-                showManagementActions={false}
-                onComplete={onComplete}
-                onSkip={onSkip}
-              />
-            ))
-          : null}
+        <QueryState
+          isLoading={isLoading}
+          error={error}
+          isEmpty={visibleTasks.length === 0}
+          empty={
+            <>
+              <ClipboardList size={20} />
+              <span>今天还没有任务。可以从 AI 建议转入，或交代一件家里的事。</span>
+            </>
+          }
+          errorTitle="今日任务加载失败"
+          onRetry={onRetry}
+        >
+          {visibleTasks.map((task) => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              members={members}
+              disabled={disabled}
+              showManagementActions={false}
+              onComplete={onComplete}
+              onSkip={onSkip}
+            />
+          ))}
+        </QueryState>
       </div>
     </section>
   );

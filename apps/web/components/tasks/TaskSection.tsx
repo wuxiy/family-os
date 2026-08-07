@@ -2,6 +2,7 @@
 
 import type { FamilyMember, FamilyTask, TaskFeedbackRequest } from '@family-os/types';
 import type { ReactNode } from 'react';
+import { QueryState } from '@/components/ui/query-state';
 import { TaskCard } from './TaskCard';
 
 export function TaskSection({
@@ -11,6 +12,9 @@ export function TaskSection({
   tasks,
   members,
   disabled,
+  isLoading,
+  error,
+  onRetry,
   onArchive,
   onComplete,
   onEdit,
@@ -22,6 +26,9 @@ export function TaskSection({
   tasks: FamilyTask[];
   members: FamilyMember[];
   disabled?: boolean;
+  isLoading?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
   onArchive: (task: FamilyTask) => Promise<unknown>;
   onComplete: (task: FamilyTask, request: TaskFeedbackRequest) => Promise<unknown>;
   onEdit: (task: FamilyTask) => void;
@@ -34,19 +41,20 @@ export function TaskSection({
         {description ? <p className="muted">{description}</p> : null}
       </div>
       <div className="task-list">
-        {tasks.length === 0 ? <div className="task-empty">{empty}</div> : null}
-        {tasks.map((task) => (
-          <TaskCard
-            key={task.id}
-            task={task}
-            members={members}
-            disabled={disabled}
-            onArchive={onArchive}
-            onComplete={onComplete}
-            onEdit={onEdit}
-            onSkip={onSkip}
-          />
-        ))}
+        <QueryState isLoading={isLoading} error={error} isEmpty={tasks.length === 0} empty={empty} onRetry={onRetry}>
+          {tasks.map((task) => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              members={members}
+              disabled={disabled}
+              onArchive={onArchive}
+              onComplete={onComplete}
+              onEdit={onEdit}
+              onSkip={onSkip}
+            />
+          ))}
+        </QueryState>
       </div>
     </section>
   );
