@@ -1913,7 +1913,9 @@ button {
   border-radius: var(--radius);
   padding: 14px;
   display: grid;
-  grid-template-columns: minmax(120px, 0.95fr) minmax(140px, 1.05fr) minmax(180px, 1.35fr) minmax(130px, 0.95fr);
+  /* .main is capped at 1120px, so the middle track never exceeds ~470px;
+     a four-column template always overflows the card border. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   background: var(--surface);
 }
