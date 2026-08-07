@@ -15,7 +15,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @SpringBootTest
 @AutoConfigureMockMvc(addFilters = false)
 @Testcontainers(disabledWithoutDocker = true)
-@TestPropertySource(properties = "DATABASE_URL=jdbc:tc:postgresql:17-alpine:///familyos")
+@TestPropertySource(properties = {
+        "DATABASE_URL=jdbc:tc:postgresql:17-alpine:///familyos",
+        "spring.datasource.driver-class-name=org.testcontainers.jdbc.ContainerDatabaseDriver",
+        "familyos.owner-password=test-secret"
+})
 class FamilyControllerTest {
 
     @Autowired

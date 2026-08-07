@@ -1,5 +1,6 @@
 package com.familyos.memory;
 
+import com.familyos.family.DataExportService;
 import com.familyos.family.FamilyRepository;
 import com.familyos.journal.DailyJournal;
 import com.familyos.journal.JournalService;
@@ -7,6 +8,7 @@ import com.familyos.shared.web.BusinessException;
 import com.familyos.shared.web.ErrorCode;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.http.ContentDisposition;
@@ -24,11 +26,30 @@ public class ExportController {
     private final FamilyRepository families;
     private final JournalService journals;
     private final MemoryRepository memories;
+    private final DataExportService dataExport;
 
-    public ExportController(FamilyRepository families, JournalService journals, MemoryRepository memories) {
+    public ExportController(FamilyRepository families, JournalService journals, MemoryRepository memories,
+                            DataExportService dataExport) {
         this.families = families;
         this.journals = journals;
         this.memories = memories;
+        this.dataExport = dataExport;
+    }
+
+    /**
+     * Full-family JSON export covering every table. Attachment filename is
+     * date-stamped; content structure is documented in DataExportService.
+     */
+    @GetMapping("/full")
+    public ResponseEntity<String> full() {
+        String json = dataExport.exportFullJson();
+        String date = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.valueOf("application/json; charset=UTF-8"));
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename("familyos-full-export-" + date + ".json")
+                .build());
+        return ResponseEntity.ok().headers(headers).body(json);
     }
 
     @GetMapping("/monthly")

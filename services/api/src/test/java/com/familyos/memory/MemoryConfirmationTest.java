@@ -12,7 +12,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest
 @Testcontainers(disabledWithoutDocker = true)
-@TestPropertySource(properties = "DATABASE_URL=jdbc:tc:postgresql:17-alpine:///familyos")
+@TestPropertySource(properties = {
+        "DATABASE_URL=jdbc:tc:postgresql:17-alpine:///familyos",
+        "spring.datasource.driver-class-name=org.testcontainers.jdbc.ContainerDatabaseDriver",
+        "familyos.owner-password=test-secret"
+})
 class MemoryConfirmationTest {
     @Autowired
     MemoryService memoryService;
@@ -30,15 +34,18 @@ class MemoryConfirmationTest {
         Long candidateId = jdbc.queryForObject(
                 """
                 INSERT INTO memory_candidates (
-                  family_id, source_summary_id, journal_date, source_journal_ids,
+                  family_id, source_summary_id, source_id, journal_date, source_journal_ids,
                   title, content, reason, sensitivity_level, status
-                ) VALUES (?, ?, ?, ARRAY[101]::BIGINT[], '孩子第一次说谢谢', '孩子主动对妈妈说谢谢。', '值得长期保存', 'normal', 'pending')
+                ) VALUES (?, ?, ?, ?, ARRAY[101]::BIGINT[], '孩子第一次说谢谢', '孩子主动对妈妈说谢谢。', '值得长期保存', 'normal', 'pending')
                 RETURNING id
                 """,
                 Long.class,
                 familyId,
                 summaryId,
-                LocalDate.of(2026, 6, 19));
+                summaryId,
+                // 2026-06-20: JournalStalePropagationTest seeds the same table
+                // with 2026-06-19 in the shared jdbc:tc container database.
+                LocalDate.of(2026, 6, 20));
 
         FamilyMemory created = memoryService.confirm(candidateId);
 
@@ -60,6 +67,6 @@ class MemoryConfirmationTest {
                 """,
                 Long.class,
                 familyId,
-                LocalDate.of(2026, 6, 19));
+                LocalDate.of(2026, 6, 20));
     }
 }
