@@ -1,11 +1,9 @@
 package com.familyos.auth;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.familyos.shared.web.BusinessException;
 import com.familyos.shared.web.ErrorCode;
-import jakarta.servlet.http.Cookie;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,35 +13,35 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
-    private final String ownerPassword;
-    private final SessionToken sessionToken;
+    static final String OWNER_ID = "owner";
 
-    public AuthController(@Value("${familyos.owner-password}") String ownerPassword,
-                          SessionToken sessionToken) {
-        this.ownerPassword = ownerPassword;
-        this.sessionToken = sessionToken;
+    private final OwnerPasswordChecker passwordChecker;
+    private final LoginAttemptGuard loginAttemptGuard;
+
+    public AuthController(OwnerPasswordChecker passwordChecker,
+                          LoginAttemptGuard loginAttemptGuard) {
+        this.passwordChecker = passwordChecker;
+        this.loginAttemptGuard = loginAttemptGuard;
     }
 
     @PostMapping("/login")
-    public void login(@Valid @RequestBody LoginRequest req, HttpServletResponse res) {
-        if (!ownerPassword.equals(req.password())) {
+    public void login(@Valid @RequestBody LoginRequest req) {
+        if (loginAttemptGuard.isLocked()) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "尝试次数过多，账号已锁定，请稍后再试");
+        }
+        if (!passwordChecker.matches(req.password())) {
+            loginAttemptGuard.recordFailure();
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "密码错误");
         }
-        Cookie cookie = new Cookie("familyos_token", sessionToken.value());
-        cookie.setHttpOnly(true);
-        cookie.setAttribute("SameSite", "Lax");
-        cookie.setPath("/");
-        cookie.setMaxAge(60 * 60 * 24 * 30);
-        res.addCookie(cookie);
+        loginAttemptGuard.reset();
+        StpUtil.login(OWNER_ID);
     }
 
     @PostMapping("/logout")
-    public void logout(HttpServletResponse res) {
-        Cookie cookie = new Cookie("familyos_token", "");
-        cookie.setHttpOnly(true);
-        cookie.setAttribute("SameSite", "Lax");
-        cookie.setPath("/");
-        cookie.setMaxAge(0);
-        res.addCookie(cookie);
+    public void logout() {
+        // Idempotent: logging out without an active session is a no-op.
+        if (StpUtil.isLogin()) {
+            StpUtil.logout();
+        }
     }
 }

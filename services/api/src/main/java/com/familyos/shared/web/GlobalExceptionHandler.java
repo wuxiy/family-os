@@ -1,5 +1,8 @@
 package com.familyos.shared.web;
 
+import cn.dev33.satoken.exception.SaTokenException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -11,6 +14,14 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(SaTokenException.class)
+    public ResponseEntity<ApiError> handleSaToken(SaTokenException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ApiError(ErrorCode.UNAUTHORIZED.name(), "需要先登录", false));
+    }
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiError> handleBusiness(BusinessException ex) {
@@ -43,8 +54,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleOther(Exception ex) {
+        // Never leak internal exception details to clients; log them server-side instead.
+        log.error("Unhandled server error", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ApiError("INTERNAL_ERROR", ex.getMessage(), false));
+                .body(new ApiError("INTERNAL_ERROR", "服务器开小差了，请稍后重试", true));
     }
 
     private static String validationMessage(Exception ex) {

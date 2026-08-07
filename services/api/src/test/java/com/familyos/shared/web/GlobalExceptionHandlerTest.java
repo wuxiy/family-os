@@ -2,6 +2,7 @@ package com.familyos.shared.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import cn.dev33.satoken.exception.SaTokenException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -39,6 +40,27 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().code()).isEqualTo("AI_PROVIDER_NOT_CONFIGURED");
         assertThat(response.getBody().retryable()).isFalse();
+    }
+
+    @Test
+    void saTokenExceptionReturnsUnauthorized() {
+        var response = handler.handleSaToken(new SaTokenException("not logged in"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().code()).isEqualTo("UNAUTHORIZED");
+        assertThat(response.getBody().retryable()).isFalse();
+    }
+
+    @Test
+    void unknownExceptionNeverLeaksInternalDetails() {
+        var response = handler.handleOther(new IllegalStateException("sensitive sql detail: duplicate key"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().code()).isEqualTo("INTERNAL_ERROR");
+        assertThat(response.getBody().message()).doesNotContain("sensitive");
+        assertThat(response.getBody().message()).isEqualTo("服务器开小差了，请稍后重试");
     }
 
     @Test
