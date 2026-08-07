@@ -17,3 +17,4 @@ services/api/target/
 *.log
 .m2
 .pnpm-store
+.DS_Store

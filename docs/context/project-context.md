@@ -26,6 +26,7 @@ Current stack:
 
 - Web: Next.js 16, React 19, TypeScript, Tailwind 4.
 - API: Maven, JDK 21, Spring Boot 3.5.3, Spring AI DeepSeek starter 1.0.0.
+- Auth: Sa-Token (in-memory sessions, revocable, login-attempt lockout).
 - Data: PostgreSQL 17-compatible schema with Flyway; the remote development
   database is PostgreSQL 18.4 and currently carries a Flyway support warning.
 - AI provider: DeepSeek first; fake AI supported for local smoke verification.
@@ -199,3 +200,41 @@ P1.11 is implemented and verified as the first travel follow-up:
 
 The delivered requirement is
 `docs/requirements/2026-07-30-p1-11-trip-preparation-lists.md`.
+
+P1.12 is implemented as the first release-readiness follow-up from the
+2026-08-06 audit:
+
+- Cloud-AI permission is stored per family in `family_settings` (V13) and can
+  be toggled at runtime from the settings page; the environment variable is
+  only the initial default. All six AI services read the toggle live.
+- `GET /api/v1/export/full` exports every table as one portable JSON
+  document; the monthly Markdown export is unchanged.
+- `POST /api/v1/families/me/data-deletion` irreversibly clears all family
+  business data behind owner-password and typed-confirmation checks, keeping
+  an empty family shell.
+- The delivered requirement is
+  `docs/requirements/2026-08-06-p1-12-data-management-privacy.md`.
+
+P1.14 delivers the product-plan family weekly report:
+
+- New `/report` page and `com.familyos.report` module: manual per-week
+  reports combining local statistics (journal days/entries, tasks
+  completed/skipped, confirmed memories, child rule reviews) with an AI
+  narrative generated only when the runtime cloud permission allows it.
+- Reports persist per (family, week_start) with overwrite on regenerate;
+  week_start is always a Monday computed in the family timezone. No
+  background jobs.
+- V14 `family_weekly_reports`; the table is included in the full export and
+  the delete-all flow.
+- The delivered requirement is
+  `docs/requirements/2026-08-07-p1-14-family-weekly-report.md`.
+
+P1.15 adds the family timeline:
+
+- New `/timeline` page and `com.familyos.timeline` module: a read-only
+  UNION ALL projection unifying journals, confirmed memories, trips, weekly
+  reports and child rule reviews into one reverse-chronological feed.
+- Date-cursor pagination (50 per page, server cap 100) and server-side type
+  filters; each entry links back to its owning surface. No new tables, no AI.
+- The delivered requirement is
+  `docs/requirements/2026-08-07-p1-15-family-timeline.md`.

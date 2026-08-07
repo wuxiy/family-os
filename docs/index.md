@@ -25,6 +25,7 @@ record why decisions changed.
 - `requirements/README.md` - feature specs and requirement index.
 - `plans/README.md` - implementation plans.
 - `testing/README.md` - acceptance records and known-good checks.
+- `audits/` - dated release-readiness and quality audits.
 - `input/README.md` - external references and raw source material.
 - `logs/README.md` - dated decision and work logs.
 
@@ -63,6 +64,14 @@ record why decisions changed.
 - P1.11 is implemented and verified: trips can associate existing preparation
   checklists or create one transactionally, show progress, open the target
   checklist in context, and unlink without changing the checklist lifecycle.
+- P1.12 adds release-readiness data management: runtime cloud-AI permission
+  toggle, full-table JSON export, and double-confirmed full data deletion.
+- P1.14 delivers the promised family weekly report: manual per-week reports
+  with local statistics plus a cloud-permitted AI narrative, persisted per
+  week with history on `/report`.
+- P1.15 adds the family timeline: a read-only `/timeline` feed unifying
+  journals, memories, trips, weekly reports and child rule reviews with
+  cursor pagination and type filters.
   Automated verification, remote PostgreSQL V11 -> V12/API checks and
   desktop/375px browser checks pass.
 - The broader P1.5 Family AI Copilot draft remains future direction for events,

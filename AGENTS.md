@@ -36,6 +36,7 @@ architecture, or implementation.
 - Feature requirements belong in `docs/requirements`.
 - Execution plans belong in `docs/plans`.
 - Verification records belong in `docs/testing`.
+- Audit reports belong in `docs/audits`.
 - Raw references and external product observations belong in `docs/input`.
 - Daily or decision logs belong in `docs/logs`.
 
