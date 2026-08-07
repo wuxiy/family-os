@@ -1,3 +1,3 @@
-# Moved: Implementation Plan
+# 已迁移：实施计划
 
-Canonical document: `docs/plans/2026-06-18-product-architecture-review-implementation-plan.md`
+权威文档：`docs/plans/2026-06-18-product-architecture-review-implementation-plan.md`

@@ -1,53 +1,52 @@
-# P1.12 Family Data Management and Privacy — 2026-08-06
+# P1.12 家庭数据管理与隐私 — 2026-08-06
 
-Source: `docs/audits/2026-08-06-release-readiness-audit.md` §1.2 (privacy
-compliance gap) and §4.4 (missing release-grade capabilities).
+来源：`docs/audits/2026-08-06-release-readiness-audit.md` §1.2（隐私
+合规缺口）与 §4.4（缺失的发布级能力）。
 
-## Scope
+## 范围
 
-1. **Runtime cloud-AI permission toggle.**
-   - Cloud permission is stored in the database (`family_settings`), not only
-     in the `FAMILYOS_AI_CLOUD_ALLOWED` environment variable.
-   - The environment variable becomes the initial default used when no
-     database row exists yet (lazy seeding keeps current first-run behavior).
-   - The settings page can switch it at runtime; the change takes effect
-     immediately across every AI entry point (daily summary, task drafts, AI
-     Inbox, child rule review/weekly review/regulation/decision).
-   - `family_settings.updated_at` records when the user granted or withdrew
-     cloud consent.
+1. **运行时云端 AI 许可开关。**
+   - 云端许可存储在数据库（`family_settings`）中，而不仅存在于
+     `FAMILYOS_AI_CLOUD_ALLOWED` 环境变量中。
+   - 环境变量成为数据库中尚无记录时使用的初始默认值（惰性播种
+     保持当前的首次运行行为不变）。
+   - 设置页面可以在运行时切换该开关；变更立即在所有 AI 入口
+     生效（每日小结、任务草稿、AI 收件箱、小小少年规则复盘/周复盘/
+     公约/决策）。
+   - `family_settings.updated_at` 记录用户授予或撤回云端同意的
+     时间。
 
-2. **Full data export.**
-   - `GET /api/v1/export/full` downloads one JSON document containing every
-     table's rows for the family: members, journals, AI summaries/suggestions,
-     memory candidates and memories, tasks, preparation lists, trips and
-     itinerary, all child-growth module tables, and family settings.
-   - The existing monthly Markdown export stays unchanged.
+2. **完整数据导出。**
+   - `GET /api/v1/export/full` 下载一份 JSON 文档，包含该家庭
+     所有表的数据行：成员、日记、AI 小结/建议、记忆候选与记忆、
+     任务、准备清单、旅行与行程、小小少年模块的全部表，以及家庭设置。
+   - 现有的按月 Markdown 导出保持不变。
 
-3. **Delete all family data.**
-   - `POST /api/v1/families/me/data-deletion` requires the owner password and
-     the exact confirmation text `删除全部数据`.
-   - One transaction deletes all business data in dependency order and removes
-     the `family_settings` row (cloud permission re-seeds from the environment
-     default on next read). The `families` shell row is kept so the app
-     returns to an empty, re-initializable state.
-   - The settings page exposes this as a danger-zone action with password +
-     typed confirmation, then signs the user out.
+3. **删除全部家庭数据。**
+   - `POST /api/v1/families/me/data-deletion` 要求提供所有者密码
+     以及精确的确认文本 `删除全部数据`。
+   - 单个事务按依赖顺序删除全部业务数据，并移除
+     `family_settings` 记录行（下次读取时云端许可会从环境默认值
+     重新播种）。`families` 外壳行被保留，使应用回到空的、
+     可重新初始化的状态。
+   - 设置页面将其暴露为危险区操作，需要密码 + 输入确认文本，
+     完成后使用户登出。
 
-## Acceptance Criteria
+## 验收标准
 
-- Toggling cloud permission off in settings immediately makes every AI entry
-  point fail with `CLOUD_MODEL_DISABLED`; toggling back on restores them.
-- The full export JSON parses cleanly and contains all 23 table keys
-  (22 business tables + `family_settings`).
-- Deletion with a wrong password returns 401; with a wrong confirmation text
-  returns 400; with both correct it empties all business tables while keeping
-  the `families` row, and a second call still succeeds (idempotent on empty).
-- Existing behavior is unchanged for deployments that never touch the new
-  controls (env default seeds the same value as before).
+- 在设置中关闭云端许可后，所有 AI 入口立即以
+  `CLOUD_MODEL_DISABLED` 失败；重新打开后恢复正常。
+- 完整导出的 JSON 可以正常解析，并包含全部 23 个表键
+  （22 张业务表 + `family_settings`）。
+- 使用错误密码删除返回 401；确认文本错误返回 400；两者都正确时
+  清空所有业务表但保留 `families` 行，且再次调用仍然成功
+  （空库上幂等）。
+- 对于从未触碰新控制项的部署，现有行为保持不变（环境默认值
+  播种与之前相同的值）。
 
-## Out of Scope
+## 范围外
 
-- Data import/restore, backup strategy (operations milestone).
-- Soft delete / trash.
-- Per-record deletion beyond what already exists.
-- Consent UX beyond the settings toggle (no first-run dialog).
+- 数据导入/恢复、备份策略（运维里程碑）。
+- 软删除 / 回收站。
+- 超出已有能力的逐条记录删除。
+- 设置开关之外的同意 UX（不做首次运行弹窗）。

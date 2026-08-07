@@ -1,20 +1,20 @@
-# Application Development Workflow
+# 应用开发工作流
 
-1. Read `docs/index.md` and the current requirement.
-2. Confirm whether the change is product, UI, architecture, implementation, or test-only.
-3. Update or create the requirement when behavior changes.
-4. Implement in small slices:
-   - data model and API
-   - shared DTOs
-   - frontend UI
-   - tests and smoke coverage
-5. Update the relevant plan or testing record.
-6. Add a dated log entry when the decision changes the product or architecture.
+1. 阅读 `docs/index.md` 和当前需求。
+2. 确认本次变更属于产品、UI、架构、实现还是仅测试。
+3. 当行为发生变化时，更新或创建对应需求。
+4. 以小切片方式实现：
+   - 数据模型与 API
+   - 共享 DTO
+   - 前端 UI
+   - 测试与冒烟覆盖
+5. 更新相关的计划或测试记录。
+6. 当决策改变了产品或架构时，添加一条带日期的日志条目。
 
-## Quality Gates
+## 质量 Gate
 
-- Product: does this reduce real household coordination or memory load?
-- UI: is the primary action clear within 3 seconds?
-- Architecture: does this preserve modular monolith boundaries?
-- AI: is every model output structured, auditable, and confirmable?
-- Privacy: does sensitive or AI-disallowed content stay out of prompts?
+- 产品：这是否减轻了真实的家庭协调或记忆负担？
+- UI：主要操作是否能在 3 秒内看清？
+- 架构：这是否保持了模块化单体的边界？
+- AI：每个模型输出是否都结构化、可审计、可确认？
+- 隐私：敏感内容或 AI 不允许的内容是否被挡在提示词之外？

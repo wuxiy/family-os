@@ -1,3 +1,3 @@
-# Moved: Technical Architecture
+# 已迁移：技术架构
 
-Canonical document: `docs/architecture/system-baseline.md`
+权威文档：`docs/architecture/system-baseline.md`

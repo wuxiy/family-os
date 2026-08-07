@@ -1,19 +1,19 @@
-# Codebase Map
+# 代码库地图
 
-## Top Level
+## 顶层结构
 
 ```text
-apps/web        Next.js Web/PWA experience
-services/api    Maven-built Spring Boot API and AI orchestration
-packages/types  Shared TypeScript DTOs
-infra            Docker Compose and local infrastructure
-docs             Product, architecture, requirements, plans, and logs
-scripts          Acceptance and utility scripts
+apps/web        Next.js Web/PWA 体验
+services/api    Maven 构建的 Spring Boot API 与 AI 编排
+packages/types  共享 TypeScript DTO
+infra           Docker Compose 与本地基础设施
+docs            产品、架构、需求、计划与日志
+scripts         验收与工具脚本
 ```
 
-## Web App
+## Web 应用
 
-Current app routes:
+当前应用路由：
 
 ```text
 /              今日家庭
@@ -26,7 +26,7 @@ Current app routes:
 /login         登录
 ```
 
-Important folders:
+重要目录：
 
 ```text
 apps/web/app
@@ -44,23 +44,25 @@ apps/web/lib
 
 ## API
 
-Current modules:
+当前模块：
 
 ```text
-com.familyos.auth      minimal owner session
-com.familyos.family    family and members
-com.familyos.journal   journals and suggestions
-com.familyos.ai        summary generation and prompt loading
-com.familyos.memory    candidates, memories, export
-com.familyos.task      family tasks, task drafts, task feedback sync
-com.familyos.list      family preparation lists and list items
-com.familyos.trip      family trips, members, dated itinerary records and preparation-list associations
-com.familyos.copilot   task/list/question action drafts
-com.familyos.child     child growth topics, entries, rule experiments, rule playbooks, facts, reviews, emotion co-regulation, and decision memory
-com.familyos.shared    config and web errors
+com.familyos.auth      最小化的家庭拥有者会话
+com.familyos.family    家庭与成员
+com.familyos.journal   记录与建议
+com.familyos.ai        总结生成与提示词加载
+com.familyos.memory    候选、记忆、导出
+com.familyos.task      家庭任务、任务草稿、任务反馈同步
+com.familyos.list      家庭准备清单与清单项
+com.familyos.trip      家庭旅行、成员、带日期的行程记录与准备清单关联
+com.familyos.copilot   任务/清单/问答行动草稿
+com.familyos.child     儿童成长主题、条目、规则实验、规则手册、事实、复盘、情绪协同调节与决策记忆
+com.familyos.report    家庭周报（统计 + AI 叙事）
+com.familyos.timeline  家庭时间线（只读联合投影）
+com.familyos.shared    配置与 Web 错误
 ```
 
-Backend build interface:
+后端构建接口：
 
 ```text
 services/api/pom.xml
@@ -69,9 +71,9 @@ mvn test
 mvn package -DskipTests
 ```
 
-Later P1.5 planned modules:
+P1.5 后续规划的模块：
 
 ```text
-com.familyos.action      future events and routines
-com.familyos.preference  family preferences
+com.familyos.action      未来的事件与例行事项
+com.familyos.preference  家庭偏好
 ```

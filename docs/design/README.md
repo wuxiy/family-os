@@ -1,11 +1,11 @@
-# Design
+# 设计
 
-Stable product and UI owner docs live here.
+稳定的产品与 UI Owner 文档存放在这里。
 
-- `product-plan.md` - product vision, modules, roadmap, AI agent direction.
-- `app-overview.md` - Web/PWA information architecture, UI tone, components, and
-  Impeccable review checklist.
+- `product-plan.md` - 产品愿景、模块、路线图、AI 智能体方向。
+- `app-overview.md` - Web/PWA 信息架构、UI 基调、组件，以及
+  Impeccable 评审检查清单。
 
-The current UI direction is a quiet, credible family workbench. Do not introduce
-marketing landing pages, generic AI SaaS gradients, childlike cartoon styling, or
-card-heavy dashboards into the P1/P1.5 workflow.
+当前的 UI 方向是安静、可信的家庭工作台。不要把营销落地页、
+通用 AI SaaS 渐变、幼稚的卡通风格，或卡片堆叠的仪表盘引入
+P1/P1.5 工作流。

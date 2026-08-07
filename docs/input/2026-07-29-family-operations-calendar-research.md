@@ -1,113 +1,109 @@
-# Family Operations Calendar Research
+# 家庭事务日历调研
 
-> Date: 2026-07-29
-> Purpose: choose the next FamilyOS iteration after P1.9 without prematurely
-> building a full calendar or collaboration product
+> 日期：2026-07-29
+> 目的：在不过早构建完整日历或协作产品的前提下，
+> 为 P1.9 之后的 FamilyOS 迭代选定方向
 
-## 1. Research Question
+## 1. 调研问题
 
-P1.9 added one confirmed preparation-list object to the existing task-based AI
-Inbox. The next decision is whether FamilyOS should:
+P1.9 在现有的基于任务的 AI 收件箱中增加了一个已确认的准备清单对象。
+下一个决策是 FamilyOS 应当：
 
-1. add family events;
-2. deepen lists with templates or preferences;
-3. aggregate existing tasks and lists into a daily plan;
-4. return to another child-growth topic; or
-5. start collaboration, reminders or external integrations.
+1. 增加家庭事件；
+2. 用模板或偏好来深化清单；
+3. 把现有任务和清单聚合成每日计划；
+4. 回到另一个儿童成长主题；或者
+5. 开始协作、提醒或外部集成。
 
-The target remains one private household with one owner account. Market feature
-parity is not the goal; the next slice must create a measurable family loop with
-small implementation and privacy cost.
+目标仍然是一个单一所有者账号的私人家庭。市场功能对齐不是目标；
+下一个切片必须以较小的实现成本和隐私成本，形成一个可衡量的家庭闭环。
 
-## 2. External Findings
+## 2. 外部发现
 
-### 2.1 Family calendars are primarily awareness surfaces
+### 2.1 家庭日历首先是感知（awareness）界面
 
-Research across 44 families found that household calendars are used for
-coordination and shared awareness, with different families centralizing or
-distributing the calendaring role differently. The important product lesson is
-that the calendar is not just event storage; it is a visible answer to “who is
-doing what, when and where.”
+一项覆盖 44 个家庭的研究发现，家庭日历用于协调与共享感知，
+不同家庭在集中式还是分布式地承担日历维护角色上各不相同。
+重要的产品启示是：日历不只是事件存储；它是对“谁在何时何地做什么”
+这一问题的可见回答。
 
-Source:
-[Microsoft Research, “The Calendar is Crucial”](https://www.microsoft.com/en-us/research/publication/the-calendar-is-crucial-coordination-and-awareness-through-the-family-calendar/)
+来源：
+[Microsoft Research，“The Calendar is Crucial”](https://www.microsoft.com/en-us/research/publication/the-calendar-is-crucial-coordination-and-awareness-through-the-family-calendar/)
 
-A later field trial found that digital family calendars were adopted when they
-fit existing routines and were accessible where the family already needed them.
-Adding a technically complete calendar does not create value if it introduces a
-second maintenance routine.
+后续的一项实地试验发现，数字家庭日历之所以被采用，是因为它们契合了
+既有的日常惯例，并且能在家庭本来就需要它们的地方被访问到。
+如果引入的是第二套维护惯例，即使日历在技术上功能完整，也不会创造价值。
 
-Source:
+来源：
 [A Digital Family Calendar in the Home](https://graphicsinterface.org/proceedings/gi2007/gi2007-27/)
 
-### 2.2 Established products combine schedules with a daily agenda
+### 2.2 成熟产品把日程与每日议程结合在一起
 
-Cozi combines a shared, member-coloured calendar with a daily snapshot that
-contains upcoming appointments, current to-dos and recent list items. This
-suggests that the scannable day/week agenda is the useful surface; a month grid
-is not required for the first FamilyOS event slice.
+Cozi 把共享的、按成员着色的日历与一个每日快照结合在一起，
+每日快照包含即将到来的约会、当前待办事项和最近的清单条目。
+这表明可快速浏览的日/周议程才是有用的界面；
+FamilyOS 的第一个事件切片并不需要月视图网格。
 
-Source:
+来源：
 [Cozi Shared Family Calendar](https://www.cozi.com/calendar/)
 
-FamilyWall similarly positions the shared calendar together with grocery lists
-and to-dos. This supports connecting FamilyOS events to the existing Family Plan
-surface rather than adding another primary navigation destination.
+FamilyWall 同样把共享日历与购物清单和待办事项放在一起定位。
+这支持将 FamilyOS 的事件接入现有的家庭计划界面，
+而不是再增加一个主导航目的地。
 
-Source:
+来源：
 [FamilyWall Family Organizer](https://www.familywall.com/)
 
-### 2.3 Mature calendar products expose a large complexity surface
+### 2.3 成熟的日历产品暴露出很大的复杂度面
 
-Google family calendars include shared ownership, member editing and notification
-settings. Apple event creation includes start/end times, locations, travel time,
-invitees, alerts and attachments. These are useful reference fields, but they
-also show why “add a calendar” is not a thin requirement.
+Google 家庭日历包含共享所有权、成员编辑和通知设置。
+Apple 的事件创建包含开始/结束时间、地点、行程时间、
+受邀人、提醒和附件。这些是有用的参考字段，
+但它们也说明“加一个日历”并不是一个轻量的需求。
 
-Sources:
+来源：
 
 - [Google family calendar](https://support.google.com/families/answer/7157782?co=GENIE.Platform%3DDesktop&hl=en-uk)
 - [Apple Calendar event creation](https://support.apple.com/en-gb/guide/iphone/iph3d110f84/ios)
 
-For FamilyOS, reminders, invitations, recurrence, attachments, travel-time
-calculation and external synchronization should remain outside the next slice.
+对 FamilyOS 而言，提醒、邀请、重复、附件、行程时间计算
+和外部同步都应当留在下一个切片之外。
 
-### 2.4 Shared event data needs explicit consent boundaries
+### 2.4 共享事件数据需要明确的同意边界
 
-TimeTree's shared-calendar guidelines enumerate event title, date/time, location,
-participants, notes, comments and images as shared information, and separately
-describe consent for AI-based processing. FamilyOS is still single-owner, but its
-event model should retain sensitivity and visible cloud permission from the
-start rather than retrofitting those boundaries later.
+TimeTree 的共享日历指南将事件标题、日期/时间、地点、参与者、
+备注、评论和图片列为共享信息，并单独描述了基于 AI 处理的同意。
+FamilyOS 目前仍是单所有者产品，但其事件模型应从一开始就保留
+敏感性与可见的云端 AI 许可，而不是事后再补这些边界。
 
-Source:
+来源：
 [TimeTree Shared Calendar Guidelines](https://timetreeapp.com/intl/en/terms/shared-calendar-guidelines)
 
-### 2.5 Scheduling automation needs structured fallback
+### 2.5 日程自动化需要结构化的回退机制
 
-Calendar.help's real-world deployment used structured workflows for common
-requests and escalated unusual cases rather than pretending every scheduling
-request could be automated. FamilyOS already has the safer equivalent:
-`question` for ambiguous input and editable drafts before confirmation.
+Calendar.help 的真实部署对常见请求使用结构化工作流，
+对异常情况则升级人工处理，而不是假装每一个日程请求都能自动化。
+FamilyOS 已经有了更安全的等价机制：对模糊输入使用 `question`，
+并在确认前提供可编辑的草稿。
 
-Source:
+来源：
 [Calendar.help: Designing a Workflow-Based Scheduling Agent with Humans in the Loop](https://arxiv.org/abs/1703.08428)
 
-## 3. Candidate Comparison
+## 3. 候选方案对比
 
-| Candidate | Immediate value | Evidence dependency | Complexity | Decision |
+| 候选方案 | 即时价值 | 证据依赖 | 复杂度 | 决策 |
 | --- | --- | --- | --- | --- |
-| One-off family events + 7-day agenda | Makes upcoming commitments visible and completes task/list/time coverage | Needs P1.9 proof that Family Plan is used | Medium | Plan as P1.10 |
-| Daily aggregation of tasks and lists only | Lower implementation cost | Can be tested inside P1.9 self-use | Low | Fold into agenda presentation, not a standalone version |
-| Reusable list templates | Reduces repeated editing | Needs repeated-list evidence from P1.9 | Low-medium | Wait |
-| Explicit family planning preferences | Could improve AI draft quality | Needs measured draft-edit problems and careful sensitivity rules | Medium | Wait |
-| Broader shopping/meal lists | Familiar but generic | No evidence this is the household's largest pain | Medium | Do not prioritize |
-| Full calendar, reminders and sync | High coverage | Requires collaboration, notification and integration decisions | High | Explicitly later |
-| Another child-growth topic | Strong core-product fit | Should be chosen from self-use evidence, not roadmap momentum | Medium-high | Keep as an alternative decision branch |
+| 单次家庭事件 + 7 天议程 | 让即将到来的安排可见，补全任务/清单/时间覆盖 | 需要 P1.9 证明家庭计划确实被使用 | 中 | 规划为 P1.10 |
+| 仅做任务与清单的每日聚合 | 实现成本更低 | 可在 P1.9 自用中验证 | 低 | 并入议程呈现，不做独立版本 |
+| 可复用的清单模板 | 减少重复编辑 | 需要 P1.9 中出现重复清单的证据 | 低-中 | 等待 |
+| 显式的家庭计划偏好 | 可能提升 AI 草稿质量 | 需要量化的草稿编辑问题与谨慎的敏感性规则 | 中 | 等待 |
+| 更广的购物/膳食清单 | 熟悉但通用 | 没有证据表明这是该家庭最大的痛点 | 中 | 不优先 |
+| 完整日历、提醒与同步 | 覆盖面大 | 需要协作、通知与集成方面的决策 | 高 | 明确延后 |
+| 另一个儿童成长主题 | 与核心产品契合度高 | 应从自用证据中选择，而非出于路线图惯性 | 中-高 | 保留为备选决策分支 |
 
-## 4. Recommended Thin Slice
+## 4. 推荐的最薄切片
 
-Plan P1.10 as **Family Time Anchors and 7-Day Agenda**:
+将 P1.10 规划为 **家庭时间锚点与 7 天议程**：
 
 ```text
 natural language or manual entry
@@ -117,45 +113,41 @@ natural language or manual entry
   -> upcoming 7-day agenda
 ```
 
-An event is deliberately smaller than a calendar event:
+事件被刻意设计得比日历事件更小：
 
-- exactly one local family date;
-- optional start and end time on that same date;
-- optional location, notes and involved members;
-- no recurrence, reminders, invitations, conflict resolution, multi-day range or
-  external synchronization;
-- no automatic task or list creation.
+- 恰好一个本地家庭日期；
+- 在同一日期上可选的开始和结束时间；
+- 可选的地点、备注和涉及成员；
+- 没有重复、提醒、邀请、冲突解决、多日区间或外部同步；
+- 不自动创建任务或清单。
 
-The visible product surface remains `/tasks`, shown as Family Plan. The event
-view is an agenda, not a month grid. The home page may show only the next event
-as secondary context below the primary family action.
+可见的产品界面仍然是 `/tasks`，以家庭计划的名称展示。
+事件视图是议程，而不是月视图网格。首页可以只在主要家庭行动下方，
+将下一个事件作为次要上下文展示。
 
-## 5. Activation and Stop Rules
+## 5. 启动与停止规则
 
-P1.10 planning can proceed now, but implementation should not start until:
+P1.10 的规划可以现在开始，但在以下条件满足之前不应开始实现：
 
-1. the real PostgreSQL V9 -> V10 Gate passes;
-2. P1.9 records enough self-use to show that Family Plan is actually opened and
-   preparation lists reduce omissions; and
-3. the owner confirms that one-off events are the next single object.
+1. 真实 PostgreSQL V9 -> V10 的 Gate 通过；
+2. P1.9 积累了足够的自用记录，证明家庭计划确实被打开，
+   且准备清单减少了遗漏；并且
+3. Owner 确认单次事件是下一个单一对象。
 
-Stop or redirect the event direction when:
+出现以下情况时，停止或调整事件方向：
 
-- most candidate events are already maintained in Apple/Google Calendar and
-  duplicate entry creates more work;
-- date/time corrections are frequent enough that manual entry is faster;
-- the agenda is not opened without reminders;
-- the real pain is repeated preparation content rather than schedule visibility.
+- 大多数候选事件已经在 Apple/Google 日历中维护，
+  重复录入带来了更多工作量；
+- 日期/时间纠错频繁到手动录入反而更快；
+- 没有提醒就不会打开议程；
+- 真正的痛点是重复的准备内容，而不是日程可见性。
 
-If duplicate maintenance is the dominant failure, research read-only calendar
-import or `.ics` export before building recurrence or two-way sync. If repeated
-list editing is the dominant failure, prioritize explicit templates/preferences
-instead of events.
+如果重复维护是主要失败模式，在构建重复或双向同步之前，
+先调研只读日历导入或 `.ics` 导出。如果重复的清单编辑是主要失败模式，
+则优先做显式的模板/偏好，而不是事件。
 
-## 6. Research Limitation
+## 6. 调研局限
 
-Official product pages describe feature shape, not proof that those features
-will help this household. The family-calendar studies establish durable
-coordination patterns but are not evidence for FamilyOS adoption. The P1.9 and
-P1.10 self-use Gates therefore remain the source of truth for implementation and
-further expansion.
+官方产品页面描述的是功能形态，而不是这些功能将帮助到本家庭的证据。
+家庭日历研究确立了持久的协调模式，但不是 FamilyOS 采纳的证据。
+因此，P1.9 和 P1.10 的自用 Gate 仍然是实现与进一步扩展的事实来源。

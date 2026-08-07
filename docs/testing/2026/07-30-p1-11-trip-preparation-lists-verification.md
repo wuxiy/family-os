@@ -1,115 +1,94 @@
-# P1.11 Trip Preparation Lists Verification
+# P1.11 旅行准备清单验证
 
-> Date: 2026-07-30
-> Scope: implementation, automated checks, real PostgreSQL Gate and browser Gate
-> Result: passed; Flyway retains a PostgreSQL 18 compatibility warning
+> 日期：2026-07-30
+> 范围：实现、自动化检查、真实 PostgreSQL Gate 与浏览器 Gate
+> 结果：通过；Flyway 仍保留 PostgreSQL 18 兼容性警告
 
-## Delivered
+## 已交付
 
-- Flyway V12 associates family trips with preparation checklists and enforces
-  one-trip ownership for each checklist.
-- `com.familyos.trip` owns association state, active-trip write protection,
-  family isolation, idempotency, ownership conflict handling and the
-  create-and-associate transaction.
-- `com.familyos.list` remains the owner of checklist fields, items, progress and
-  lifecycle.
-- Family Plan trip cards show lightweight checklist summaries and support
-  associating an existing checklist, creating one in context, opening the full
-  checklist and unlinking it without deleting it.
-- Opening a linked checklist switches to the checklist view, prioritizes the
-  target and gives it a restrained visual highlight.
+- Flyway V12 将家庭旅行与准备清单关联，并对每份清单强制实施单一旅行归属。
+- `com.familyos.trip` 负责关联状态、进行中旅行写保护、家庭隔离、幂等性、
+  归属冲突处理以及创建并关联的事务。
+- `com.familyos.list` 仍是清单字段、清单项、进度与生命周期的 Owner。
+- 家庭计划的旅行卡片显示轻量级清单摘要，并支持关联已有清单、在上下文中新建清单、
+  打开完整清单以及在不删除清单的情况下解除关联。
+- 打开已关联的清单会切换到清单视图，将目标清单置顶并赋予克制的视觉高亮。
 
-## Automated Verification
+## 自动化验证
 
-Command:
+命令：
 
 ```bash
 CI=true pnpm verify
 ```
 
-Result:
+结果：
 
-- Frontend lint and TypeScript: passed.
-- Next.js production build: passed.
-- Maven tests: 172 run, 0 failures, 0 errors, 7 environment-dependent skips.
-- Maven package with skipped tests: passed; executable JAR produced.
-- Acceptance shell syntax check: passed.
+- 前端 lint 与 TypeScript：通过。
+- Next.js 生产构建：通过。
+- Maven 测试：运行 172 个，0 失败，0 错误，7 个因环境原因跳过。
+- 跳过测试的 Maven package：通过；产出了可执行 JAR。
+- 验收 shell 语法检查：通过。
 
-Focused trip coverage verifies:
+聚焦的旅行覆盖验证了：
 
-- transactional manual checklist creation and association;
-- idempotent relinking to the same trip and rejection when another trip owns the
-  checklist;
-- rejection for archived checklists and non-active trips;
-- unlinking while preserving the independent checklist and its items.
+- 事务性的手动清单创建与关联；
+- 对同一旅行的幂等重复关联，以及当清单归属另一旅行时的拒绝；
+- 对已归档清单与非进行中旅行的拒绝；
+- 解除关联时保留独立清单及其清单项。
 
-## Real PostgreSQL And API Gate
+## 真实 PostgreSQL 与 API Gate
 
-Environment:
+环境：
 
-- Remote PostgreSQL 18.4 development database.
-- Local Spring Boot executable JAR connected through an SSH tunnel.
-- Cloud AI disabled; all P1.11 operations are manual and provider-independent.
+- 远程 PostgreSQL 18.4 开发数据库。
+- 本地 Spring Boot 可执行 JAR 通过 SSH 隧道连接。
+- 云端 AI 已禁用；P1.11 的所有操作均为手动，不依赖任何 AI provider。
 
-Verified:
+已验证：
 
-1. Flyway validated V1 through V11 and applied V12 successfully.
-2. Health and owner login returned 200.
-3. Created two trips and one standalone checklist.
-4. Associated the checklist with the first trip and confirmed a `0 / 1` summary.
-5. Repeated the association without creating a duplicate.
-6. Tried to associate the same checklist with the second trip and received
-   `VALIDATION_ERROR`.
-7. Created a two-item checklist inside the first trip and confirmed it was
-   associated in the same operation.
-8. Completed the trip and confirmed unlinking was rejected, then reopened it.
-9. Unlinked the original checklist and confirmed its item still existed as an
-   independent checklist.
-10. Deleted the exact Gate trips and checklists and confirmed no Gate rows
-    remained.
+1. Flyway 校验 V1 至 V11 并成功应用 V12。
+2. 健康检查与 Owner 登录返回 200。
+3. 创建了两次旅行与一份独立清单。
+4. 将清单关联到第一次旅行，并确认摘要显示 `0 / 1`。
+5. 重复执行同一关联操作，未产生重复记录。
+6. 尝试将同一清单关联到第二次旅行，收到 `VALIDATION_ERROR`。
+7. 在第一次旅行内创建了一份含两项的清单，并确认其在同一操作中完成关联。
+8. 完成旅行后确认解除关联被拒绝，随后重新打开该旅行。
+9. 解除原清单的关联，并确认其清单项仍作为独立清单存在。
+10. 删除了本次 Gate 所用的确切旅行与清单，并确认没有任何 Gate 数据行残留。
 
-The temporary Gate role was dropped after `REASSIGN OWNED`; the V12 association
-table is owned by the stable `familyos` role. Local ports 3000, 15432 and 18080
-were closed after verification.
+临时 Gate 角色在执行 `REASSIGN OWNED` 后已删除；V12 关联表归属稳定的
+`familyos` 角色。本地端口 3000、15432 与 18080 在验证后已关闭。
 
-Flyway warns that the current dependency has tested PostgreSQL support through
-version 17. PostgreSQL 18.4 migration and runtime behavior passed, but the
-dependency warning remains release follow-up.
+Flyway 警告当前依赖仅测试过最高到 PostgreSQL 17 的支持。PostgreSQL 18.4
+的迁移与运行时行为已通过，但该依赖警告仍是发布前的跟进事项。
 
-## Browser Gate
+## 浏览器 Gate
 
-Environment:
+环境：
 
-- Codex in-app browser.
-- Local Next.js development server and local Spring Boot API.
-- API connected to the remote PostgreSQL 18.4 database.
-- Real API workflow at the desktop application window and 375 x 812 mobile
-  viewport.
-- Additional 1280 x 900 exact responsive-layout check with representative local
-  API state.
+- Codex 应用内浏览器。
+- 本地 Next.js 开发服务器与本地 Spring Boot API。
+- API 连接到远程 PostgreSQL 18.4 数据库。
+- 在桌面应用窗口与 375 x 812 移动视口下执行真实 API 工作流。
+- 另以代表性的本地 API 状态做了 1280 x 900 的精确响应式布局检查。
 
-Verified:
+已验证：
 
-1. Opened Family Plan directly in the travel view.
-2. Opened one active trip's checklist manager and chose “新建准备清单”.
-3. Confirmed the trip title, trip start date, `packing` type and sensitivity
-   were prefilled, then added “身份证” and “儿童常用药”.
-4. Created and associated the checklist; the trip summary showed `0 / 2`.
-5. Opened the checklist from the trip; the checklist view selected the active
-   range, placed the target first and highlighted it.
-6. Completed one item and returned to the trip; the summary refreshed to
-   `1 / 2` and 50%.
-7. Unlinked the checklist and confirmed the trip returned to zero associations
-   while the checklist and its completed item remained.
-8. At 375 x 812, document width equaled viewport width and all checklist actions
-   remained reachable.
-9. At 1280 x 900, document width equaled viewport width and the trip, summary,
-   progress and actions rendered without clipping.
-10. No framework error overlay, browser console error or browser console warning
-    appeared in either responsive check.
+1. 直接在旅行视图打开家庭计划。
+2. 打开一个进行中旅行的清单管理器，选择“新建准备清单”。
+3. 确认旅行标题、旅行开始日期、`packing` 类型与敏感度均已预填，
+   然后添加了“身份证”和“儿童常用药”。
+4. 创建并关联清单；旅行摘要显示 `0 / 2`。
+5. 从旅行中打开清单；清单视图选中进行中的区间，将目标清单置顶并高亮。
+6. 完成一个清单项并返回旅行；摘要刷新为 `1 / 2` 与 50%。
+7. 解除清单关联，并确认旅行回到零关联，而清单及其已完成的清单项仍然保留。
+8. 在 375 x 812 下，文档宽度等于视口宽度，所有清单操作均保持可达。
+9. 在 1280 x 900 下，文档宽度等于视口宽度，旅行、摘要、进度与操作渲染无裁切。
+10. 两次响应式检查中均未出现框架错误遮罩、浏览器控制台错误或警告。
 
-## Remaining Product Evidence
+## 剩余产品证据
 
-The implementation Gate is complete. The next evidence is actual travel use:
-whether a linked preparation checklist reduces omissions and whether the next
-planning slice should be one-off family time anchors or read-only calendar export.
+实现 Gate 已完成。下一项证据是真实的旅行使用：关联的准备清单是否能减少遗漏，
+以及下一个规划切片应是一次性的家庭时间锚点还是只读日历导出。

@@ -1,3 +1,3 @@
-# Moved: Product Plan
+# 已迁移：产品计划
 
-Canonical document: `docs/design/product-plan.md`
+权威文档：`docs/design/product-plan.md`

@@ -1,54 +1,54 @@
-# P1.5C Gate Verification
+# P1.5C Gate 验证
 
-Date: 2026-07-09
+日期：2026-07-09
 
-Scope:
+范围：
 
-- P1.5C child rule loop after local services were started.
-- API loop: topic -> experiment -> entry -> review -> task feedback -> facts -> memory candidate.
-- Browser loop: `/child` authenticated render and natural-language record input state.
+- 本地服务启动后的 P1.5C 儿童规则闭环。
+- API 闭环：主题 -> 实验 -> 记录 -> 复盘 -> 任务反馈 -> 事实 -> 记忆候选。
+- 浏览器闭环：`/child` 登录态渲染与自然语言记录输入状态。
 
-Environment:
+环境：
 
-- Web: `http://localhost:3000`
-- API: `http://127.0.0.1:18080/api/v1`
-- PostgreSQL: local OrbStack database on port `5432`
-- AI: fake response enabled for local verification
-- Browser: in-app Browser, default desktop viewport
+- Web：`http://localhost:3000`
+- API：`http://127.0.0.1:18080/api/v1`
+- PostgreSQL：本地 OrbStack 数据库，端口 `5432`
+- AI：本地验证使用假响应
+- 浏览器：内置 Browser，默认桌面视口
 
-API Gate result:
+API Gate 结果：
 
-- Created and verified topic `Gate睡前规则-1783563744041` (`topicId=2`).
-- Verified active experiment exists (`experimentId=1`).
-- Verified one child rule entry exists for the topic.
-- Verified facts include one recent entry and one task feedback item.
-- Verified latest review exists (`latestReviewId=2`, `decision=continue`).
-- Verified pending memory candidate exists:
+- 创建并验证了主题 `Gate睡前规则-1783563744041`（`topicId=2`）。
+- 验证了存在进行中的实验（`experimentId=1`）。
+- 验证了该主题下存在一条儿童规则记录。
+- 验证了事实包含一条最近记录和一条任务反馈。
+- 验证了最新复盘存在（`latestReviewId=2`，`decision=continue`）。
+- 验证了存在待确认记忆候选：
   - `id=1`
   - `sourceType=child_rule_review`
   - `sourceId=2`
   - `title=规则建立进展：Gate睡前规则-1783563744041`
 
-Browser Gate result:
+浏览器 Gate 结果：
 
-- `/child` redirected to login, then authenticated with the local owner password.
-- Page identity passed: URL became `http://localhost:3000/child`, title `FamilyOS`.
-- Nonblank render passed: page showed 小小少年, the Gate topic, current experiment,
-  recent facts, AI review, task draft, and memory candidate actions.
-- Framework overlay check passed: no Next.js or application error overlay was detected.
-- Console health passed: no `error` or `warn` logs were present.
-- Interaction proof passed:
-  - Clicked `添加记录`.
-  - Entered a temporary natural-language child rule record.
-  - Verified `生成结构化草稿` changed from disabled to enabled.
-  - Did not submit or create new data through the browser.
-  - Cleared the temporary input with keyboard selection/delete after the check.
+- `/child` 先重定向到登录页，随后用本地 owner 密码完成登录。
+- 页面身份通过：URL 变为 `http://localhost:3000/child`，标题为 `FamilyOS`。
+- 非空渲染通过：页面显示了小小少年、Gate 主题、当前实验、最近事实、
+  AI 复盘、任务草稿和记忆候选操作。
+- 框架遮罩检查通过：未检测到 Next.js 或应用错误遮罩。
+- 控制台健康检查通过：没有 `error` 或 `warn` 日志。
+- 交互验证通过：
+  - 点击了 `添加记录`。
+  - 输入了一条临时自然语言儿童规则记录。
+  - 验证了 `生成结构化草稿` 从禁用变为可用。
+  - 未通过浏览器提交或创建新数据。
+  - 检查完成后用键盘全选/删除清除了临时输入。
 
-Notes:
+备注：
 
-- `domSnapshot()` failed in the current Browser runtime with
-  `TypeError: o.incrementalAriaSnapshot is not a function`, so the browser
-  checks used read-only DOM evaluation plus locator interactions.
-- Docker verification was not run, per the project rule that Docker verification
-  is manual unless explicitly requested.
-- Mobile viewport was not covered in this Gate pass.
+- `domSnapshot()` 在当前 Browser 运行时报错
+  `TypeError: o.incrementalAriaSnapshot is not a function`，因此浏览器
+  检查改用只读 DOM 求值加 locator 交互。
+- 未运行 Docker 验证，遵循项目规则：除非明确要求，否则 Docker 验证为
+  手动进行。
+- 本次 Gate 未覆盖移动端视口。

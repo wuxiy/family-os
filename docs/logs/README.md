@@ -1,9 +1,9 @@
-# Logs
+# 日志
 
-Use logs for dated decision notes and work summaries. Logs are historical context,
-not the source of truth when they conflict with owner docs.
+日志用于记录带日期的决策备注和工作总结。日志是历史上下文，
+当与 Owner 文档冲突时，不是事实来源。
 
-Current logs:
+当前日志：
 
 - `2026/2026-07-02.md`
 - `2026/2026-07-03.md`

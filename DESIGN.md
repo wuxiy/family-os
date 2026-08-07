@@ -1,3 +1,3 @@
-# Moved: App Design
+# 已迁移：应用设计
 
-Canonical document: `docs/design/app-overview.md`
+权威文档：`docs/design/app-overview.md`

@@ -1,52 +1,53 @@
-# P1.13 Frontend Experience Hardening Verification — 2026-08-07
+# P1.13 前端体验加固验证 — 2026-08-07
 
-Scope: pure-UX fixes from
-`docs/audits/2026-08-06-release-readiness-audit.md` frontend findings
-B1/B2, H1–H7, M2/M7. Toolchain (ESLint/CI/e2e) deliberately excluded.
+范围：来自
+`docs/audits/2026-08-06-release-readiness-audit.md` 前端发现的
+纯体验修复：B1/B2、H1–H7、M2/M7。工具链（ESLint/CI/e2e）有意排除在外。
 
-## Delivered
+## 已交付
 
-- **Unified query states (B1)**: new `components/ui/query-state.tsx`
-  (loading / error card with retry / empty / content). Integrated on the home
-  page (today+overdue tasks, recent journals, memory candidates, 7-day
-  chips), tasks page (`TaskSection` gained `isLoading`/`error`/`onRetry`,
-  no more empty-state flash), memory page, trips panel (4 queries), and the
-  child page (topics, entry timeline, facts, AI review, weekly reviews).
-- **Route fallbacks (B2)**: `app/(app)/error.tsx` (retry + home),
-  `app/not-found.tsx` (Chinese 404), `app/(app)/loading.tsx`.
-- **Login error classification (H7)**: `NETWORK_ERROR` / `UNAUTHORIZED`
-  (backend message passthrough, incl. lockout text) / generic 500 message.
-- **Child-member onboarding card (H5)**: `/child` shows a guide card linking
-  to /settings when no child member exists (gated on query success, no flash).
-- **Cloud-permission tri-state (H6)**: AiInbox and the home sidebar show
-  "权限读取中/权限读取失败" and disable submission while the permission query
-  is unresolved; failure no longer renders as "allowed".
-- **Dynamic child age (H4)**: `formatAge()` in `lib/date.ts`; the hardcoded
-  "2 岁" is gone.
-- **Family-timezone "today" (H3)**: `todayIsoInZone()`; used by the child
-  page's week computation and playbook task dates. Home page needs no change —
-  the server already computes today/overdue in the family timezone.
-- **Keyboard focus (H1)**: global `:focus-visible` outline for
-  `.button/.chip/.task-tab/.icon-button/.select`.
-- **aria-labels (H2)**: journal edit/delete icon buttons, child AI-review
-  refresh button.
-- **Enum labels (M2)**: sensitivity levels and task statuses render via
-  `sensitivityLabel()`/`taskStatusLabel()` everywhere the audit flagged.
-- **Confirm pattern (M7)**: `window.confirm` replaced by sonner confirm
-  toasts on journal and memory deletions.
+- **统一查询状态（B1）**：新增 `components/ui/query-state.tsx`
+  （加载中 / 带重试的错误卡片 / 空态 / 内容）。已接入首页
+  （今日+逾期任务、近期日记、记忆候选、7 天 chips）、任务页
+  （`TaskSection` 新增 `isLoading`/`error`/`onRetry`，
+  不再出现空态闪烁）、记忆页、出行面板（4 个查询）以及
+  小小少年页（话题、记录时间线、事实、AI 回顾、每周回顾）。
+- **路由兜底（B2）**：`app/(app)/error.tsx`（重试 + 回首页）、
+  `app/not-found.tsx`（中文 404）、`app/(app)/loading.tsx`。
+- **登录错误分类（H7）**：`NETWORK_ERROR` / `UNAUTHORIZED`
+  （透传后端消息，含锁定提示文案）/ 通用 500 消息。
+- **孩子成员引导卡片（H5）**：当不存在孩子成员时，`/child` 显示
+  引导卡片并链接到 /settings（以查询成功为门槛，不闪烁）。
+- **云端许可三态（H6）**：AI 收件箱与首页侧边栏在许可查询
+  未决时显示「权限读取中/权限读取失败」并禁用提交；查询失败
+  不再渲染为「已允许」。
+- **动态孩子年龄（H4）**：`lib/date.ts` 中的 `formatAge()`；
+  硬编码的「2 岁」已移除。
+- **家庭时区的「今天」（H3）**：`todayIsoInZone()`；用于小小少年页的
+  周计算与 playbook 任务日期。首页无需改动 ——
+  服务端已按家庭时区计算今日/逾期。
+- **键盘焦点（H1）**：为
+  `.button/.chip/.task-tab/.icon-button/.select` 提供全局
+  `:focus-visible` 轮廓。
+- **aria-label（H2）**：日记编辑/删除图标按钮、小小少年 AI 回顾
+  刷新按钮。
+- **枚举文案（M2）**：敏感级别与任务状态在审计标记的所有位置
+  通过 `sensitivityLabel()`/`taskStatusLabel()` 渲染。
+- **确认模式（M7）**：日记与记忆删除中的 `window.confirm`
+  已替换为 sonner 确认 toast。
 
-## Checks
+## 检查
 
-- `pnpm --filter @family-os/web typecheck`: clean (0 errors).
-- `CI=true pnpm verify`: tsc lint, Next.js production build, `mvn test` (183
-  green, Docker-dependent 17 skipped without `-Dapi.version`), JAR packaging,
-  smoke syntax — **all passed**.
-- No backend changes in this slice; Maven suite untouched.
+- `pnpm --filter @family-os/web typecheck`：干净通过（0 错误）。
+- `CI=true pnpm verify`：tsc lint、Next.js 生产构建、`mvn test`（183
+  个全绿，未传 `-Dapi.version` 时跳过 17 个依赖 Docker 的测试）、
+  JAR 打包、冒烟语法 —— **全部通过**。
+- 本切片无后端改动；Maven 测试套件未触碰。
 
-## Manual / Deferred
+## 手动 / 暂缓项
 
-- Browser pass recommended in the next self-use session: API-down error cards
-  on home/tasks/memory/trips/child; login under 401/500/offline; /child guide
-  card; 375px confirm toasts.
-- Deferred per plan: ESLint/CI/e2e, CSP headers, Docker build args,
-  deep-link flicker (M6), PWA PNG icons.
+- 建议在下一次自用会话进行浏览器走查：首页/任务/记忆/出行/小小少年页
+  在 API 不可用时的错误卡片；401/500/离线场景下的登录；/child 引导
+  卡片；375px 下的确认 toast。
+- 按计划暂缓：ESLint/CI/e2e、CSP 头、Docker 构建参数、
+  深链闪烁（M6）、PWA PNG 图标。

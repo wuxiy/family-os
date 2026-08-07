@@ -1,15 +1,15 @@
-# P1.5D Phase A Verification
+# P1.5D Phase A 验证
 
-Date: 2026-07-09
+日期：2026-07-09
 
-Scope:
+范围：
 
-- Child rule playbook data model.
-- Child rule review playbook linkage.
-- Java repository/model compile.
-- Shared TypeScript DTO compile.
+- 儿童规则剧本数据模型。
+- 儿童规则复盘与剧本的关联。
+- Java repository/model 编译。
+- 共享 TypeScript DTO 编译。
 
-Commands run:
+运行的命令：
 
 ```bash
 mvn -q -DskipTests compile
@@ -19,9 +19,9 @@ mvn -q test-compile
 git diff --check
 ```
 
-Result:
+结果：
 
-- All commands above passed.
-- Docker verification was not run.
-- P1.5C browser and API Gate verification was run separately after local
-  services were started. See `2026/07-09-p1-5c-gate-verification.md`.
+- 以上命令全部通过。
+- 未运行 Docker 验证。
+- 本地服务启动后，P1.5C 浏览器与 API Gate 验证已单独运行。
+  见 `2026/07-09-p1-5c-gate-verification.md`。

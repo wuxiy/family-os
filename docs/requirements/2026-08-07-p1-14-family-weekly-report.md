@@ -1,36 +1,36 @@
-# P1.14 Family Weekly Report — 2026-08-07
+# P1.14 家庭周报 — 2026-08-07
 
-Source: `docs/design/product-plan.md` P0 item 7 (家庭周报) and Phase 1 delivery
-list; audit `docs/audits/2026-08-06-release-readiness-audit.md` §4.3.
+来源：`docs/design/product-plan.md` P0 第 7 项（家庭周报）与 Phase 1
+交付清单；审计 `docs/audits/2026-08-06-release-readiness-audit.md` §4.3。
 
-## Scope
+## 范围
 
-- New `/report` page with a per-week family report.
-- A report combines:
-  - **Local statistics** (always available, cloud-independent): journal days
-    and entry count, tasks completed/skipped during the week (by feedback
-    time), confirmed family memories, child rule reviews.
-  - **AI narrative** (only when cloud permission is on and a provider is
-    configured): highlights, points of attention, next-week suggestions.
-- Manual generation only — a button per week; regenerating the same week
-  overwrites (`upsert` on `(family_id, week_start)`), matching `ai_summaries`
-  persistence semantics. No background jobs.
-- Week boundaries use the family timezone; `week_start` is always a Monday.
-- History list of recent reports (12) with week switching.
-- Delete one week's report (parity with daily summary delete).
-- Mobile navigation keeps five primary tabs; 家庭周报 lives in the "更多"
-  overflow.
+- 新增 `/report` 页面，提供按周维度的家庭报告。
+- 一份报告由以下部分组成：
+  - **本地统计**（始终可用，不依赖云端）：日记天数与条目数、
+    本周完成/跳过的任务（按反馈时间）、已确认的家庭记忆、
+    小小少年规则复盘。
+  - **AI 叙述**（仅在云端 AI 许可开启且已配置服务商时可用）：
+    亮点、需要关注的事项、下周建议。
+- 仅支持手动生成——每周一个按钮；对同一周重新生成会覆盖
+  （在 `(family_id, week_start)` 上 `upsert`），与 `ai_summaries`
+  的持久化语义一致。不做后台任务。
+- 周的边界使用家庭时区；`week_start` 始终是周一。
+- 近期报告（12 份）的历史列表，支持切换周。
+- 删除某一周的报告（与每日小结的删除对齐）。
+- 移动端导航保持五个主标签页；家庭周报放在「更多」
+  溢出菜单中。
 
-## Acceptance Criteria
+## 验收标准
 
-- With cloud permission off, generating produces a stats-only report and the
-  UI states why the narrative is absent; no AI call is attempted.
-- With Fake AI on, generate → view → history list → regenerate (overwrite) →
-  delete all work; duplicate generation never creates a second row.
-- A non-Monday `weekStart` is rejected with 400.
-- All list queries render through `QueryState` (loading/error/empty).
+- 云端许可关闭时，生成产生仅含统计的报告，UI 说明叙述缺失的
+  原因；不会发起任何 AI 调用。
+- 开启 Fake AI 时，生成 → 查看 → 历史列表 → 重新生成（覆盖）→
+  删除全部可用；重复生成绝不会产生第二行。
+- 非周一的 `weekStart` 被拒绝并返回 400。
+- 所有列表查询都通过 `QueryState` 渲染（加载/错误/空）。
 
-## Out of Scope
+## 范围外
 
-- Monthly/yearly reports, automatic/scheduled generation, report
-  export/sharing, notifications, multi-agent architecture.
+- 月度/年度报告、自动/定时生成、报告导出/分享、通知、
+  多智能体架构。

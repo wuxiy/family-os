@@ -1,38 +1,38 @@
-# Product
+# 产品
 
-## Register
+## 登记
 
 product
 
-## Users
+## 用户
 
-FamilyOS is first used by one private household: dad, mom, a 2-year-old child, and grandparents. The direct users are the adult caregivers, usually using the app at night or during small planning windows to record family events, review AI guidance, and decide one concrete next action.
+FamilyOS 首先服务于一个私人家庭：爸爸、妈妈、一个 2 岁的孩子和祖辈。直接用户是成年照护者，他们通常在夜间或零碎的规划间隙使用本应用，记录家庭事件、查看 AI 建议，并决定一个具体的下一步行动。
 
-## Product Purpose
+## 产品目的
 
-FamilyOS is an AI-native family operating system for recording daily family life, understanding growth patterns, turning AI guidance into action, and preserving long-term family memory. Success means the household can record real life in 3-5 minutes, receive one useful next action, execute it, reflect on whether it helped, and gradually build a trustworthy family second brain.
+FamilyOS 是一个 AI 原生的家庭操作系统，用于记录日常家庭生活、理解成长规律、将 AI 建议转化为行动，并保存长期的家庭记忆。成功意味着这个家庭能用 3-5 分钟记录真实生活，获得一个有用的下一步行动，执行它，反思它是否有帮助，并逐步构建一个可信赖的家庭第二大脑。
 
-## Brand Personality
+## 品牌个性
 
-Quiet, warm, clear, restrained, and trustworthy. The interface should feel like a private family workbench and long-term journal, not a generic AI chat product, enterprise dashboard, parenting toy, or medical system.
+安静、温暖、清晰、克制、可信赖。界面应该像一个私密的家庭工作台和长期日记，而不是通用的 AI 聊天产品、企业仪表盘、育儿玩具或医疗系统。
 
-## Anti-references
+## 反参照
 
-- Marketing landing pages before the product experience.
-- Dense dashboard card walls that make family life feel like operations reporting.
-- Childish, cartoonish, gamified, or toy-like visual language.
-- Purple-blue AI SaaS gradients, glassmorphism, glowing blobs, and decorative AI styling.
-- Cold medical software patterns that make sensitive family data feel clinical.
-- AI chat as the only center of the experience.
+- 先于产品体验的营销落地页。
+- 密集的仪表盘卡片墙，让家庭生活感觉像运营报表。
+- 幼稚、卡通、游戏化或玩具式的视觉语言。
+- 紫蓝色 AI SaaS 渐变、玻璃拟态、发光色块和装饰性的 AI 风格。
+- 让敏感家庭数据显得冷冰冰的冰冷医疗软件模式。
+- 以 AI 聊天作为体验的唯一中心。
 
-## Design Principles
+## 设计原则
 
-1. Lead with the next humane action, not with analytics.
-2. Keep family records lightweight enough for tired caregivers.
-3. Treat AI as a coach that drafts and suggests; the family confirms and decides.
-4. Preserve privacy choices and make sensitive states understandable without alarm.
-5. Favor calm, durable interfaces that can be used daily for years.
+1. 以人性化的下一步行动为引领，而不是以数据分析为引领。
+2. 让家庭记录足够轻量，适合疲惫的照护者使用。
+3. 把 AI 当作起草和建议的教练；由家庭来确认和决策。
+4. 尊重隐私选择，让敏感状态可理解而不引起恐慌。
+5. 偏爱平静、耐用的界面，可以年复一年地每天使用。
 
-## Accessibility & Inclusion
+## 无障碍与包容性
 
-Target WCAG AA for text contrast and interactive controls. The UI must work on desktop and mobile browsers, support reduced-motion preferences, avoid color-only state encoding, keep touch targets comfortable, and keep Chinese interface text readable without overflow.
+文本对比度和交互控件以达到 WCAG AA 为目标。UI 必须能在桌面和移动浏览器上工作，支持减弱动画偏好，避免仅用颜色编码状态，保持舒适的触控目标尺寸，并保持中文界面文本可读、不溢出。

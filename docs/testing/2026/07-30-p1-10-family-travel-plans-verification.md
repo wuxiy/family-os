@@ -1,91 +1,87 @@
-# P1.10 Family Travel Plans Verification
+# P1.10 家庭旅行计划验证
 
-> Date: 2026-07-30
-> Scope: implementation, automated checks, real PostgreSQL Gate and browser Gate
-> Result: passed; Flyway retains a PostgreSQL 18 compatibility warning
+> 日期：2026-07-30
+> 范围：实现、自动化检查、真实 PostgreSQL Gate 与浏览器 Gate
+> 结果：通过；Flyway 仍保留 PostgreSQL 18 兼容性警告
 
-## Delivered
+## 已交付
 
-- Flyway V11 adds family trips, trip members and dated itinerary records.
-- `com.familyos.trip` owns family isolation, member validation, date boundaries,
-  stable itinerary ordering, transactions and lifecycle write protection.
-- Family Plan `/tasks` now switches between tasks, lists and trips.
-- Manual trip planning stores title, destination, date range, family members,
-  notes and sensitivity without cloud AI.
-- Active trips support itinerary create/edit/delete and trip editing.
-  Completed trips are read-only until reopened; archived trips are terminal.
+- Flyway V11 新增家庭旅行、旅行成员与按日期记录的行程数据。
+- `com.familyos.trip` 负责家庭隔离、成员校验、日期边界、行程的稳定排序、
+  事务与生命周期写保护。
+- 家庭计划 `/tasks` 现在可以在任务、清单与旅行之间切换。
+- 手动旅行规划在不依赖云端 AI 的情况下保存标题、目的地、日期范围、
+  家庭成员、备注与敏感度。
+- 进行中的旅行支持行程的创建/编辑/删除以及旅行编辑。
+  已完成的旅行在重新打开前为只读；已归档的旅行是终态。
 
-## Automated Verification
+## 自动化验证
 
-Command:
+命令：
 
 ```bash
 CI=true pnpm verify
 ```
 
-Result:
+结果：
 
-- Frontend lint and TypeScript: passed.
-- Next.js production build: passed.
-- Maven tests: 168 run, 0 failures, 0 errors, 7 environment-dependent skips.
-- Maven package with skipped tests: passed; executable JAR produced.
-- Acceptance shell syntax check: passed.
+- 前端 lint 与 TypeScript：通过。
+- Next.js 生产构建：通过。
+- Maven 测试：运行 168 个，0 失败，0 错误，7 个因环境原因跳过。
+- 跳过测试的 Maven package：通过；产出了可执行 JAR。
+- 验收 shell 语法检查：通过。
 
-Focused trip coverage verifies:
+聚焦的旅行覆盖验证了：
 
-- text normalization, member de-duplication and cross-family rejection;
-- trip date range and maximum duration;
-- itinerary date/time boundaries and 200-item limit;
-- completed write protection, reopen and archived terminal behavior;
-- rejecting date edits that would exclude existing itinerary records.
+- 文本归一化、成员去重与跨家庭拒绝；
+- 旅行日期范围与最长时长；
+- 行程的日期/时间边界与 200 条上限；
+- 已完成态写保护、重新打开与已归档终态行为；
+- 拒绝会排除既有行程记录的日期修改。
 
-## Real PostgreSQL Gate
+## 真实 PostgreSQL Gate
 
-Environment:
+环境：
 
-- Remote PostgreSQL 18.4 development database.
-- Local Spring Boot executable JAR connecting directly to the remote database.
-- Cloud AI disabled; trip functions are manual and provider-independent.
+- 远程 PostgreSQL 18.4 开发数据库。
+- 本地 Spring Boot 可执行 JAR 直接连接远程数据库。
+- 云端 AI 已禁用；旅行功能为手动操作，不依赖任何 AI provider。
 
-Verified:
+已验证：
 
-1. Flyway validated V1 through V10 and applied V11 successfully.
-2. Health and owner login returned 200.
-3. Created a trip, added and updated an itinerary record.
-4. Completed the trip and confirmed itinerary writes were rejected.
-5. Reopened the trip, deleted the itinerary and added an untimed record.
-6. Archived the trip and confirmed it remained queryable as archived.
-7. Deleted the exact Gate trip and confirmed no trip or itinerary rows remained.
+1. Flyway 校验 V1 至 V10 并成功应用 V11。
+2. 健康检查与 Owner 登录返回 200。
+3. 创建了一次旅行，新增并更新了一条行程记录。
+4. 完成旅行后确认行程写入被拒绝。
+5. 重新打开旅行，删除该行程并新增了一条无时间的记录。
+6. 归档旅行并确认其仍可作为已归档状态查询。
+7. 删除了本次 Gate 所用的确切旅行，并确认没有任何旅行或行程行残留。
 
-Flyway warns that the current dependency has tested PostgreSQL support through
-version 17. The PostgreSQL 18.4 migration and runtime Gate passed, but the
-dependency should be upgraded or PostgreSQL 17 compatibility evaluated before a
-release baseline is fixed.
+Flyway 警告当前依赖仅测试过最高到 PostgreSQL 17 的支持。PostgreSQL 18.4
+的迁移与运行时 Gate 已通过，但在固定发布基线之前应升级该依赖或评估
+PostgreSQL 17 兼容性。
 
-## Browser Gate
+## 浏览器 Gate
 
-Environment:
+环境：
 
-- Codex in-app browser.
-- Local Next.js development server and local Spring Boot API.
-- API connected to the remote PostgreSQL 18.4 development database.
+- Codex 应用内浏览器。
+- 本地 Next.js 开发服务器与本地 Spring Boot API。
+- API 连接到远程 PostgreSQL 18.4 开发数据库。
 
-Verified at 1280 x 900 and 375 x 812:
+在 1280 x 900 与 375 x 812 两种尺寸下验证：
 
-1. Opened Family Plan directly in the travel view.
-2. Created a trip with destination, date range and notes.
-3. Added a timed itinerary record with location and notes.
-4. Confirmed the trip card showed the date range and one itinerary record.
-5. Confirmed mobile bottom navigation, tabs, card actions and itinerary content
-   remained reachable.
-6. Document width matched viewport width at 375px; no horizontal overflow.
-7. Browser console had no errors or warnings.
-8. Deleted the exact browser Gate trip and confirmed its cascade itinerary rows
-   were also removed.
+1. 直接在旅行视图打开家庭计划。
+2. 创建了一次包含目的地、日期范围与备注的旅行。
+3. 新增了一条包含地点与备注的定时行程记录。
+4. 确认旅行卡片显示了日期范围与一条行程记录。
+5. 确认移动端底部导航、标签页、卡片操作与行程内容均保持可达。
+6. 375px 下文档宽度与视口宽度一致；无水平溢出。
+7. 浏览器控制台无错误或警告。
+8. 删除了本次浏览器 Gate 所用的确切旅行，并确认其级联行程行也被一并删除。
 
-## Remaining Product Evidence
+## 剩余产品证据
 
-The implementation Gate is complete. The next evidence is actual family use:
-whether the first real trip creates enough friction to justify exactly one next
-slice such as trip-to-checklist linkage, one-off family time anchors or read-only
-calendar export.
+实现 Gate 已完成。下一项证据是真实的家庭使用：第一次真实旅行是否会产生足够的
+摩擦，以论证恰好一个后续切片——例如旅行与清单的联动、一次性的家庭时间锚点
+或只读日历导出。

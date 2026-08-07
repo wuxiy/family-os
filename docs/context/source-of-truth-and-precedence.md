@@ -1,30 +1,29 @@
-# Source of Truth and Precedence
+# 事实来源与优先级
 
-When documents conflict, use this order:
+当文档之间发生冲突时，按以下顺序处理：
 
-1. Explicit user instruction in the current conversation.
-2. Active requirement or plan under `docs/requirements` / `docs/plans`.
-3. Accepted ADRs under `docs/adr`.
-4. Stable owner docs under `docs/design`, `docs/architecture`, and `docs/context`.
-5. Historical logs, old plans, and archived notes.
-6. README snippets and compatibility redirect files.
+1. 当前对话中用户的明确指示。
+2. `docs/requirements` / `docs/plans` 下活跃的需求或计划。
+3. `docs/adr` 下已接受的 ADR。
+4. `docs/design`、`docs/architecture` 和 `docs/context` 下稳定的 Owner 文档。
+5. 历史日志、旧计划与归档笔记。
+6. README 片段与兼容性重定向文件。
 
-## Owner Docs
+## Owner 文档
 
-| Area | Owner Doc |
+| 领域 | Owner 文档 |
 |---|---|
-| Product vision and roadmap | `docs/design/product-plan.md` |
-| UI and interaction design | `docs/design/app-overview.md` |
-| Technical architecture | `docs/architecture/system-baseline.md` |
-| Durable architecture decisions | `docs/adr` |
-| AI privacy and confirmation policy | `docs/context/ai-autonomy-policy.md` |
-| Active requirements | `docs/requirements/README.md` |
-| Delivery and verification state | `docs/testing/README.md` |
+| 产品愿景与路线图 | `docs/design/product-plan.md` |
+| UI 与交互设计 | `docs/design/app-overview.md` |
+| 技术架构 | `docs/architecture/system-baseline.md` |
+| 长期有效的架构决策 | `docs/adr` |
+| AI 隐私与确认策略 | `docs/context/ai-autonomy-policy.md` |
+| 活跃需求 | `docs/requirements/README.md` |
+| 交付与验证状态 | `docs/testing/README.md` |
 
-## Conflict Handling
+## 冲突处理
 
-- If a requirement intentionally changes an owner doc, update the owner doc in the
-  same change or add a log entry explaining the temporary divergence.
-- Do not treat old root redirect files as canonical.
-- Do not infer implementation scope from long-term roadmap sections unless the
-  active requirement includes it.
+- 如果某项需求有意变更了 Owner 文档，应在同一次变更中更新 Owner 文档，
+  或添加一条日志说明暂时性的偏离。
+- 不要将旧的根目录重定向文件视为权威内容。
+- 除非活跃需求包含，否则不要从长期路线图章节推断实现范围。

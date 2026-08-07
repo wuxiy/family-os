@@ -1,46 +1,46 @@
-# Requirements
+# 需求
 
-Feature requirements live here. Requirements should describe user behavior,
-scope boundaries, data/API implications, UX constraints, and acceptance criteria.
+功能需求文档存放在这里。需求应描述用户行为、
+范围边界、数据/API 影响、UX 约束和验收标准。
 
-## Active
+## 进行中
 
-- `2026-07-22-p1-6a-child-emotion-co-regulation.md` - P1.6A: 2-year-old emotion co-regulation and rule-conflict repair.
-- `2026-07-23-p1-7-family-decision-memory.md` - P1.7: searchable family evidence and source-backed decision drafts.
-- `2026-07-24-p1-8-family-decision-replay.md` - P1.8: replay confirmed family decisions with task outcomes.
-- `2026-07-25-p1-9-ai-inbox-family-checklists.md` - P1.9: route AI Inbox input
-  to a confirmed task, preparation checklist or clarification.
+- `2026-07-22-p1-6a-child-emotion-co-regulation.md` - P1.6A：2 岁儿童情绪共同调节与规则冲突修复。
+- `2026-07-23-p1-7-family-decision-memory.md` - P1.7：可搜索的家庭证据与有来源支撑的家庭决策草稿。
+- `2026-07-24-p1-8-family-decision-replay.md` - P1.8：回放已确认的家庭决策及其任务结果。
+- `2026-07-25-p1-9-ai-inbox-family-checklists.md` - P1.9：将 AI 收件箱的输入
+  路由为已确认的任务、准备清单或澄清问题。
 
-## Most Recent Completed Requirement
+## 最近完成的需求
 
-- `2026-07-30-p1-11-trip-preparation-lists.md` - P1.11 trip preparation
-  checklists: explicitly associate one trip with existing or newly created
-  checklists while keeping both lifecycles independent.
-- `2026-07-30-p1-10-family-travel-plans.md` - P1.10 travel-first Family Plan:
-  keep a trip and its dated itinerary records through completion and archive.
-- `2026-07-14-p1-5e-child-weekly-rule-review.md` - P1.5E: turn daily rule evidence into a confirmed weekly decision and next-week action.
+- `2026-07-30-p1-11-trip-preparation-lists.md` - P1.11 出行准备
+  清单：将一次出行与已有或新建的清单显式关联，
+  同时保持两者的生命周期相互独立。
+- `2026-07-30-p1-10-family-travel-plans.md` - P1.10 出行优先的家庭计划：
+  将一次出行及其带日期的行程记录保留到完成和归档。
+- `2026-07-14-p1-5e-child-weekly-rule-review.md` - P1.5E：将每日规则证据转化为已确认的周度决策和下周行动。
 
-## Superseded Planning
+## 已被取代的规划
 
-- `2026-07-29-p1-10-family-time-anchors.md` - generic one-off event proposal,
-  retained as historical research after the travel-first requirement replaced it.
+- `2026-07-29-p1-10-family-time-anchors.md` - 通用的一次性事件提案，
+  在出行优先的需求将其取代后，作为历史研究保留。
 
-## Most Recent Foundation
+## 最近完成的基础需求
 
-- `2026-07-09-p1-5d-child-rule-playbook.md` - P1.5D: turn child rule experiments into a reusable rule playbook with tonight action and evening review.
+- `2026-07-09-p1-5d-child-rule-playbook.md` - P1.5D：将儿童规则实验转化为可复用的规则手册，包含今晚行动和晚间回顾。
 
-## Foundation
+## 基础需求
 
-- `2026-07-08-p1-5c-child-rule-experiments.md` - P1.5C: turn child rule-building into a 7-day rule experiment loop with quick capture, key facts, and decision support.
-- `2026-07-07-p1-5b-child-rule-building.md` - P1.5B thin slice: 小小少年 rule-building review to next-day action.
-- `2026-07-03-p1-5a-actionable-tasks.md` - P1.5A thin slice: AI suggestion to executable family task.
-- `2026-07-02-p1-5-family-ai-copilot.md` - broader P1.5 Family AI Copilot draft; narrowed by the P1.5A and P1.5B requirements above.
+- `2026-07-08-p1-5c-child-rule-experiments.md` - P1.5C：将儿童规则建设转化为 7 天规则实验循环，包含快速记录、关键事实和决策支持。
+- `2026-07-07-p1-5b-child-rule-building.md` - P1.5B 薄切片：小小少年规则建设复盘到次日行动。
+- `2026-07-03-p1-5a-actionable-tasks.md` - P1.5A 薄切片：从 AI 建议到可执行的家庭任务。
+- `2026-07-02-p1-5-family-ai-copilot.md` - 更宽泛的 P1.5 家庭 AI 副驾草稿；已被上述 P1.5A 和 P1.5B 需求收窄。
 
-## Baseline
+## 基线
 
-- `2026-06-18-p1-mvp-loop-design.md` - P1 record-summary-action-memory loop.
+- `2026-06-18-p1-mvp-loop-design.md` - P1 记录-总结-行动-记忆循环。
 
-## Rule
+## 规则
 
-Requirements can override stable owner docs only when they explicitly state the
-change. If the change becomes permanent, update the relevant owner doc.
+需求只有在明确声明变更时，才能覆盖稳定的 Owner 文档。
+如果该变更成为永久变更，需更新相应的 Owner 文档。

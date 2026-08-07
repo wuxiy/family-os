@@ -1,80 +1,69 @@
-# FamilyOS Docs Index
+# FamilyOS 文档索引
 
-FamilyOS uses an Attractor-Guided Engineering documentation layout: stable owner
-docs define the direction, dated requirements/plans capture execution, and logs
-record why decisions changed.
+FamilyOS 采用 Attractor-Guided Engineering 风格的文档布局：稳定的 Owner 文档
+定义方向，带日期的需求/计划记录执行情况，日志记录决策变更的原因。
 
-## Start Here
+## 从这里开始
 
-1. `context/project-context.md` - current project state.
-2. `context/source-of-truth-and-precedence.md` - conflict resolution and doc ownership.
-3. `context/codebase-map.md` - repo map and active modules.
-4. `backlog/README.md` - active next work.
+1. `context/project-context.md` - 当前项目状态。
+2. `context/source-of-truth-and-precedence.md` - 冲突解决与文档归属。
+3. `context/codebase-map.md` - 仓库地图与活跃模块。
+4. `backlog/README.md` - 当前待办的下一步工作。
 
-## Stable Owner Docs
+## 稳定的 Owner 文档
 
-- `design/product-plan.md` - product vision, user, modules, roadmap.
-- `design/app-overview.md` - UI direction, interaction rules, design acceptance.
-- `architecture/system-baseline.md` - technical architecture and long-term targets.
-- `adr/README.md` - durable architecture decisions.
-- `context/ai-autonomy-policy.md` - AI privacy, confirmation, and safety rules.
-- `context/conventions.md` - repository and documentation conventions.
+- `design/product-plan.md` - 产品愿景、用户、模块、路线图。
+- `design/app-overview.md` - UI 方向、交互规则、设计验收。
+- `architecture/system-baseline.md` - 技术架构与长期目标。
+- `adr/README.md` - 长期有效的架构决策。
+- `context/ai-autonomy-policy.md` - AI 隐私、确认与安全规则。
+- `context/conventions.md` - 仓库与文档约定。
 
-## Execution Docs
+## 执行类文档
 
-- `requirements/README.md` - feature specs and requirement index.
-- `plans/README.md` - implementation plans.
-- `testing/README.md` - acceptance records and known-good checks.
-- `audits/` - dated release-readiness and quality audits.
-- `input/README.md` - external references and raw source material.
-- `logs/README.md` - dated decision and work logs.
+- `requirements/README.md` - 功能规格与需求索引。
+- `plans/README.md` - 实施计划。
+- `testing/README.md` - 验收记录与已知良好的检查项。
+- `audits/` - 带日期的发布就绪与质量审计。
+- `input/README.md` - 外部参考与原始素材。
+- `logs/README.md` - 带日期的决策与工作日志。
 
-## Current Baseline
+## 当前基线
 
-- P1 MVP non-Docker path is implemented and accepted.
-- P1.5A Actionable Tasks is the current execution foundation: AI suggestion ->
-  confirmed task -> today follow-up -> done/skipped feedback synced back to the
-  source suggestion.
-- P1.5D 小小少年 is implemented for the non-Docker scope: 2-year-old rule
-  experiments become reusable rule playbooks with tonight actions, evening
-  3-question reviews, playbook updates, task feedback context, and
-  human-confirmed playbook memory candidates.
-- P1.5E 小小少年 is implemented and locally runtime-verified: summarize a complete
-  week of rule evidence into a user-confirmed weekly decision and next-week action.
-- P1.5F remains a non-blocking self-use and release-quality activity for the
-  completed P1/P1.5 loops.
-- P1.6A is implemented and locally Gate-verified; a 7-day self-use trial remains
-  before broader child-topic expansion.
-- P1.8 is implemented for the non-database scope: confirmed decisions can retain
-  source snapshots, replay task outcomes, and generate continue/adjust drafts.
-  The remote PostgreSQL connection/migration Gate passed; the full P1.8 replay
-  business flow and 7-day self-use evidence remain active.
-- P1.9 is implemented for the non-database scope: the AI Inbox now routes one
-  input to a task, preparation checklist or clarification; confirmed checklists
-  live in the compatible Family Plan `/tasks` page. Automated and desktop/375px
-  Fake API browser checks pass. The real PostgreSQL V9 -> V10/API Gate passed
-  with a Flyway compatibility warning for PostgreSQL 18; 7-day self-use
-  evidence remains active.
-- P1.10 is implemented and verified as a travel-first thin slice: Family Plan
-  now keeps trip details and dated itinerary records, supports
-  complete/reopen/archive lifecycle, and remains fully usable with cloud AI
-  disabled. Automated verification, real PostgreSQL V10 -> V11/API lifecycle,
-  and desktop/375px browser checks pass. The superseded one-off event proposal
-  remains historical planning input.
-- P1.11 is implemented and verified: trips can associate existing preparation
-  checklists or create one transactionally, show progress, open the target
-  checklist in context, and unlink without changing the checklist lifecycle.
-- P1.12 adds release-readiness data management: runtime cloud-AI permission
-  toggle, full-table JSON export, and double-confirmed full data deletion.
-- P1.14 delivers the promised family weekly report: manual per-week reports
-  with local statistics plus a cloud-permitted AI narrative, persisted per
-  week with history on `/report`.
-- P1.15 adds the family timeline: a read-only `/timeline` feed unifying
-  journals, memories, trips, weekly reports and child rule reviews with
-  cursor pagination and type filters.
-  Automated verification, remote PostgreSQL V11 -> V12/API checks and
-  desktop/375px browser checks pass.
-- The broader P1.5 Family AI Copilot draft remains future direction for events,
-  richer lists, meal planning, preferences, and multi-object natural-language
-  operations.
-- Docker full-stack verification is intentionally left for manual validation.
+- P1 MVP 的非 Docker 路径已实现并通过验收。
+- P1.5A 可执行任务是当前的执行基础：AI 建议 -> 确认后的任务 ->
+  今日跟进 -> 完成/跳过反馈同步回来源建议。
+- P1.5D 小小少年已在非 Docker 范围内实现：2 岁规则实验成为可复用的规则
+  手册，包含今晚行动、晚间三问复盘、手册更新、任务反馈上下文，以及
+  需人工确认的手册记忆候选。
+- P1.5E 小小少年已实现并通过本地运行时验证：将完整一周的规则证据汇总为
+  用户确认的周度决策与下周行动。
+- P1.5F 仍是针对已完成的 P1/P1.5 闭环的非阻塞性自用与发布质量活动。
+- P1.6A 已实现并通过本地 Gate 验证；在扩展到更多儿童主题之前，还需进行
+  7 天自用试用。
+- P1.8 已在非数据库范围内实现：已确认的决策可以保留来源快照、回放任务
+  结果，并生成继续/调整草稿。远程 PostgreSQL 连接/迁移 Gate 已通过；
+  完整的 P1.8 回放业务流程与 7 天自用证据仍在进行中。
+- P1.9 已在非数据库范围内实现：AI 收件箱现在可以将一条输入路由为任务、
+  准备清单或澄清提问；已确认的清单位于兼容的家庭计划 `/tasks` 页面。
+  自动化检查与桌面/375px Fake API 浏览器检查已通过。真实 PostgreSQL
+  V9 -> V10/API Gate 已通过，但存在针对 PostgreSQL 18 的 Flyway 兼容性
+  警告；7 天自用证据仍在进行中。
+- P1.10 已实现并作为旅行优先的薄切片验证通过：家庭计划现在可以保存行程
+  详情与带日期的日程记录，支持完成/重开/归档生命周期，并在云端 AI 禁用
+  的情况下保持完全可用。自动化验证、真实 PostgreSQL V10 -> V11/API
+  生命周期以及桌面/375px 浏览器检查均已通过。被取代的一次性事件提案
+  保留为历史规划输入。
+- P1.11 已实现并验证通过：行程可以关联已有准备清单或以事务方式新建清单，
+  展示进度、在上下文中打开目标清单，且解除关联不会改变清单生命周期。
+- P1.12 增加了发布就绪的数据管理：运行时云端 AI 许可开关、全表 JSON
+  导出，以及需双重确认的全量数据删除。
+- P1.14 交付了承诺已久的家庭周报：按周手动生成报告，结合本地统计与
+  经云端许可的 AI 叙述，按周持久化并在 `/report` 提供历史记录。
+- P1.15 增加了家庭时间线：只读的 `/timeline` 信息流，统一了日志、记忆、
+  行程、周报与儿童规则复盘，支持游标分页与类型过滤。
+  自动化验证、远程 PostgreSQL V11 -> V12/API 检查以及桌面/375px 浏览器
+  检查均已通过。
+- 更宽泛的 P1.5 家庭 AI Copilot 草稿仍是未来方向，涵盖事件、更丰富的
+  清单、膳食规划、偏好以及多对象自然语言操作。
+- Docker 全栈验证有意保留为人工验证。

@@ -1,10 +1,10 @@
-# Context
+# 上下文
 
-This folder contains the durable context an agent or engineer should read before
-making changes. Keep these files concise and current.
+本文件夹包含 agent 或工程师在进行修改之前应当阅读的持久性上下文。请保持
+这些文件简洁且最新。
 
-- `project-context.md` - where the product and implementation stand now.
-- `source-of-truth-and-precedence.md` - which document wins in conflicts.
-- `codebase-map.md` - repo and module map.
-- `ai-autonomy-policy.md` - AI/privacy/confirmation boundaries.
-- `conventions.md` - documentation and engineering conventions.
+- `project-context.md` - 产品与实现当前所处的状态。
+- `source-of-truth-and-precedence.md` - 发生冲突时以哪份文档为准。
+- `codebase-map.md` - 仓库与模块地图。
+- `ai-autonomy-policy.md` - AI/隐私/确认边界。
+- `conventions.md` - 文档与工程约定。

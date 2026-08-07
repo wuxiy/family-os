@@ -1,28 +1,28 @@
-# AI Autonomy Policy
+# AI 自治策略
 
-FamilyOS handles private family data. AI should reduce coordination load, but it
-must not silently act on behalf of the family.
+FamilyOS 处理的是私人家庭数据。AI 应当减轻协调负担，但绝不能在没有
+明确授权的情况下代替家庭行事。
 
-## Current Defaults
+## 当前默认设置
 
-- Default chat provider: DeepSeek.
-- Cloud model use: allowed by current owner decision.
-- Single owner account model.
-- Sensitive records can opt out of AI analysis.
+- 默认对话模型提供商：DeepSeek。
+- 云端模型使用：根据当前所有者的决策允许使用。
+- 单所有者账户模式。
+- 敏感记录可以选择退出 AI 分析。
 
-## Hard Rules
+## 硬性规则
 
-1. `ai_allowed=false` content must not be sent to AI.
-2. AI-generated memory candidates require user confirmation.
-3. AI-generated family actions require user confirmation before creating or changing
-   tasks, events, lists, or preferences.
-4. AI must not provide medical diagnosis, psychological diagnosis, or legal advice.
-5. Children, elders, health, and high-conflict relationship situations should be
-   handled as attention signals with professional-help guidance when appropriate.
-6. The UI must keep AI provider and cloud permission visible.
+1. `ai_allowed=false` 的内容不得发送给 AI。
+2. AI 生成的记忆候选必须经用户确认。
+3. AI 生成的家庭行动在创建或变更任务、事件、清单或偏好之前，必须经
+   用户确认。
+4. AI 不得提供医学诊断、心理诊断或法律建议。
+5. 涉及儿童、老人、健康以及高冲突关系的情况，应作为关注信号处理，
+   并在适当时给出寻求专业帮助的指引。
+6. UI 必须保持 AI 提供商与云端 AI 许可可见。
 
-## P1.5 Draft Policy
+## P1.5 草稿策略
 
-Action drafts can include tasks, events, lists, meal plans, routines, and memory
-candidates. A draft may be edited, applied, or rejected. Low-confidence or ambiguous
-drafts must ask for clarification before apply.
+行动草稿可以包含任务、事件、清单、膳食计划、例行事项与记忆候选。
+草稿可以被编辑、应用或拒绝。低置信度或含义模糊的草稿在应用之前必须
+先请求澄清。

@@ -1,240 +1,214 @@
-# Project Context
+# 项目上下文
 
-## Product
+## 产品
 
-FamilyOS is an AI-native family operating system for a single private household.
-The first household is dad, mom, a 2-year-old child, and grandmother.
+FamilyOS 是面向单个私人家庭的 AI 原生家庭操作系统。
+第一个家庭由爸爸、妈妈、一个 2 岁的孩子和祖母组成。
 
-Long-term product direction:
+长期产品方向：
 
-- Family second brain.
-- Parent growth coach.
-- Child growth archive.
-- Elder companionship and story capture.
-- Relationship repair assistant.
-- Family memory and inheritance system.
+- 家庭第二大脑。
+- 家长成长教练。
+- 儿童成长档案。
+- 老人陪伴与故事采集。
+- 关系修复助手。
+- 家庭记忆与传承系统。
 
-## Current Implementation State
+## 当前实现状态
 
-P1 has implemented the first private-use loop:
+P1 已实现第一个私人使用闭环：
 
 ```text
 record today -> manual AI summary -> one tomorrow action -> memory candidate confirmation -> family memory
 ```
 
-Current stack:
+当前技术栈：
 
-- Web: Next.js 16, React 19, TypeScript, Tailwind 4.
-- API: Maven, JDK 21, Spring Boot 3.5.3, Spring AI DeepSeek starter 1.0.0.
-- Auth: Sa-Token (in-memory sessions, revocable, login-attempt lockout).
-- Data: PostgreSQL 17-compatible schema with Flyway; the remote development
-  database is PostgreSQL 18.4 and currently carries a Flyway support warning.
-- AI provider: DeepSeek first; fake AI supported for local smoke verification.
+- Web：Next.js 16、React 19、TypeScript、Tailwind 4。
+- API：Maven、JDK 21、Spring Boot 3.5.3、Spring AI DeepSeek starter 1.0.0。
+- 认证：Sa-Token（内存会话、可撤销、登录尝试锁定）。
+- 数据：兼容 PostgreSQL 17 的 schema，使用 Flyway；远程开发数据库为
+  PostgreSQL 18.4，当前带有 Flyway 支持警告。
+- AI 提供商：默认 DeepSeek；支持 fake AI 用于本地冒烟验证。
 
-P1 non-Docker verification has passed. Docker image verification remains a manual
-environment check when registry access is available.
+P1 非 Docker 验证已通过。Docker 镜像验证仍是在有 registry 访问权限时进行的人工
+环境检查。
 
-## Active Direction
+## 活跃方向
 
-P1.5A is the execution foundation:
+P1.5A 是执行基础：
 
-- Convert AI suggestions into editable task drafts.
-- Confirm drafts into executable family tasks.
-- Track tasks on the home page and `/tasks`.
-- Require done/skipped feedback and sync it back to the source AI suggestion.
-- Add AI Inbox only as a natural-language task draft entry point.
+- 将 AI 建议转换为可编辑的任务草稿。
+- 将草稿确认成可执行的家庭任务。
+- 在首页和 `/tasks` 跟踪任务。
+- 要求完成/跳过反馈，并将其同步回来源 AI 建议。
+- AI 收件箱仅作为自然语言任务草稿入口加入。
 
-P1.5B established the first 小小少年 vertical scope:
+P1.5B 确立了第一个小小少年垂直范围：
 
-- Add 小小少年 as the first vertical child-growth module.
-- First slice focuses only on 2-year-old rule building.
-- Add child rule topics and structured child growth entries as an extension of
-  `daily_journals`.
-- Support evening rule review and next-day action drafts.
-- Reuse P1.5A tasks for confirmed actions and P1 memory candidates for growth
-  memory.
-- Allow quiet home-page prompts, but do not add notifications or family
-  collaboration.
+- 将小小少年作为第一个儿童成长垂直模块加入。
+- 第一个切片只聚焦 2 岁规则建立。
+- 在 `daily_journals` 的扩展中加入儿童规则主题与结构化的儿童成长条目。
+- 支持晚间规则复盘与次日行动草稿。
+- 已确认的行动复用 P1.5A 任务，成长记忆复用 P1 记忆候选。
+- 允许安静的首页提示，但不加入通知或家庭协作。
 
-Initial P1.5B implementation is now in the codebase:
+P1.5B 的初始实现已进入代码库：
 
-- Web route `/child`.
-- API module `com.familyos.child`.
-- Flyway migration `V3__child_rule_building.sql`.
-- Child rule review prompt `prompts/child-rule-review/v1.st`.
+- Web 路由 `/child`。
+- API 模块 `com.familyos.child`。
+- Flyway 迁移 `V3__child_rule_building.sql`。
+- 儿童规则复盘提示词 `prompts/child-rule-review/v1.st`。
 
-P1.5C is now implemented on top of P1.5B:
+P1.5C 现在已基于 P1.5B 实现：
 
-- Current rule experiments with one active experiment per child rule topic.
-- Natural-language quick capture to editable child entry drafts.
-- Key facts API and UI for recent entries, task feedback, patterns, worked
-  responses, and stuck points.
-- Rule review decision support: continue / adjust / pause.
-- Home-page 小小少年 prompt includes the current experiment when present.
+- 当前规则实验，每个儿童规则主题同时只有一个进行中的实验。
+- 自然语言快速记录，生成可编辑的儿童条目草稿。
+- 关键事实 API 与 UI，覆盖近期条目、任务反馈、模式、有效回应与卡住的点。
+- 规则复盘决策支持：继续 / 调整 / 暂停。
+- 首页小小少年提示在存在当前实验时将其包含在内。
 
-P1.5D has implemented the core rule playbook loop:
+P1.5D 已实现核心的规则手册闭环：
 
-- Turn rule experiments into reusable rule playbooks.
-- Show one tonight action with script and fallback.
-- Add evening 3-question review to reduce nightly recording friction.
-- Let AI draft playbook updates from recent entries, facts, reviews, and task
-  feedback, while the user confirms before durable changes.
-- Let stable effective responses become memory candidates through the existing
-  human-confirmed memory flow.
-- Keep playbook memory candidates pending until the user confirms them.
+- 将规则实验转化为可复用的规则手册。
+- 展示一个今晚行动，附话术与备选方案。
+- 加入晚间三问复盘，降低每晚记录的摩擦。
+- 让 AI 基于近期条目、事实、复盘与任务反馈起草手册更新，但持久变更前
+  必须由用户确认。
+- 让稳定的有效回应通过现有的人工确认记忆流程成为记忆候选。
+- 手册记忆候选在用户确认之前保持待确认状态。
 
-P1.5E is implemented and has passed its local runtime Gate:
+P1.5E 已实现并通过其本地运行时 Gate：
 
-- Weekly rule review for the same 2-year-old rule-building topic.
-- Consolidate one complete week of permitted entries, task feedback, daily reviews,
-  current experiment and playbook into an editable weekly decision.
-- Persist a user-confirmed weekly snapshot, then let the user independently
-  confirm next-week tasks, playbook/experiment changes, and memory candidates.
-- Use feedback completion time rather than source-review date for weekly evidence;
-  preserve playbook/experiment snapshots so historical drafts cannot overwrite
-  newer working methods.
-- Only stabilize conclusions can create weekly memory candidates; pause and
-  stabilize actions remain explicit user commands.
-- Keep the scope free of notifications, collaboration, new child topics,
-  background jobs and new infrastructure.
-- PostgreSQL Flyway V7, API/browser Gate and desktop/mobile visual QA passed with
-  local Fake AI. Docker Compose PostgreSQL was used successfully; API/Web image
-  validation remains dependent on Docker Hub registry access.
+- 针对同一个 2 岁规则建立主题的周度规则复盘。
+- 将完整一周的被许可条目、任务反馈、每日复盘、当前实验与手册汇总为
+  可编辑的周度决策。
+- 持久化用户确认的周度快照，然后让用户分别独立确认下周任务、
+  手册/实验变更与记忆候选。
+- 周度证据使用反馈完成时间而非来源复盘日期；保留手册/实验快照，使
+  历史草稿无法覆盖更新的工作方法。
+- 只有稳定化结论可以创建周度记忆候选；暂停与稳定化操作仍是显式的
+  用户指令。
+- 范围内不包含通知、协作、新的儿童主题、后台任务与新基础设施。
+- PostgreSQL Flyway V7、API/浏览器 Gate 以及桌面/移动端视觉 QA 已在
+  本地 Fake AI 下通过。Docker Compose PostgreSQL 已成功使用；API/Web
+  镜像验证仍依赖 Docker Hub registry 访问。
 
-P1.6A is implemented and locally Gate-verified; the 7-day self-use trial remains:
+P1.6A 已实现并通过本地 Gate 验证；7 天自用试用仍在进行中：
 
-- Extend 小小少年 with one adjacent 2-year-old concern: emotion co-regulation
-  and repair after rule conflict, without broadening into diagnosis or a general
-  parenting question-answering product. The delivered loop is event -> AI draft
-  -> confirmed review -> confirmed task -> feedback evidence.
-- Reuse journals, confirmed task drafts and task feedback; do not add
-  collaboration, notifications, new infrastructure or a separate page.
+- 为小小少年扩展一个相邻的 2 岁议题：规则冲突后的情绪共同调节与修复，
+  但不扩展为诊断或通用育儿问答产品。交付的闭环为：事件 -> AI 草稿 ->
+  已确认复盘 -> 已确认任务 -> 反馈证据。
+- 复用日志、已确认任务草稿与任务反馈；不加入协作、通知、新基础设施
+  或独立页面。
 
-P1.7 and the P1.8 implementation are now in the codebase:
+P1.7 与 P1.8 的实现现在已进入代码库：
 
-- Make existing child playbooks, reviews, task feedback and confirmed family
-  memories usable at the moment of a similar parenting decision.
-- Search stays PostgreSQL/application-based in the first slice; no pgvector or
-  new infrastructure is introduced.
-- Decision drafts show sources and still require user confirmation before a task
-  is created.
-- P1.8 extends this into a replayable decision session: task confirmation stores
-  a server-rebuilt minimal source snapshot; the next similar search shows up to
-  three prior actions with execution state, child response and parent judgment.
-- Persist decision sessions only at task confirmation; unconfirmed AI drafts do
-  not become long-term family data.
-- Continue and adjust both regenerate an editable task draft; adjust requires a
-  structured reason and retains the previous-session relationship.
-- Maven tests, TypeScript, production build and desktop/375px Fake API browser
-  checks pass. On 2026-07-29 the local API connected through an SSH tunnel to
-  remote PostgreSQL 18.4 and Flyway applied V1→V10 successfully; Flyway's
-  PostgreSQL 17 support warning is recorded. The full P1.8 replay business flow
-  and 7-day self-use trial remain active.
+- 让已有的儿童手册、复盘、任务反馈与已确认家庭记忆在类似育儿决策
+  发生的时刻可用。
+- 第一个切片中检索保持基于 PostgreSQL/应用层实现；不引入 pgvector 或
+  新基础设施。
+- 决策草稿展示来源，且在创建任务之前仍需用户确认。
+- P1.8 将其扩展为可回放的决策会话：任务确认时存储由服务端重建的最小
+  来源快照；下一次相似检索最多展示三条历史行动，含执行状态、儿童回应
+  与家长判断。
+- 决策会话仅在任务确认时持久化；未确认的 AI 草稿不会成为长期家庭数据。
+- 继续与调整都会重新生成可编辑的任务草稿；调整要求填写结构化理由，并
+  保留与上一次会话的关联。
+- Maven 测试、TypeScript、生产构建以及桌面/375px Fake API 浏览器检查
+  均已通过。2026-07-29 本地 API 通过 SSH 隧道连接远程 PostgreSQL 18.4，
+  Flyway 成功应用 V1→V10；Flyway 的 PostgreSQL 17 支持警告已记录。
+  完整的 P1.8 回放业务流程与 7 天自用试用仍在进行中。
 
-The broader P1.5 Family AI Copilot direction remains later scope:
+更宽泛的 P1.5 家庭 AI Copilot 方向仍属于后续范围：
 
-- AI Inbox / command bar for natural-language family instructions.
-- Family events, broader list categories, and today plan.
-- Family preferences and lightweight memory context for better planning.
+- 用于自然语言家庭指令的 AI 收件箱 / 命令栏。
+- 家庭事件、更宽泛的清单分类与今日计划。
+- 家庭偏好与轻量记忆上下文，用于更好的规划。
 
-P1.9 is implemented for the non-database scope:
+P1.9 已在非数据库范围内实现：
 
-- The existing task-only AI Inbox now supports exactly one new object: a
-  user-confirmed family preparation checklist.
-- The first action-draft union is `task | list | question`; one input creates at
-  most one draft.
-- Confirmed lists support manual creation, item editing and checking, automatic
-  completion, reopening and archiving on the compatible `/tasks` route, now shown
-  as Family Plan.
-- AI draft confirmation is idempotent for both tasks and lists. Action-draft
-  context stays limited to the current input, local date/timezone and member
-  display names/roles.
-- Events, reminders, preferences, routines, meal plans and multi-object plans
-  remain out of scope.
-- Maven tests, TypeScript, production build and desktop/375px Fake API browser
-  checks pass. The real PostgreSQL V9 -> V10/API Gate passed on 2026-07-29 via
-  remote PostgreSQL 18.4, with a Flyway compatibility warning; 7-day P1.8/P1.9
-  self-use evidence remains active.
+- 现有仅支持任务的 AI 收件箱现在恰好支持一种新对象：用户确认的家庭
+  准备清单。
+- 第一个行动草稿联合体为 `task | list | question`；一条输入最多生成
+  一个草稿。
+- 已确认清单支持手动创建、条目编辑与勾选、自动完成、重开与归档，位于
+  兼容的 `/tasks` 路由，现在展示为家庭计划。
+- AI 草稿确认对任务与清单均是幂等的。行动草稿上下文仅限当前输入、
+  本地日期/时区以及成员显示名/角色。
+- 事件、提醒、偏好、例行事项、膳食计划与多对象计划仍在范围之外。
+- Maven 测试、TypeScript、生产构建以及桌面/375px Fake API 浏览器检查
+  均已通过。真实 PostgreSQL V9 -> V10/API Gate 于 2026-07-29 通过远程
+  PostgreSQL 18.4 验证，带有 Flyway 兼容性警告；7 天 P1.8/P1.9 自用
+  证据仍在进行中。
 
-The active implementation and self-use requirements are
-`docs/requirements/2026-07-24-p1-8-family-decision-replay.md` and
-`docs/requirements/2026-07-25-p1-9-ai-inbox-family-checklists.md`.
+当前活跃的实施与自用需求为
+`docs/requirements/2026-07-24-p1-8-family-decision-replay.md` 和
+`docs/requirements/2026-07-25-p1-9-ai-inbox-family-checklists.md`。
 
-P1.10 is implemented and verified as a travel-first Family Plan extension:
+P1.10 已实现并作为旅行优先的家庭计划扩展验证通过：
 
-- Keep one trip's title, destination, date range, family members, notes and
-  sensitivity in the compatible `/tasks` surface.
-- Add dated itinerary records with optional times, location and notes, ordered
-  stably inside the trip.
-- Support active, completed and archived lifecycle; completed trips can be
-  reopened, while archived trips remain read-only.
-- Keep the slice manual and cloud-independent. AI planning, bookings, expenses,
-  maps, reminders, calendar sync and automatic checklist linkage remain out of
-  scope.
-- Maven/TypeScript/production build, real PostgreSQL V10 -> V11/API lifecycle,
-  and desktop/375px browser checks passed on 2026-07-30.
+- 在兼容的 `/tasks` 界面中保存一次行程的标题、目的地、日期范围、
+  家庭成员、备注与敏感度。
+- 添加带日期的日程记录，时间、地点与备注可选，在行程内保持稳定排序。
+- 支持进行中、已完成与已归档生命周期；已完成的行程可以重开，已归档
+  行程保持只读。
+- 该切片保持手动且不依赖云端。AI 规划、预订、费用、地图、提醒、
+  日历同步与自动清单关联仍在范围之外。
+- Maven/TypeScript/生产构建、真实 PostgreSQL V10 -> V11/API 生命周期
+  以及桌面/375px 浏览器检查于 2026-07-30 通过。
 
-The delivered requirement is
-`docs/requirements/2026-07-30-p1-10-family-travel-plans.md`. The prior
-`docs/requirements/2026-07-29-p1-10-family-time-anchors.md` proposal is
-superseded.
+已交付的需求为
+`docs/requirements/2026-07-30-p1-10-family-travel-plans.md`。此前的
+`docs/requirements/2026-07-29-p1-10-family-time-anchors.md` 提案已被取代。
 
-P1.11 is implemented and verified as the first travel follow-up:
+P1.11 已实现并作为第一个旅行跟进验证通过：
 
-- A trip can explicitly associate multiple existing or newly created
-  preparation checklists; one checklist can belong to at most one trip.
-- Creating a manual checklist inside a trip and associating it is one
-  transaction. Repeating the same association is idempotent, while cross-trip
-  ownership conflicts are rejected.
-- Trip cards show lightweight checklist progress and can open the full checklist
-  in Family Plan with the target prioritized and highlighted.
-- Unlinking, completing or archiving a trip does not delete, archive or otherwise
-  change the checklist lifecycle. Completed and archived trips keep read-only
-  summaries.
-- The slice remains manual and cloud-independent; no AI-generated items,
-  templates, reminders, external synchronization or new infrastructure were
-  introduced.
-- Maven/TypeScript/production build, remote PostgreSQL V11 -> V12/API lifecycle,
-  and desktop/375px browser checks passed on 2026-07-30. Gate data and the
-  temporary database role were removed after verification.
+- 一个行程可以显式关联多个已有的或新建的准备清单；一个清单最多属于
+  一个行程。
+- 在行程内创建手动清单并关联是一个事务。重复同一关联是幂等的，而
+  跨行程的所有权冲突会被拒绝。
+- 行程卡片展示轻量的清单进度，并可在家庭计划中打开完整清单，目标项
+  优先置顶并高亮。
+- 解除关联、完成或归档行程不会删除、归档或以其他方式改变清单生命周期。
+  已完成与已归档行程保留只读摘要。
+- 该切片保持手动且不依赖云端；未引入 AI 生成条目、模板、提醒、外部
+  同步或新基础设施。
+- Maven/TypeScript/生产构建、远程 PostgreSQL V11 -> V12/API 生命周期
+  以及桌面/375px 浏览器检查于 2026-07-30 通过。Gate 数据与临时数据库
+  角色在验证后已删除。
 
-The delivered requirement is
-`docs/requirements/2026-07-30-p1-11-trip-preparation-lists.md`.
+已交付的需求为
+`docs/requirements/2026-07-30-p1-11-trip-preparation-lists.md`。
 
-P1.12 is implemented as the first release-readiness follow-up from the
-2026-08-06 audit:
+P1.12 已实现，作为 2026-08-06 审计之后的第一个发布就绪跟进：
 
-- Cloud-AI permission is stored per family in `family_settings` (V13) and can
-  be toggled at runtime from the settings page; the environment variable is
-  only the initial default. All six AI services read the toggle live.
-- `GET /api/v1/export/full` exports every table as one portable JSON
-  document; the monthly Markdown export is unchanged.
-- `POST /api/v1/families/me/data-deletion` irreversibly clears all family
-  business data behind owner-password and typed-confirmation checks, keeping
-  an empty family shell.
-- The delivered requirement is
-  `docs/requirements/2026-08-06-p1-12-data-management-privacy.md`.
+- 云端 AI 许可按家庭存储在 `family_settings`（V13）中，可在设置页面
+  运行时切换；环境变量仅作为初始默认值。全部六个 AI 服务实时读取该开关。
+- `GET /api/v1/export/full` 将每张表导出为一份可移植的 JSON 文档；
+  每月 Markdown 导出保持不变。
+- `POST /api/v1/families/me/data-deletion` 在经过所有者密码与输入确认
+  校验后，不可逆地清除全部家庭业务数据，保留一个空的家庭外壳。
+- 已交付的需求为
+  `docs/requirements/2026-08-06-p1-12-data-management-privacy.md`。
 
-P1.14 delivers the product-plan family weekly report:
+P1.14 交付了产品计划中的家庭周报：
 
-- New `/report` page and `com.familyos.report` module: manual per-week
-  reports combining local statistics (journal days/entries, tasks
-  completed/skipped, confirmed memories, child rule reviews) with an AI
-  narrative generated only when the runtime cloud permission allows it.
-- Reports persist per (family, week_start) with overwrite on regenerate;
-  week_start is always a Monday computed in the family timezone. No
-  background jobs.
-- V14 `family_weekly_reports`; the table is included in the full export and
-  the delete-all flow.
-- The delivered requirement is
-  `docs/requirements/2026-08-07-p1-14-family-weekly-report.md`.
+- 新增 `/report` 页面与 `com.familyos.report` 模块：按周手动生成报告，
+  结合本地统计（日志天数/条目数、已完成/已跳过任务、已确认记忆、儿童
+  规则复盘）与仅在运行时云端许可允许时生成的 AI 叙述。
+- 报告按 (family, week_start) 持久化，重新生成时覆盖；week_start 始终是
+  按家庭时区计算的周一。无后台任务。
+- V14 `family_weekly_reports`；该表已纳入全量导出与全量删除流程。
+- 已交付的需求为
+  `docs/requirements/2026-08-07-p1-14-family-weekly-report.md`。
 
-P1.15 adds the family timeline:
+P1.15 增加了家庭时间线：
 
-- New `/timeline` page and `com.familyos.timeline` module: a read-only
-  UNION ALL projection unifying journals, confirmed memories, trips, weekly
-  reports and child rule reviews into one reverse-chronological feed.
-- Date-cursor pagination (50 per page, server cap 100) and server-side type
-  filters; each entry links back to its owning surface. No new tables, no AI.
-- The delivered requirement is
-  `docs/requirements/2026-08-07-p1-15-family-timeline.md`.
+- 新增 `/timeline` 页面与 `com.familyos.timeline` 模块：一个只读的
+  UNION ALL 投影，将日志、已确认记忆、行程、周报与儿童规则复盘统一为
+  一条倒序信息流。
+- 日期游标分页（每页 50 条，服务端上限 100）与服务端类型过滤；每条
+  条目链接回其所属界面。无新表，无 AI。
+- 已交付的需求为
+  `docs/requirements/2026-08-07-p1-15-family-timeline.md`。

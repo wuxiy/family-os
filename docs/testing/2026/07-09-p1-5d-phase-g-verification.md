@@ -1,14 +1,14 @@
-# P1.5D Phase G Verification
+# P1.5D Phase G 验证
 
-Date: 2026-07-09
+日期：2026-07-09
 
-Scope:
+范围：
 
-- Non-Docker regression path for P1.5D rule playbooks.
-- Backend unit coverage for playbook service constraints and prompt context.
-- Compile and frontend type verification after Phase F.
+- P1.5D 规则剧本的非 Docker 回归路径。
+- 剧本服务约束与提示词上下文的后端单元覆盖。
+- Phase F 之后的编译与前端类型验证。
 
-Commands run:
+运行的命令：
 
 ```bash
 mvn -q -Dtest=ChildServiceUnitTest test
@@ -18,44 +18,44 @@ mvn -q test-compile
 ./node_modules/.bin/tsc -p apps/web/tsconfig.lint.json --noEmit
 ```
 
-Result:
+结果：
 
-- All commands above passed.
-- Docker verification was not run.
-- Full `mvn test` was not run because this phase intentionally avoids Docker
-  validation unless requested.
+- 以上命令全部通过。
+- 未运行 Docker 验证。
+- 未运行完整 `mvn test`，因为本阶段有意在非明确要求的情况下避免 Docker
+  验证。
 
-Backend unit coverage added:
+新增的后端单元覆盖：
 
 - `ChildServiceUnitTest#createPlaybookSupersedesExistingActivePlaybookAndIncrementsVersion`
-  verifies one active playbook behavior at the service boundary.
-- `ChildServiceUnitTest#updatePlaybookRejectsMissingOrForeignPlaybook` verifies
-  playbook ownership/missing-id rejection.
-- `ChildServiceUnitTest#draftPlaybookRejectsOutOfRangeEvidenceWindow` verifies
-  playbook draft input validation.
-- `ChildServiceUnitTest#draftEveningReviewRejectsFutureDate` verifies evening
-  review date validation.
+  验证服务边界上的单一进行中剧本行为。
+- `ChildServiceUnitTest#updatePlaybookRejectsMissingOrForeignPlaybook` 验证
+  剧本归属/id 缺失拒绝。
+- `ChildServiceUnitTest#draftPlaybookRejectsOutOfRangeEvidenceWindow` 验证
+  剧本草稿输入校验。
+- `ChildServiceUnitTest#draftEveningReviewRejectsFutureDate` 验证晚间复盘
+  日期校验。
 - `ChildServiceUnitTest#playbookDraftPromptIncludesPlaybookExperimentFactsAndTaskFeedback`
-  verifies prompt context includes current playbook, current experiment, facts,
-  recent entries, and task feedback.
+  验证提示词上下文包含当前剧本、当前实验、事实、最近记录和任务反馈。
 
-Test environment note:
+测试环境备注：
 
-- Added test-only Mockito configuration at
+- 在
   `services/api/src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker`
-  to keep unit tests runnable on the current JDK 25 environment.
-- Mockito still prints a JDK 25 self-attach warning during Mockito-based unit
-  tests; the warning did not fail the targeted tests. A future cleanup can move
-  Mockito to an explicit Maven javaagent if warning-free test output is needed.
+  新增了仅供测试使用的 Mockito 配置，使单元测试能在当前 JDK 25 环境上
+  运行。
+- 基于 Mockito 的单元测试期间 Mockito 仍会打印 JDK 25 self-attach 警告；
+  该警告未导致目标测试失败。若需要无警告的测试输出，未来清理时可将
+  Mockito 改为显式的 Maven javaagent。
 
-Browser Gates referenced:
+引用的浏览器 Gate：
 
-- Phase B-E browser/API Gate:
+- Phase B-E 浏览器/API Gate：
   `docs/testing/2026/07-09-p1-5d-phase-b-e-verification.md`
-- Phase F playbook memory candidate browser/API Gate:
+- Phase F 剧本记忆候选浏览器/API Gate：
   `docs/testing/2026/07-09-p1-5d-phase-f-verification.md`
 
-Known remaining work:
+已知剩余工作：
 
-- Mobile viewport visual QA is still not covered.
-- Docker verification remains manual.
+- 移动端视口视觉 QA 仍未覆盖。
+- Docker 验证仍为手动进行。

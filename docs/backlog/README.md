@@ -1,37 +1,35 @@
-# Backlog
+# 待办清单（Backlog）
 
-## Active
+## 进行中
 
-1. Complete the P1.8 decision replay business lifecycle on the remote PostgreSQL
-   baseline: first decision confirmation -> structured feedback -> similar-query
-   replay -> idempotent reconfirmation.
-2. Run the 7-day P1.6A/P1.7/P1.8/P1.9/P1.10/P1.11 self-use trial and record decision
-   lookup, replay, task confirmation, feedback evidence, checklist usage,
-   trip/checklist linkage usage, edit ratio and omission-reduction score.
-3. Use the first real trip and its linked preparation checklist to decide whether
-   the next planning slice should be one-off family time anchors or read-only
-   calendar export. Do not select both without separate evidence and requirements.
-4. When Docker Hub access is available, run the deferred API/Web image build and
-   container health Gate without changing product scope.
+1. 在远程 PostgreSQL 基线上完成 P1.8 决策回放业务闭环：首次决策确认 -> 结构化反馈 -> 相似查询
+   回放 -> 幂等再次确认。
+2. 运行 7 天的 P1.6A/P1.7/P1.8/P1.9/P1.10/P1.11 自用试用，并记录决策
+   查询、回放、任务确认、反馈证据、清单使用情况、
+   出行/清单联动使用情况、编辑比例与遗漏减少评分。
+3. 利用第一次真实出行及其关联的准备清单，决定下一个规划切片是一次性家庭时间锚点
+   还是只读日历导出。在没有各自独立证据和需求的情况下不要两者都选。
+4. 当 Docker Hub 访问可用时，在不改变产品范围的前提下，运行被延后的 API/Web 镜像构建
+   与容器健康 Gate。
 
-## Later
+## 稍后
 
-- Recurring family events, full calendar grids, reminders and external calendar
-  synchronization.
-- Travel bookings, expenses, budgets, maps, weather and automatic itinerary
-  generation.
-- Broader family lists beyond the P1.9 preparation-checklist thin slice.
-- Preferences and lightweight memory context.
-- More child growth topics: emotion, sleep, food, screen time.
-- pgvector memory chunks and embeddings.
-- Calendar `.ics` export after real travel/self-use evidence.
-- Voice input and mobile-native experience.
-- Multi-agent specialization for child, elder, relationship, memory, and risk.
+- 周期性家庭事件、完整日历网格、提醒与外部日历
+  同步。
+- 旅行预订、费用、预算、地图、天气与自动行程
+  生成。
+- 超出 P1.9 准备清单薄切片范围的更广义家庭清单。
+- 偏好与轻量级记忆上下文。
+- 更多儿童成长主题：情绪、睡眠、饮食、屏幕时间。
+- pgvector 记忆片段与嵌入。
+- 在获得真实出行/自用证据之后的日历 `.ics` 导出。
+- 语音输入与移动端原生体验。
+- 面向儿童、老人、关系、记忆与风险的多智能体专业化。
 
-## Explicitly Not Active
+## 明确不在进行中
 
-- External message ingestion.
-- Real-world automatic execution such as booking, ordering, or purchasing.
-- Multi-family tenancy.
-- Native mobile app.
-- Family collaboration and notification reminders.
+- 外部消息接入。
+- 现实世界自动执行，例如预订、下单或购买。
+- 多家庭租户。
+- 原生移动应用。
+- 家庭协作与通知提醒。
