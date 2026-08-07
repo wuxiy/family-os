@@ -109,6 +109,15 @@ public class PromptLoader {
         }
     }
 
+    public String weeklyFamilyReport() {
+        String path = "prompts/weekly-family-report/v1.st";
+        try (var input = new ClassPathResource(path).getInputStream()) {
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "找不到 prompt 模板: " + path);
+        }
+    }
+
     public String version() {
         return dailySummaryVersion;
     }

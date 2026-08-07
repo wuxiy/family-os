@@ -25,7 +25,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest
 @Testcontainers(disabledWithoutDocker = true)
-@TestPropertySource(properties = "DATABASE_URL=jdbc:tc:postgresql:17-alpine:///familyos")
+@TestPropertySource(properties = {
+        "DATABASE_URL=jdbc:tc:postgresql:17-alpine:///familyos",
+        "spring.datasource.driver-class-name=org.testcontainers.jdbc.ContainerDatabaseDriver",
+        "familyos.owner-password=test-secret"
+})
 class FamilyCoachServiceTest {
     @Autowired
     FamilyRepository families;
@@ -70,7 +74,7 @@ class FamilyCoachServiceTest {
 
         AtomicReference<String> response = new AtomicReference<>(modelResponse(memoryEligible.id(), memoryBlocked.id()));
         FamilyCoachService coach = new FamilyCoachService(families, members, journals, summaries, suggestions,
-                candidates, assembler, promptLoader, true, "deepseek-chat", ignored -> response.get(),
+                candidates, assembler, promptLoader, () -> true, "deepseek-chat", ignored -> response.get(),
                 true, Clock.systemUTC());
 
         SummaryResult first = coach.generateSummary(familyId, today);

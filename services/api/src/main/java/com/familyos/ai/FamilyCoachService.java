@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -53,7 +54,7 @@ public class FamilyCoachService {
     private final CandidateRepository candidates;
     private final ContextAssembler assembler;
     private final PromptLoader promptLoader;
-    private final boolean cloudAllowed;
+    private final BooleanSupplier cloudAllowed;
     private final boolean providerConfigured;
     private final String modelName;
     private final Function<String, String> modelCaller;
@@ -69,14 +70,14 @@ public class FamilyCoachService {
             CandidateRepository candidates,
             ContextAssembler assembler,
             PromptLoader promptLoader,
-            @Value("${familyos.ai.cloud-allowed:true}") boolean cloudAllowed,
+            CloudPermission cloudPermission,
             @Value("${spring.ai.deepseek.chat.options.model:deepseek-chat}") String modelName,
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
             @Value("${familyos.ai.provider-configured:}") String apiKey,
             Clock clock,
             ObjectProvider<ChatClient.Builder> chatClientBuilder) {
         this(families, members, journals, summaries, suggestions, candidates, assembler, promptLoader,
-                cloudAllowed, modelName,
+                cloudPermission::isAllowed, modelName,
                 fakeResponseEnabled ? fakeModelCaller() : defaultModelCaller(chatClientBuilder),
                 fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
                 clock);
@@ -91,7 +92,7 @@ public class FamilyCoachService {
             CandidateRepository candidates,
             ContextAssembler assembler,
             PromptLoader promptLoader,
-            boolean cloudAllowed,
+            BooleanSupplier cloudAllowed,
             String modelName,
             Function<String, String> modelCaller,
             boolean providerConfigured,
@@ -113,7 +114,7 @@ public class FamilyCoachService {
 
     @Transactional
     public SummaryResult generateSummary(Long familyId, LocalDate date) {
-        if (!cloudAllowed) {
+        if (!cloudAllowed.getAsBoolean()) {
             throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
         }
         Family family = families.findById(familyId)

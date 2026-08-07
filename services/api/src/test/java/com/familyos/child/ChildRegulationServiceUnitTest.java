@@ -91,7 +91,7 @@ class ChildRegulationServiceUnitTest {
                 ChildRegulationEpisodeRepository episodes, ChildRegulationReviewRepository reviews, JournalService journalService,
                 JournalRepository journals, TaskRepository tasks, MemberRepository members, FamilyRepository families,
                 PromptLoader promptLoader, Clock clock) {
-            super(episodes, reviews, journalService, journals, tasks, members, families, promptLoader, true, true, true, prompt -> "{}", clock);
+            super(episodes, reviews, journalService, journals, tasks, members, families, promptLoader, () -> true, true, true, prompt -> "{}", clock);
             this.tasks = tasks;
         }
     }

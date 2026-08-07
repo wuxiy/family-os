@@ -1,5 +1,6 @@
 package com.familyos.child;
 
+import com.familyos.ai.CloudPermission;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
@@ -27,6 +28,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.converter.BeanOutputConverter;
@@ -65,7 +67,7 @@ public class ChildService {
     private final CandidateRepository candidates;
     private final MemoryRepository memories;
     private final PromptLoader promptLoader;
-    private final boolean cloudAllowed;
+    private final BooleanSupplier cloudAllowed;
     private final boolean fakeResponseEnabled;
     private final boolean providerConfigured;
     private final Function<String, String> modelCaller;
@@ -87,13 +89,13 @@ public class ChildService {
             CandidateRepository candidates,
             MemoryRepository memories,
             PromptLoader promptLoader,
-            @Value("${familyos.ai.cloud-allowed:true}") boolean cloudAllowed,
+            CloudPermission cloudPermission,
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
             @Value("${familyos.ai.provider-configured:}") String apiKey,
             Clock clock,
             ObjectProvider<ChatClient.Builder> chatClientBuilder) {
         this(topics, entries, reviews, experiments, playbooks, weeklyReviews, families, members, journalService, journalRepository,
-                tasks, candidates, memories, promptLoader, cloudAllowed, fakeResponseEnabled,
+                tasks, candidates, memories, promptLoader, cloudPermission::isAllowed, fakeResponseEnabled,
                 fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
                 defaultModelCaller(chatClientBuilder), clock);
     }
@@ -113,7 +115,7 @@ public class ChildService {
             CandidateRepository candidates,
             MemoryRepository memories,
             PromptLoader promptLoader,
-            boolean cloudAllowed,
+            BooleanSupplier cloudAllowed,
             boolean fakeResponseEnabled,
             boolean providerConfigured,
             Function<String, String> modelCaller,
@@ -407,7 +409,7 @@ public class ChildService {
             Long familyId,
             Long topicId,
             ChildRulePlaybookDraftRequest req) {
-        if (!cloudAllowed) {
+        if (!cloudAllowed.getAsBoolean()) {
             throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
         }
         ChildGrowthTopic topic = requireTopic(familyId, topicId);
@@ -440,7 +442,7 @@ public class ChildService {
             Long familyId,
             Long topicId,
             ChildEveningReviewDraftRequest req) {
-        if (!cloudAllowed) {
+        if (!cloudAllowed.getAsBoolean()) {
             throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
         }
         if (req == null) {
@@ -576,7 +578,7 @@ public class ChildService {
     }
 
     public ChildEntryDraft draftEntryFromText(Long familyId, ChildEntryDraftRequest req) {
-        if (!cloudAllowed) {
+        if (!cloudAllowed.getAsBoolean()) {
             throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
         }
         if (req == null) {
@@ -639,7 +641,7 @@ public class ChildService {
 
     @Transactional
     public ChildRuleReview createReview(Long familyId, Long topicId) {
-        if (!cloudAllowed) {
+        if (!cloudAllowed.getAsBoolean()) {
             throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
         }
         ChildGrowthTopic topic = requireTopic(familyId, topicId);
@@ -800,7 +802,7 @@ public class ChildService {
             Long familyId,
             Long topicId,
             ChildWeeklyRuleReviewDraftRequest req) {
-        if (!cloudAllowed) {
+        if (!cloudAllowed.getAsBoolean()) {
             throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
         }
         ChildGrowthTopic topic = requireTopic(familyId, topicId);

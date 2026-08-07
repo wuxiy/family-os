@@ -171,7 +171,7 @@ class ChildDecisionServiceUnitTest {
         when(sessions.findRecentConfirmed(1L, 2L, 30)).thenReturn(List.of());
         ChildDecisionService service = new ChildDecisionService(
                 topics, playbooks, rules, regulations, families, members, memories, tasks, sessions, mock(PromptLoader.class),
-                true, true, true, prompt -> "{}", Clock.fixed(Instant.parse("2026-07-23T12:00:00Z"), ZoneOffset.UTC));
+                () -> true, true, true, prompt -> "{}", Clock.fixed(Instant.parse("2026-07-23T12:00:00Z"), ZoneOffset.UTC));
         return new Fixtures(service, topics, playbooks, rules, regulations, memories, tasks, sessions);
     }
 

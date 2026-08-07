@@ -1,5 +1,6 @@
 package com.familyos.copilot;
 
+import com.familyos.ai.CloudPermission;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.converter.BeanOutputConverter;
@@ -44,7 +46,7 @@ public class ActionDraftService {
     private final FamilyRepository families;
     private final MemberRepository members;
     private final PromptLoader promptLoader;
-    private final boolean cloudAllowed;
+    private final BooleanSupplier cloudAllowed;
     private final boolean fakeResponseEnabled;
     private final boolean providerConfigured;
     private final Function<String, String> modelCaller;
@@ -55,7 +57,7 @@ public class ActionDraftService {
             FamilyRepository families,
             MemberRepository members,
             PromptLoader promptLoader,
-            @Value("${familyos.ai.cloud-allowed:true}") boolean cloudAllowed,
+            CloudPermission cloudPermission,
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
             @Value("${familyos.ai.provider-configured:}") String apiKey,
             Clock clock,
@@ -64,7 +66,7 @@ public class ActionDraftService {
                 families,
                 members,
                 promptLoader,
-                cloudAllowed,
+                cloudPermission::isAllowed,
                 fakeResponseEnabled,
                 fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
                 defaultModelCaller(chatClientBuilder),
@@ -75,7 +77,7 @@ public class ActionDraftService {
             FamilyRepository families,
             MemberRepository members,
             PromptLoader promptLoader,
-            boolean cloudAllowed,
+            BooleanSupplier cloudAllowed,
             boolean fakeResponseEnabled,
             boolean providerConfigured,
             Function<String, String> modelCaller,
@@ -99,7 +101,7 @@ public class ActionDraftService {
                 ErrorCode.VALIDATION_ERROR);
         String preferredType = normalizePreferredType(request == null ? null : request.preferredType());
         LocalDate today = familyToday(family);
-        if (!cloudAllowed) {
+        if (!cloudAllowed.getAsBoolean()) {
             throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
         }
         if (fakeResponseEnabled) {

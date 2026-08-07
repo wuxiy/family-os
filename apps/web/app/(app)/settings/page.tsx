@@ -36,6 +36,10 @@ export default function SettingsPage() {
   const [newMember, setNewMember] = useState<MemberRequest>(() => emptyMember());
   const [exportMonth, setExportMonth] = useState(() => todayIso().slice(0, 7));
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingFull, setIsExportingFull] = useState(false);
+  const [showDanger, setShowDanger] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const maxDate = todayIso();
 
   useEffect(() => {
@@ -83,6 +87,29 @@ export default function SettingsPage() {
     onError: (error) => toastApiError(error, '删除成员失败'),
   });
 
+  const updateCloudPermission = useMutation({
+    mutationFn: (allowed: boolean) => api.put<AiSettings>('/ai/settings/cloud-permission', { allowed }),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: ['ai-settings'] });
+      toast.success(updated.cloudAllowed ? '云模型已允许' : '云模型已禁用，所有 AI 功能已停用');
+    },
+    onError: (error) => toastApiError(error, '更新云模型许可失败'),
+  });
+
+  const deleteAllData = useMutation({
+    mutationFn: () =>
+      api.post<{ deleted: boolean }>('/families/me/data-deletion', {
+        password: deletePassword,
+        confirmation: deleteConfirmation,
+      }),
+    onSuccess: async () => {
+      toast.success('全部家庭数据已删除');
+      await logout();
+      router.push('/login');
+    },
+    onError: (error) => toastApiError(error, '删除失败'),
+  });
+
   async function exit() {
     await logout();
     router.push('/login');
@@ -114,6 +141,28 @@ export default function SettingsPage() {
       toast.error(error instanceof Error && error.message ? error.message : '导出失败');
     } finally {
       setIsExporting(false);
+    }
+  }
+
+  async function exportFullJson() {
+    setIsExportingFull(true);
+    try {
+      const response = await fetch(`${API_BASE}/export/full`, { credentials: 'include' });
+      if (!response.ok) {
+        throw new Error(await readApiErrorMessage(response));
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `familyos-full-export-${todayIso()}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.success('完整数据已导出');
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : '导出失败');
+    } finally {
+      setIsExportingFull(false);
     }
   }
 
@@ -179,13 +228,21 @@ export default function SettingsPage() {
             selected={Boolean(aiSettings?.apiKeyConfigured)}
             warning={aiSettings?.apiKeyConfigured === false}
           />
-          <AiSettingRow
-            title="云模型许可"
-            description="由后端配置控制，P1 显示为只读。"
-            status={aiSettings ? (aiSettings.cloudAllowed ? '允许' : '禁用') : '读取中'}
-            selected={Boolean(aiSettings?.cloudAllowed)}
-            warning={aiSettings?.cloudAllowed === false}
-          />
+          <div className="toggle-row">
+            <span>
+              <strong>云模型许可</strong>
+              <br />
+              <small className="muted">允许后家庭数据才会发送 DeepSeek 云端；关闭立即停用所有 AI 功能。</small>
+            </span>
+            <button
+              className={`chip ${aiSettings?.cloudAllowed ? 'selected' : 'warning'}`.trim()}
+              type="button"
+              disabled={!aiSettings || updateCloudPermission.isPending}
+              onClick={() => aiSettings && updateCloudPermission.mutate(!aiSettings.cloudAllowed)}
+            >
+              {updateCloudPermission.isPending ? '更新中' : aiSettings ? (aiSettings.cloudAllowed ? '允许' : '禁用') : '读取中'}
+            </button>
+          </div>
           <AiSettingRow
             title="Fake AI"
             description={aiSettings?.baseUrl ? `Base URL · ${aiSettings.baseUrl}` : '读取后端模型连接状态。'}
@@ -215,8 +272,86 @@ export default function SettingsPage() {
               {isExporting ? '导出中' : '导出 Markdown'}
             </button>
           </div>
+          <AiSettingRow
+            title="完整数据导出"
+            description="导出家庭全部数据（成员、日志、任务、清单、行程、儿童记录等）为 JSON。"
+            status="可用"
+            selected
+          />
+          <div className="form-row">
+            <button
+              className="button button-secondary"
+              type="button"
+              disabled={isExportingFull}
+              onClick={exportFullJson}
+            >
+              <Download size={17} />
+              {isExportingFull ? '导出中' : '导出完整 JSON'}
+            </button>
+          </div>
         </section>
       </div>
+
+      <section className="panel form-grid">
+        <h2 className="panel-title">危险操作</h2>
+        <AiSettingRow
+          title="删除全部家庭数据"
+          description="清空日志、任务、清单、行程、儿童记录、记忆和成员，家庭档案保留为空壳。此操作不可撤销。"
+          status="不可撤销"
+          warning
+        />
+        {!showDanger ? (
+          <div className="form-row">
+            <button className="button button-danger" type="button" onClick={() => setShowDanger(true)}>
+              <Trash2 size={17} />
+              删除全部数据…
+            </button>
+          </div>
+        ) : (
+          <div className="card form-grid">
+            <label className="field">
+              <span>登录密码</span>
+              <input
+                className="input"
+                type="password"
+                value={deletePassword}
+                onChange={(event) => setDeletePassword(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>请输入「删除全部数据」以确认</span>
+              <input
+                className="input"
+                value={deleteConfirmation}
+                onChange={(event) => setDeleteConfirmation(event.target.value)}
+              />
+            </label>
+            <div className="button-row">
+              <button
+                className="button button-danger"
+                type="button"
+                disabled={deleteAllData.isPending || !deletePassword || deleteConfirmation !== '删除全部数据'}
+                onClick={() => deleteAllData.mutate()}
+              >
+                <Trash2 size={16} />
+                {deleteAllData.isPending ? '删除中' : '确认删除全部数据'}
+              </button>
+              <button
+                className="button button-secondary"
+                type="button"
+                disabled={deleteAllData.isPending}
+                onClick={() => {
+                  setShowDanger(false);
+                  setDeletePassword('');
+                  setDeleteConfirmation('');
+                }}
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
 
       <section className="panel form-grid">
         <h2 className="panel-title">家庭成员</h2>

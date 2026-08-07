@@ -1,5 +1,6 @@
 package com.familyos.child;
 
+import com.familyos.ai.CloudPermission;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
@@ -29,6 +30,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.ai.chat.client.ChatClient;
@@ -62,7 +64,7 @@ public class ChildDecisionService {
     private final TaskRepository tasks;
     private final ChildDecisionSessionRepository sessions;
     private final PromptLoader promptLoader;
-    private final boolean cloudAllowed;
+    private final BooleanSupplier cloudAllowed;
     private final boolean fakeResponseEnabled;
     private final boolean providerConfigured;
     private final Function<String, String> modelCaller;
@@ -81,13 +83,13 @@ public class ChildDecisionService {
             TaskRepository tasks,
             ChildDecisionSessionRepository sessions,
             PromptLoader promptLoader,
-            @Value("${familyos.ai.cloud-allowed:true}") boolean cloudAllowed,
+            CloudPermission cloudPermission,
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
             @Value("${familyos.ai.provider-configured:}") String apiKey,
             Clock clock,
             ObjectProvider<ChatClient.Builder> chatClientBuilder) {
         this(topics, playbooks, ruleReviews, regulationReviews, families, members, memories, tasks, sessions, promptLoader,
-                cloudAllowed, fakeResponseEnabled, fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
+                cloudPermission::isAllowed, fakeResponseEnabled, fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
                 defaultModelCaller(chatClientBuilder), clock);
     }
 
@@ -102,7 +104,7 @@ public class ChildDecisionService {
             TaskRepository tasks,
             ChildDecisionSessionRepository sessions,
             PromptLoader promptLoader,
-            boolean cloudAllowed,
+            BooleanSupplier cloudAllowed,
             boolean fakeResponseEnabled,
             boolean providerConfigured,
             Function<String, String> modelCaller,
@@ -134,7 +136,7 @@ public class ChildDecisionService {
             MemoryRepository memories,
             TaskRepository tasks,
             PromptLoader promptLoader,
-            boolean cloudAllowed,
+            BooleanSupplier cloudAllowed,
             boolean fakeResponseEnabled,
             boolean providerConfigured,
             Function<String, String> modelCaller,
@@ -156,7 +158,7 @@ public class ChildDecisionService {
     }
 
     public ChildDecisionDraft draft(Long familyId, ChildDecisionDraftRequest req) {
-        if (!cloudAllowed) {
+        if (!cloudAllowed.getAsBoolean()) {
             throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
         }
         DraftRequest draftRequest = normalizeDraftRequest(familyId, req);

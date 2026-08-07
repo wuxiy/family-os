@@ -30,6 +30,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -40,7 +41,7 @@ class ChildServiceUnitTest {
 
     @Test
     void createPlaybookSupersedesExistingActivePlaybookAndIncrementsVersion() {
-        TestDeps deps = deps(true, true, true, prompt -> "{}");
+        TestDeps deps = deps(() -> true, true, true, prompt -> "{}");
         ChildRulePlaybook current = playbook(20L, "active", 3);
         when(deps.topics.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(topic("active")));
         when(deps.playbooks.findCurrentByTopic(1L, 10L)).thenReturn(Optional.of(current));
@@ -60,7 +61,7 @@ class ChildServiceUnitTest {
 
     @Test
     void updatePlaybookRejectsMissingOrForeignPlaybook() {
-        TestDeps deps = deps(true, true, true, prompt -> "{}");
+        TestDeps deps = deps(() -> true, true, true, prompt -> "{}");
         when(deps.playbooks.findByIdAndFamilyId(99L, 1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> deps.service.updatePlaybook(1L, 99L, validPlaybookRequest(null, null)))
@@ -72,7 +73,7 @@ class ChildServiceUnitTest {
 
     @Test
     void draftPlaybookRejectsOutOfRangeEvidenceWindow() {
-        TestDeps deps = deps(true, true, true, prompt -> "{}");
+        TestDeps deps = deps(() -> true, true, true, prompt -> "{}");
         when(deps.topics.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(topic("active")));
         when(deps.families.findById(1L)).thenReturn(Optional.of(family()));
 
@@ -86,7 +87,7 @@ class ChildServiceUnitTest {
 
     @Test
     void draftEveningReviewRejectsFutureDate() {
-        TestDeps deps = deps(true, true, true, prompt -> "{}");
+        TestDeps deps = deps(() -> true, true, true, prompt -> "{}");
         when(deps.topics.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(topic("active")));
         when(deps.families.findById(1L)).thenReturn(Optional.of(family()));
 
@@ -101,7 +102,7 @@ class ChildServiceUnitTest {
     @Test
     void playbookDraftPromptIncludesPlaybookExperimentFactsAndTaskFeedback() {
         AtomicReference<String> capturedPrompt = new AtomicReference<>();
-        TestDeps deps = deps(true, false, true, prompt -> {
+        TestDeps deps = deps(() -> true, false, true, prompt -> {
             capturedPrompt.set(prompt);
             return playbookDraftJson();
         });
@@ -142,7 +143,7 @@ class ChildServiceUnitTest {
 
     @Test
     void weeklyDraftRejectsWeekThatDoesNotStartOnMonday() {
-        TestDeps deps = deps(true, true, true, prompt -> "{}");
+        TestDeps deps = deps(() -> true, true, true, prompt -> "{}");
         when(deps.topics.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(topic("active")));
         when(deps.families.findById(1L)).thenReturn(Optional.of(family()));
 
@@ -157,7 +158,7 @@ class ChildServiceUnitTest {
     @Test
     void weeklyDraftPromptExcludesEntriesWhoseJournalDisallowsAi() {
         AtomicReference<String> capturedPrompt = new AtomicReference<>();
-        TestDeps deps = deps(true, false, true, prompt -> {
+        TestDeps deps = deps(() -> true, false, true, prompt -> {
             capturedPrompt.set(prompt);
             return weeklyDraftJson();
         });
@@ -203,7 +204,7 @@ class ChildServiceUnitTest {
     @Test
     void weeklyDraftUsesFeedbackCompletedDuringTheWeekRegardlessOfSourceReviewDate() {
         AtomicReference<String> capturedPrompt = new AtomicReference<>();
-        TestDeps deps = deps(true, false, true, prompt -> {
+        TestDeps deps = deps(() -> true, false, true, prompt -> {
             capturedPrompt.set(prompt);
             return weeklyDraftJson();
         });
@@ -236,7 +237,7 @@ class ChildServiceUnitTest {
 
     @Test
     void weeklyMemoryCandidateRequiresStabilizeDecision() {
-        TestDeps deps = deps(true, true, true, prompt -> "{}");
+        TestDeps deps = deps(() -> true, true, true, prompt -> "{}");
         when(deps.weeklyReviews.findByIdAndFamilyId(90L, 1L)).thenReturn(Optional.of(weeklyReview("pause")));
 
         assertThatThrownBy(() -> deps.service.memoryCandidatesFromWeeklyReview(1L, 90L))
@@ -246,7 +247,7 @@ class ChildServiceUnitTest {
 
     @Test
     void homeInsightKeepsOneQuietWeeklyPromptWhenMultipleTopicsAreDue() {
-        TestDeps deps = deps(true, true, true, prompt -> "{}");
+        TestDeps deps = deps(() -> true, true, true, prompt -> "{}");
         ChildGrowthTopic secondTopic = new ChildGrowthTopic(
                 11L, 1L, 2L, "玩具收纳", "rule_building", "睡前收纳", "active", NOW, NOW);
         when(deps.families.findById(1L)).thenReturn(Optional.of(family()));
@@ -269,7 +270,7 @@ class ChildServiceUnitTest {
     }
 
     private static TestDeps deps(
-            boolean cloudAllowed,
+            BooleanSupplier cloudAllowed,
             boolean fakeResponseEnabled,
             boolean providerConfigured,
             Function<String, String> modelCaller) {

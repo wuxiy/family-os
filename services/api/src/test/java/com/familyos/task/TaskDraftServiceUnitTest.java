@@ -46,7 +46,7 @@ class TaskDraftServiceUnitTest {
                 suggestions,
                 tasks,
                 mock(PromptLoader.class),
-                true,
+                () -> true,
                 false,
                 false,
                 ignored -> {
@@ -83,7 +83,7 @@ class TaskDraftServiceUnitTest {
                 suggestions,
                 tasks,
                 mock(PromptLoader.class),
-                true,
+                () -> true,
                 false,
                 false,
                 ignored -> "");
@@ -110,7 +110,7 @@ class TaskDraftServiceUnitTest {
                 mock(SuggestionRepository.class),
                 mock(TaskRepository.class),
                 mock(PromptLoader.class),
-                true,
+                () -> true,
                 true,
                 true,
                 ignored -> {
@@ -138,7 +138,7 @@ class TaskDraftServiceUnitTest {
                 mock(SuggestionRepository.class),
                 mock(TaskRepository.class),
                 mock(PromptLoader.class),
-                true,
+                () -> true,
                 true,
                 true,
                 ignored -> "");
@@ -158,7 +158,7 @@ class TaskDraftServiceUnitTest {
                 mock(SuggestionRepository.class),
                 mock(TaskRepository.class),
                 mock(PromptLoader.class),
-                true,
+                () -> true,
                 false,
                 false,
                 ignored -> "");
@@ -183,7 +183,7 @@ class TaskDraftServiceUnitTest {
                 mock(SuggestionRepository.class),
                 mock(TaskRepository.class),
                 promptLoader,
-                true,
+                () -> true,
                 false,
                 true,
                 prompt -> {
@@ -234,7 +234,7 @@ class TaskDraftServiceUnitTest {
                 mock(SuggestionRepository.class),
                 mock(TaskRepository.class),
                 promptLoader(),
-                true,
+                () -> true,
                 false,
                 true,
                 ignored -> "{\"title\":\" \",\"confidence\":0.8}");
@@ -253,7 +253,7 @@ class TaskDraftServiceUnitTest {
             SuggestionRepository suggestions,
             TaskRepository tasks,
             PromptLoader promptLoader,
-            boolean cloudAllowed,
+            java.util.function.BooleanSupplier cloudAllowed,
             boolean fakeResponseEnabled,
             boolean providerConfigured,
             java.util.function.Function<String, String> modelCaller) {

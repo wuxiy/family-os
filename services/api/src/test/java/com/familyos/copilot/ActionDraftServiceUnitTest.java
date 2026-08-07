@@ -31,7 +31,7 @@ class ActionDraftServiceUnitTest {
                 familyRepository(),
                 members,
                 mock(PromptLoader.class),
-                true,
+                () -> true,
                 true,
                 true,
                 ignored -> {
@@ -59,7 +59,7 @@ class ActionDraftServiceUnitTest {
                 familyRepository(),
                 mock(MemberRepository.class),
                 mock(PromptLoader.class),
-                true,
+                () -> true,
                 true,
                 true,
                 ignored -> "");
@@ -83,7 +83,7 @@ class ActionDraftServiceUnitTest {
                 familyRepository(),
                 members,
                 promptLoader,
-                true,
+                () -> true,
                 false,
                 true,
                 value -> {
@@ -132,7 +132,7 @@ class ActionDraftServiceUnitTest {
                 familyRepository(),
                 memberRepository(),
                 promptLoader,
-                true,
+                () -> true,
                 false,
                 true,
                 ignored -> """
@@ -159,7 +159,7 @@ class ActionDraftServiceUnitTest {
                 familyRepository(),
                 mock(MemberRepository.class),
                 mock(PromptLoader.class),
-                false,
+                () -> false,
                 false,
                 false,
                 ignored -> {
@@ -176,7 +176,7 @@ class ActionDraftServiceUnitTest {
             FamilyRepository families,
             MemberRepository members,
             PromptLoader promptLoader,
-            boolean cloudAllowed,
+            java.util.function.BooleanSupplier cloudAllowed,
             boolean fakeResponseEnabled,
             boolean providerConfigured,
             java.util.function.Function<String, String> modelCaller) {
