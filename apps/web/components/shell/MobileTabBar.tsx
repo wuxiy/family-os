@@ -6,8 +6,10 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { navItems } from './nav-items';
 
-const mobilePrimaryNavItems = navItems.filter((item) => item.href !== '/memory' && item.href !== '/settings');
-const mobileOverflowNavItems = navItems.filter((item) => item.href === '/memory' || item.href === '/settings');
+const OVERFLOW_HREFS = ['/report', '/timeline', '/memory', '/settings'];
+
+const mobilePrimaryNavItems = navItems.filter((item) => !OVERFLOW_HREFS.includes(item.href));
+const mobileOverflowNavItems = navItems.filter((item) => OVERFLOW_HREFS.includes(item.href));
 
 export function MobileTabBar() {
   const pathname = usePathname();
