@@ -946,3 +946,59 @@ export interface ChildDecisionDraft {
   clarificationQuestion: string | null;
   taskDraft: TaskDraft;
 }
+
+export interface WeeklyReportStats {
+  journalDays: number;
+  journalEntries: number;
+  tasksCompleted: number;
+  tasksSkipped: number;
+  memoriesConfirmed: number;
+  childRuleReviews: number;
+}
+
+export interface WeeklyReportNarrative {
+  summary: string;
+  highlights: string[];
+  attentionPoints: string[];
+  nextWeekSuggestions: string[];
+}
+
+export interface WeeklyReport {
+  id: number;
+  familyId: number;
+  weekStart: string;
+  stats: WeeklyReportStats;
+  narrative: WeeklyReportNarrative | null;
+  modelProvider: string | null;
+  modelName: string | null;
+  promptVersion: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WeeklyReportView {
+  report: WeeklyReport | null;
+}
+
+export interface WeeklyReportSummary {
+  weekStart: string;
+  hasNarrative: boolean;
+  updatedAt: string;
+}
+
+export type TimelineItemType = 'journal' | 'memory' | 'trip' | 'report' | 'child_review';
+
+export interface TimelineItem {
+  date: string;
+  type: TimelineItemType;
+  refId: number;
+  title: string;
+  summary: string | null;
+  href: string;
+}
+
+export interface TimelinePage {
+  items: TimelineItem[];
+  nextBefore: string | null;
+  hasMore: boolean;
+}
