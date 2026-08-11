@@ -12,9 +12,11 @@
     "test:api": "cd services/api && mvn test",
     "verify": "pnpm lint && pnpm build && pnpm test:api && pnpm build:api && bash -n scripts/acceptance-smoke.sh",
     "acceptance:smoke": "bash scripts/acceptance-smoke.sh",
-    "compose:postgres": "docker compose -f infra/docker-compose.yml up -d postgres",
-    "compose:up": "docker compose -f infra/docker-compose.yml up -d --build",
-    "compose:down": "docker compose -f infra/docker-compose.yml down"
+    "compose:postgres": "docker compose --env-file .env -f infra/docker-compose.yml up -d postgres",
+    "compose:up": "docker compose --env-file .env -f infra/docker-compose.yml up -d --build",
+    "compose:down": "docker compose --env-file .env -f infra/docker-compose.yml down",
+    "docker:health-gate": "bash scripts/docker-health-gate.sh",
+    "deepseek:smoke": "bash scripts/deepseek-smoke.sh"
   },
   "devDependencies": {
     "turbo": "^2.0.0",

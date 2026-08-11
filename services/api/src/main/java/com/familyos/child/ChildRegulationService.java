@@ -1,5 +1,6 @@
 package com.familyos.child;
 
+import com.familyos.ai.AiModelGateway;
 import com.familyos.ai.CloudPermission;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
@@ -54,6 +55,7 @@ public class ChildRegulationService {
     private final boolean fakeResponseEnabled;
     private final boolean providerConfigured;
     private final Function<String, String> modelCaller;
+    private final AiModelGateway aiGateway;
     private final Clock clock;
 
     @Autowired
@@ -70,10 +72,11 @@ public class ChildRegulationService {
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
             @Value("${familyos.ai.provider-configured:}") String apiKey,
             Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder) {
+            ObjectProvider<ChatClient.Builder> chatClientBuilder,
+            AiModelGateway aiGateway) {
         this(episodes, reviews, journalService, journals, tasks, members, families, promptLoader, cloudPermission::isAllowed,
                 fakeResponseEnabled, fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
-                defaultModelCaller(chatClientBuilder), clock);
+                defaultModelCaller(chatClientBuilder), clock, aiGateway);
     }
 
     ChildRegulationService(
@@ -90,6 +93,25 @@ public class ChildRegulationService {
             boolean providerConfigured,
             Function<String, String> modelCaller,
             Clock clock) {
+        this(episodes, reviews, journalService, journals, tasks, members, families, promptLoader, cloudAllowed,
+                fakeResponseEnabled, providerConfigured, modelCaller, clock, AiModelGateway.direct());
+    }
+
+    private ChildRegulationService(
+            ChildRegulationEpisodeRepository episodes,
+            ChildRegulationReviewRepository reviews,
+            JournalService journalService,
+            JournalRepository journals,
+            TaskRepository tasks,
+            MemberRepository members,
+            FamilyRepository families,
+            PromptLoader promptLoader,
+            BooleanSupplier cloudAllowed,
+            boolean fakeResponseEnabled,
+            boolean providerConfigured,
+            Function<String, String> modelCaller,
+            Clock clock,
+            AiModelGateway aiGateway) {
         this.episodes = episodes;
         this.reviews = reviews;
         this.journalService = journalService;
@@ -102,6 +124,7 @@ public class ChildRegulationService {
         this.fakeResponseEnabled = fakeResponseEnabled;
         this.providerConfigured = providerConfigured;
         this.modelCaller = modelCaller;
+        this.aiGateway = aiGateway;
         this.clock = clock;
     }
 
@@ -256,7 +279,8 @@ public class ChildRegulationService {
                 .replace("{context}", reviewContext(family, childId, evidence))
                 .replace("{outputSchema}", converter.getFormat());
         try {
-            ChildRegulationReviewOutput output = converter.convert(extractJson(modelCaller.apply(prompt)));
+            ChildRegulationReviewOutput output = converter.convert(
+                    extractJson(aiGateway.call("child-regulation-review", prompt, modelCaller)));
             if (output == null) throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回共调复盘为空");
             return output;
         } catch (BusinessException e) {

@@ -13,8 +13,8 @@
   - `trip` 家庭旅行（按 `start_date`），
   - `report` 家庭周报（按 `week_start`），
   - `child_review` 小小少年规则复盘（按 `review_date`）。
-- 游标分页：`before` 日期游标，每页 50 条（服务端上限 100），
-  客户端提供「加载更多」按钮。
+- 游标分页：`before` 复合不透明游标（日期、类型、ID），每页 50 条
+  （服务端上限 100）；同时接受旧日期参数，客户端提供「加载更多」按钮。
 - 类型筛选标签：全部 / 记录 / 记忆 / 旅行 / 周报 / 儿童复盘。
 - 每个条目链接到其所属界面（`/journal?date=`、`/memory`、
   `/tasks?view=trips`、`/report`、`/child`）。

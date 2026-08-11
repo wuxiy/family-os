@@ -1,5 +1,6 @@
 package com.familyos.child;
 
+import com.familyos.ai.AiModelGateway;
 import com.familyos.ai.CloudPermission;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
@@ -68,6 +69,7 @@ public class ChildDecisionService {
     private final boolean fakeResponseEnabled;
     private final boolean providerConfigured;
     private final Function<String, String> modelCaller;
+    private final AiModelGateway aiGateway;
     private final Clock clock;
     private final Map<String, PendingDecision> pendingConfirmations = new ConcurrentHashMap<>();
 
@@ -87,10 +89,11 @@ public class ChildDecisionService {
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
             @Value("${familyos.ai.provider-configured:}") String apiKey,
             Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder) {
+            ObjectProvider<ChatClient.Builder> chatClientBuilder,
+            AiModelGateway aiGateway) {
         this(topics, playbooks, ruleReviews, regulationReviews, families, members, memories, tasks, sessions, promptLoader,
                 cloudPermission::isAllowed, fakeResponseEnabled, fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
-                defaultModelCaller(chatClientBuilder), clock);
+                defaultModelCaller(chatClientBuilder), clock, aiGateway);
     }
 
     ChildDecisionService(
@@ -109,6 +112,28 @@ public class ChildDecisionService {
             boolean providerConfigured,
             Function<String, String> modelCaller,
             Clock clock) {
+        this(topics, playbooks, ruleReviews, regulationReviews, families, members, memories, tasks, sessions,
+                promptLoader, cloudAllowed, fakeResponseEnabled, providerConfigured, modelCaller, clock,
+                AiModelGateway.direct());
+    }
+
+    private ChildDecisionService(
+            ChildTopicRepository topics,
+            ChildPlaybookRepository playbooks,
+            ChildReviewRepository ruleReviews,
+            ChildRegulationReviewRepository regulationReviews,
+            FamilyRepository families,
+            MemberRepository members,
+            MemoryRepository memories,
+            TaskRepository tasks,
+            ChildDecisionSessionRepository sessions,
+            PromptLoader promptLoader,
+            BooleanSupplier cloudAllowed,
+            boolean fakeResponseEnabled,
+            boolean providerConfigured,
+            Function<String, String> modelCaller,
+            Clock clock,
+            AiModelGateway aiGateway) {
         this.topics = topics;
         this.playbooks = playbooks;
         this.ruleReviews = ruleReviews;
@@ -123,6 +148,7 @@ public class ChildDecisionService {
         this.fakeResponseEnabled = fakeResponseEnabled;
         this.providerConfigured = providerConfigured;
         this.modelCaller = modelCaller;
+        this.aiGateway = aiGateway;
         this.clock = clock;
     }
 
@@ -142,7 +168,7 @@ public class ChildDecisionService {
             Function<String, String> modelCaller,
             Clock clock) {
         this(topics, playbooks, ruleReviews, regulationReviews, families, members, memories, tasks, null, promptLoader,
-                cloudAllowed, fakeResponseEnabled, providerConfigured, modelCaller, clock);
+                cloudAllowed, fakeResponseEnabled, providerConfigured, modelCaller, clock, AiModelGateway.direct());
     }
 
     public ChildDecisionContext context(Long familyId, ChildDecisionContextRequest req) {
@@ -362,7 +388,8 @@ public class ChildDecisionService {
                 .replace("{context}", decisionContext(request, sources))
                 .replace("{outputSchema}", converter.getFormat());
         try {
-            ChildDecisionDraftOutput output = converter.convert(extractJson(modelCaller.apply(prompt)));
+            ChildDecisionDraftOutput output = converter.convert(
+                    extractJson(aiGateway.call("child-decision", prompt, modelCaller)));
             if (output == null) throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回决策草稿为空");
             return output;
         } catch (BusinessException e) {

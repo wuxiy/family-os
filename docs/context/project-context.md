@@ -31,8 +31,9 @@ record today -> manual AI summary -> one tomorrow action -> memory candidate con
   PostgreSQL 18.4，当前带有 Flyway 支持警告。
 - AI 提供商：默认 DeepSeek；支持 fake AI 用于本地冒烟验证。
 
-P1 非 Docker 验证已通过。Docker 镜像验证仍是在有 registry 访问权限时进行的人工
-环境检查。
+P1 非 Docker 验证已通过。Docker Compose PostgreSQL、API/Web 镜像构建与健康 Gate
+已于 2026-08-09 在 OrbStack 本地环境通过；2026-08-11 已完成 AI 网关运行时
+限流/用量记录验证与真实 DeepSeek `deepseek-v4-flash` 冒烟。
 
 ## 活跃方向
 
@@ -91,8 +92,8 @@ P1.5E 已实现并通过其本地运行时 Gate：
   用户指令。
 - 范围内不包含通知、协作、新的儿童主题、后台任务与新基础设施。
 - PostgreSQL Flyway V7、API/浏览器 Gate 以及桌面/移动端视觉 QA 已在
-  本地 Fake AI 下通过。Docker Compose PostgreSQL 已成功使用；API/Web
-  镜像验证仍依赖 Docker Hub registry 访问。
+  本地 Fake AI 下通过。Docker Compose PostgreSQL、API/Web 镜像与健康 Gate
+  已于 2026-08-09 通过；真实 DeepSeek 与 AI 网关保护链已于 2026-08-11 复验通过。
 
 P1.6A 已实现并通过本地 Gate 验证；7 天自用试用仍在进行中：
 
@@ -208,7 +209,8 @@ P1.15 增加了家庭时间线：
 - 新增 `/timeline` 页面与 `com.familyos.timeline` 模块：一个只读的
   UNION ALL 投影，将日志、已确认记忆、行程、周报与儿童规则复盘统一为
   一条倒序信息流。
-- 日期游标分页（每页 50 条，服务端上限 100）与服务端类型过滤；每条
-  条目链接回其所属界面。无新表，无 AI。
+- 复合不透明游标分页（每页 50 条，服务端上限 100）与服务端类型过滤；
+  兼容旧日期参数，避免同日同类条目在翻页时丢失；每条条目链接回其所属
+  界面。无新表，无 AI。
 - 已交付的需求为
   `docs/requirements/2026-08-07-p1-15-family-timeline.md`。

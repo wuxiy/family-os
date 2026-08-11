@@ -10,11 +10,15 @@ RUN pnpm install --frozen-lockfile
 FROM node:24-alpine AS build
 WORKDIR /workspace
 
+ARG NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1
+ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
+
 RUN corepack enable
 COPY --from=deps /workspace/node_modules ./node_modules
 COPY --from=deps /workspace/apps/web/node_modules ./apps/web/node_modules
 COPY --from=deps /workspace/packages/types/node_modules ./packages/types/node_modules
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
+COPY tokens.css ./tokens.css
 COPY packages/types ./packages/types
 COPY apps/web ./apps/web
 RUN pnpm --filter @family-os/web build

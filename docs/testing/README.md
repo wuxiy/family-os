@@ -22,6 +22,8 @@
 - `2026/07-30-p1-11-trip-preparation-lists-verification.md` - P1.11 显式
   出行/清单关联、真实 PostgreSQL/API 生命周期及响应式
   浏览器 Gate。
+- `2026/08-09-docker-deepseek-gates.md` - Docker API/Web 健康 Gate、
+  AI 网关运行时限流/用量记录与真实 DeepSeek 冒烟结果。
 
 已知命令：
 

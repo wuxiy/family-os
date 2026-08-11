@@ -1,6 +1,7 @@
 package com.familyos.copilot;
 
 import com.familyos.ai.CloudPermission;
+import com.familyos.ai.AiModelGateway;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
@@ -50,6 +51,7 @@ public class ActionDraftService {
     private final boolean fakeResponseEnabled;
     private final boolean providerConfigured;
     private final Function<String, String> modelCaller;
+    private final AiModelGateway aiGateway;
     private final Clock clock;
 
     @Autowired
@@ -61,7 +63,8 @@ public class ActionDraftService {
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
             @Value("${familyos.ai.provider-configured:}") String apiKey,
             Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder) {
+            ObjectProvider<ChatClient.Builder> chatClientBuilder,
+            AiModelGateway aiGateway) {
         this(
                 families,
                 members,
@@ -70,7 +73,8 @@ public class ActionDraftService {
                 fakeResponseEnabled,
                 fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
                 defaultModelCaller(chatClientBuilder),
-                clock);
+                clock,
+                aiGateway);
     }
 
     ActionDraftService(
@@ -82,6 +86,20 @@ public class ActionDraftService {
             boolean providerConfigured,
             Function<String, String> modelCaller,
             Clock clock) {
+        this(families, members, promptLoader, cloudAllowed, fakeResponseEnabled, providerConfigured, modelCaller,
+                clock, AiModelGateway.direct());
+    }
+
+    private ActionDraftService(
+            FamilyRepository families,
+            MemberRepository members,
+            PromptLoader promptLoader,
+            BooleanSupplier cloudAllowed,
+            boolean fakeResponseEnabled,
+            boolean providerConfigured,
+            Function<String, String> modelCaller,
+            Clock clock,
+            AiModelGateway aiGateway) {
         this.families = families;
         this.members = members;
         this.promptLoader = promptLoader;
@@ -89,6 +107,7 @@ public class ActionDraftService {
         this.fakeResponseEnabled = fakeResponseEnabled;
         this.providerConfigured = providerConfigured;
         this.modelCaller = modelCaller;
+        this.aiGateway = aiGateway;
         this.clock = clock;
     }
 
@@ -120,7 +139,7 @@ public class ActionDraftService {
                 .replace("{outputSchema}", converter.getFormat());
         String raw;
         try {
-            raw = modelCaller.apply(prompt);
+            raw = aiGateway.call("action-draft", prompt, modelCaller);
         } catch (Exception e) {
             throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
         }

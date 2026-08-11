@@ -30,7 +30,6 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class FamilyCoachService {
@@ -58,6 +57,8 @@ public class FamilyCoachService {
     private final boolean providerConfigured;
     private final String modelName;
     private final Function<String, String> modelCaller;
+    private final AiModelGateway aiGateway;
+    private final AiWriteBoundary aiWrites;
     private final Clock clock;
 
     @Autowired
@@ -75,12 +76,16 @@ public class FamilyCoachService {
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
             @Value("${familyos.ai.provider-configured:}") String apiKey,
             Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder) {
+            ObjectProvider<ChatClient.Builder> chatClientBuilder,
+            AiModelGateway aiGateway,
+            AiWriteBoundary aiWrites) {
         this(families, members, journals, summaries, suggestions, candidates, assembler, promptLoader,
                 cloudPermission::isAllowed, modelName,
                 fakeResponseEnabled ? fakeModelCaller() : defaultModelCaller(chatClientBuilder),
                 fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
-                clock);
+                clock,
+                aiGateway,
+                aiWrites);
     }
 
     FamilyCoachService(
@@ -97,6 +102,27 @@ public class FamilyCoachService {
             Function<String, String> modelCaller,
             boolean providerConfigured,
             Clock clock) {
+        this(families, members, journals, summaries, suggestions, candidates, assembler, promptLoader,
+                cloudAllowed, modelName, modelCaller, providerConfigured, clock, AiModelGateway.direct(),
+                AiWriteBoundary.direct());
+    }
+
+    private FamilyCoachService(
+            FamilyRepository families,
+            MemberRepository members,
+            JournalService journals,
+            AiSummaryRepository summaries,
+            SuggestionRepository suggestions,
+            CandidateRepository candidates,
+            ContextAssembler assembler,
+            PromptLoader promptLoader,
+            BooleanSupplier cloudAllowed,
+            String modelName,
+            Function<String, String> modelCaller,
+            boolean providerConfigured,
+            Clock clock,
+            AiModelGateway aiGateway,
+            AiWriteBoundary aiWrites) {
         this.families = families;
         this.members = members;
         this.journals = journals;
@@ -109,10 +135,11 @@ public class FamilyCoachService {
         this.providerConfigured = providerConfigured;
         this.modelName = modelName;
         this.modelCaller = modelCaller;
+        this.aiGateway = aiGateway;
+        this.aiWrites = aiWrites;
         this.clock = clock;
     }
 
-    @Transactional
     public SummaryResult generateSummary(Long familyId, LocalDate date) {
         if (!cloudAllowed.getAsBoolean()) {
             throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
@@ -134,13 +161,15 @@ public class FamilyCoachService {
 
         List<DailyJournal> recent = journals.recent(familyId, date.minusDays(7), date);
         DailySummaryOutput output = callAndParseModel(family, memberList, today, recent);
-        Instant now = Instant.now(clock);
-        AiSummary summary = upsertSummary(familyId, date, output, now);
-        AiSuggestion suggestion = upsertSuggestionPreservingFeedback(
-                familyId, summary.id(), date.plusDays(1), output.tomorrowAction(), now);
-        List<MemoryCandidate> savedCandidates = replacePendingCandidates(familyId, summary.id(), date, today, output, now);
-
-        return new SummaryResult(summary, suggestion, savedCandidates);
+        return aiWrites.execute(() -> {
+            Instant now = Instant.now(clock);
+            AiSummary summary = upsertSummary(familyId, date, output, now);
+            AiSuggestion suggestion = upsertSuggestionPreservingFeedback(
+                    familyId, summary.id(), date.plusDays(1), output.tomorrowAction(), now);
+            List<MemoryCandidate> savedCandidates = replacePendingCandidates(
+                    familyId, summary.id(), date, today, output, now);
+            return new SummaryResult(summary, suggestion, savedCandidates);
+        });
     }
 
     private DailySummaryOutput callAndParseModel(
@@ -156,7 +185,7 @@ public class FamilyCoachService {
 
         String raw;
         try {
-            raw = modelCaller.apply(prompt);
+            raw = aiGateway.call("daily-summary", prompt, modelCaller);
         } catch (Exception e) {
             throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
         }

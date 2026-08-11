@@ -25,6 +25,7 @@ import { TaskEditor } from '@/components/tasks/TaskEditor';
 import { TaskSection } from '@/components/tasks/TaskSection';
 import { FamilyTripsPanel } from '@/components/trips/FamilyTripsPanel';
 import { handleTabKeyDown } from '@/components/ui/accessible-tabs';
+import { QueryState } from '@/components/ui/query-state';
 import { ApiException, api } from '@/lib/api-client';
 import {
   addFamilyListItem,
@@ -244,6 +245,10 @@ export default function TasksPage() {
     pending: pendingQuery,
     completed: completedQuery,
   }[activeTaskTab];
+  const activeListQuery = {
+    active: activeListsQuery,
+    completed: completedListsQuery,
+  }[activeListTab];
   const baseListData =
     activeListTab === 'active' ? activeListsQuery.data ?? [] : completedListsQuery.data ?? [];
   const listData = prioritizeFamilyList(baseListData, focusedListId);
@@ -469,16 +474,23 @@ export default function TasksPage() {
                   : '已完成清单保留结果，需要时可以重新打开。'}
               </p>
             </div>
-            {listData.length === 0 ? (
-              <div className="panel state-box family-list-empty">
-                <ListChecks size={20} />
-                <span>
-                  {activeListTab === 'active'
-                    ? '还没有使用中的清单。可以手动新建，或在首页交代一次准备事项。'
-                    : '还没有已完成清单。'}
-                </span>
-              </div>
-            ) : (
+            <QueryState
+              isLoading={activeListQuery.isLoading}
+              error={activeListQuery.error}
+              isEmpty={listData.length === 0}
+              empty={
+                <div className="panel state-box family-list-empty">
+                  <ListChecks size={20} />
+                  <span>
+                    {activeListTab === 'active'
+                      ? '还没有使用中的清单。可以手动新建，或在首页交代一次准备事项。'
+                      : '还没有已完成清单。'}
+                  </span>
+                </div>
+              }
+              errorTitle="清单加载失败"
+              onRetry={() => activeListQuery.refetch()}
+            >
               <div className="family-list-grid">
                 {listData.map((list) => (
                   <FamilyListCard
@@ -500,7 +512,7 @@ export default function TasksPage() {
                   />
                 ))}
               </div>
-            )}
+            </QueryState>
           </section>
         </div>
       ) : (

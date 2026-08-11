@@ -33,7 +33,7 @@ FamilyOS 的长期目标不是成为一个普通的家庭待办工具，也不�
 - JDK 21
 - Maven 3.9+
 - PostgreSQL 17
-- Docker 可选；`infra/docker-compose.yml` 已包含 `postgres + api + web`，但可以后续手动验证。
+- Docker 可选；`infra/docker-compose.yml` 已包含 `postgres + api + web`，并提供 API/Web 健康 Gate。
 
 API 当前实现栈为 Maven + Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0；Spring Boot 4 / Spring AI 2 作为后续升级目标保留。
 
@@ -96,9 +96,27 @@ pnpm acceptance:smoke
 DATE=2026-06-19 pnpm acceptance:smoke
 ```
 
-Docker 全栈启动（留给本机 Docker 环境验证）：
+Docker 全栈启动：
 
 ```bash
 pnpm compose:up
 pnpm compose:down
 ```
+
+Docker 发布健康 Gate（构建镜像、等待 API/Web 健康并校验三个容器状态）：
+
+```bash
+bash scripts/docker-health-gate.sh
+KEEP_STACK=false bash scripts/docker-health-gate.sh
+```
+
+真实 DeepSeek 冒烟前，在 `.env` 设置 `DEEPSEEK_API_KEY`，并将
+`FAMILYOS_AI_FAKE_RESPONSE_ENABLED=false`、`FAMILYOS_AI_CLOUD_ALLOWED=true`，然后执行：
+
+```bash
+bash scripts/docker-health-gate.sh
+bash scripts/deepseek-smoke.sh
+```
+
+脚本只输出 Provider、模型和结果状态，不会打印 API key；没有真实 key 时会直接失败，
+不会把 Fake 响应当成真实 DeepSeek 结果。

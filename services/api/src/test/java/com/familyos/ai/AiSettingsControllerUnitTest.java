@@ -10,15 +10,19 @@ import org.junit.jupiter.api.Test;
 class AiSettingsControllerUnitTest {
 
     private final CloudPermission cloudPermission = mock(CloudPermission.class);
+    private final AiModelGateway aiGateway = mock(AiModelGateway.class);
 
     @Test
     void settingsExposeDeepSeekRuntimeState() {
         when(cloudPermission.isAllowed()).thenReturn(false);
+        when(aiGateway.isGuarded()).thenReturn(true);
+        when(aiGateway.maxRequestsPerMinute()).thenReturn(30);
         AiSettingsController controller = new AiSettingsController(
                 "deepseek-reasoner",
                 "https://api.deepseek.com",
                 "v2",
                 cloudPermission,
+                aiGateway,
                 true,
                 "  secret  ");
 
@@ -31,6 +35,8 @@ class AiSettingsControllerUnitTest {
         assertThat(settings.cloudAllowed()).isFalse();
         assertThat(settings.fakeResponseEnabled()).isTrue();
         assertThat(settings.apiKeyConfigured()).isTrue();
+        assertThat(settings.gatewayProtected()).isTrue();
+        assertThat(settings.gatewayMaxRequestsPerMinute()).isEqualTo(30);
     }
 
     @Test
@@ -41,6 +47,7 @@ class AiSettingsControllerUnitTest {
                 "https://api.deepseek.com",
                 " v1 ",
                 cloudPermission,
+                aiGateway,
                 false,
                 "   ");
 
@@ -56,6 +63,7 @@ class AiSettingsControllerUnitTest {
                 "https://api.deepseek.com",
                 " ",
                 cloudPermission,
+                aiGateway,
                 false,
                 null);
 
@@ -70,6 +78,7 @@ class AiSettingsControllerUnitTest {
                 "https://api.deepseek.com",
                 "v2",
                 cloudPermission,
+                aiGateway,
                 false,
                 null);
 

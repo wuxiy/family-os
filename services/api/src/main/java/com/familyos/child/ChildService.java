@@ -1,5 +1,7 @@
 package com.familyos.child;
 
+import com.familyos.ai.AiModelGateway;
+import com.familyos.ai.AiWriteBoundary;
 import com.familyos.ai.CloudPermission;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
@@ -71,6 +73,8 @@ public class ChildService {
     private final boolean fakeResponseEnabled;
     private final boolean providerConfigured;
     private final Function<String, String> modelCaller;
+    private final AiModelGateway aiGateway;
+    private final AiWriteBoundary aiWrites;
     private final Clock clock;
 
     @Autowired
@@ -93,11 +97,13 @@ public class ChildService {
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
             @Value("${familyos.ai.provider-configured:}") String apiKey,
             Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder) {
+            ObjectProvider<ChatClient.Builder> chatClientBuilder,
+            AiModelGateway aiGateway,
+            AiWriteBoundary aiWrites) {
         this(topics, entries, reviews, experiments, playbooks, weeklyReviews, families, members, journalService, journalRepository,
                 tasks, candidates, memories, promptLoader, cloudPermission::isAllowed, fakeResponseEnabled,
                 fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
-                defaultModelCaller(chatClientBuilder), clock);
+                defaultModelCaller(chatClientBuilder), clock, aiGateway, aiWrites);
     }
 
     ChildService(
@@ -120,6 +126,33 @@ public class ChildService {
             boolean providerConfigured,
             Function<String, String> modelCaller,
             Clock clock) {
+        this(topics, entries, reviews, experiments, playbooks, weeklyReviews, families, members, journalService,
+                journalRepository, tasks, candidates, memories, promptLoader, cloudAllowed, fakeResponseEnabled,
+                providerConfigured, modelCaller, clock, AiModelGateway.direct(), AiWriteBoundary.direct());
+    }
+
+    private ChildService(
+            ChildTopicRepository topics,
+            ChildEntryRepository entries,
+            ChildReviewRepository reviews,
+            ChildExperimentRepository experiments,
+            ChildPlaybookRepository playbooks,
+            ChildWeeklyReviewRepository weeklyReviews,
+            FamilyRepository families,
+            MemberRepository members,
+            JournalService journalService,
+            JournalRepository journalRepository,
+            TaskRepository tasks,
+            CandidateRepository candidates,
+            MemoryRepository memories,
+            PromptLoader promptLoader,
+            BooleanSupplier cloudAllowed,
+            boolean fakeResponseEnabled,
+            boolean providerConfigured,
+            Function<String, String> modelCaller,
+            Clock clock,
+            AiModelGateway aiGateway,
+            AiWriteBoundary aiWrites) {
         this.topics = topics;
         this.entries = entries;
         this.reviews = reviews;
@@ -138,6 +171,8 @@ public class ChildService {
         this.fakeResponseEnabled = fakeResponseEnabled;
         this.providerConfigured = providerConfigured;
         this.modelCaller = modelCaller;
+        this.aiGateway = aiGateway;
+        this.aiWrites = aiWrites;
         this.clock = clock;
     }
 
@@ -639,7 +674,6 @@ public class ChildService {
                 stuckPoints(recent));
     }
 
-    @Transactional
     public ChildRuleReview createReview(Long familyId, Long topicId) {
         if (!cloudAllowed.getAsBoolean()) {
             throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
@@ -659,27 +693,29 @@ public class ChildService {
                 ? fakeReviewOutput(topic, recent, experiment)
                 : callReviewModel(family, topic, recent, experiment);
         ChildRuleReviewOutput normalized = normalizeReviewOutput(output);
-        Instant now = Instant.now(clock);
-        return reviews.insert(new ChildRuleReview(
-                null,
-                familyId,
-                topic.id(),
-                today,
-                recent.stream().map(ChildGrowthEntry::id).toList(),
-                normalized.summary(),
-                normalized.possibleReasons(),
-                normalized.whatWorked(),
-                normalized.whatToAdjust(),
-                normalized.tomorrowAction().title(),
-                normalized.tomorrowAction().steps(),
-                experiment == null ? null : experiment.id(),
-                normalized.decision(),
-                normalized.decisionReason(),
-                null,
-                null,
-                null,
-                now,
-                now));
+        return aiWrites.execute(() -> {
+            Instant now = Instant.now(clock);
+            return reviews.insert(new ChildRuleReview(
+                    null,
+                    familyId,
+                    topic.id(),
+                    today,
+                    recent.stream().map(ChildGrowthEntry::id).toList(),
+                    normalized.summary(),
+                    normalized.possibleReasons(),
+                    normalized.whatWorked(),
+                    normalized.whatToAdjust(),
+                    normalized.tomorrowAction().title(),
+                    normalized.tomorrowAction().steps(),
+                    experiment == null ? null : experiment.id(),
+                    normalized.decision(),
+                    normalized.decisionReason(),
+                    null,
+                    null,
+                    null,
+                    now,
+                    now));
+        });
     }
 
     public ChildRuleReview latestReview(Long familyId, Long topicId) {
@@ -1108,7 +1144,7 @@ public class ChildService {
                 .replace("{outputSchema}", converter.getFormat());
         String raw;
         try {
-            raw = modelCaller.apply(prompt);
+            raw = aiGateway.call("child-coaching", prompt, modelCaller);
         } catch (Exception e) {
             throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
         }
@@ -1301,7 +1337,7 @@ public class ChildService {
                 .replace("{outputSchema}", converter.getFormat());
         String raw;
         try {
-            raw = modelCaller.apply(prompt);
+            raw = aiGateway.call("child-coaching", prompt, modelCaller);
         } catch (Exception e) {
             throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
         }
@@ -1399,7 +1435,7 @@ public class ChildService {
                 .replace("{outputSchema}", converter.getFormat());
         String raw;
         try {
-            raw = modelCaller.apply(prompt);
+            raw = aiGateway.call("child-coaching", prompt, modelCaller);
         } catch (Exception e) {
             throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
         }
@@ -1459,7 +1495,7 @@ public class ChildService {
                 .replace("{outputSchema}", converter.getFormat());
         String raw;
         try {
-            raw = modelCaller.apply(prompt);
+            raw = aiGateway.call("child-coaching", prompt, modelCaller);
         } catch (Exception e) {
             throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
         }
@@ -1590,7 +1626,7 @@ public class ChildService {
                 .replace("{outputSchema}", converter.getFormat());
         String raw;
         try {
-            raw = modelCaller.apply(prompt);
+            raw = aiGateway.call("child-coaching", prompt, modelCaller);
         } catch (Exception e) {
             throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
         }

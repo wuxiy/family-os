@@ -64,6 +64,10 @@ FamilyOS 采用 Attractor-Guided Engineering 风格的文档布局：稳定的 O
   行程、周报与儿童规则复盘，支持游标分页与类型过滤。
   自动化验证、远程 PostgreSQL V11 -> V12/API 检查以及桌面/375px 浏览器
   检查均已通过。
+- Docker Compose 的 PostgreSQL、API、Web 构建与健康 Gate 已于 2026-08-09
+  通过；2026-08-11 复验确认 AI 网关运行时限流/用量记录和真实 DeepSeek
+  `deepseek-v4-flash` 冒烟均通过。
 - 更宽泛的 P1.5 家庭 AI Copilot 草稿仍是未来方向，涵盖事件、更丰富的
   清单、膳食规划、偏好以及多对象自然语言操作。
-- Docker 全栈验证有意保留为人工验证。
+- Docker 全栈健康与真实云端 Provider Gate 已完成；发布审计中的其余安全、
+  数据保护、运维和自用证据仍需继续收口。

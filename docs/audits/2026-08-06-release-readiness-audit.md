@@ -9,6 +9,16 @@
 证据粒度精确到 文件:行号。审计期间验证过的构建：
 `mvn -q -DskipTests compile` 通过；`pnpm typecheck` 和 `pnpm build` 通过。
 
+> 2026-08-09 修复回填：本文保留 8 月 6 日的历史快照；高危前端依赖、时间线
+> 复合游标、清单错误态以及 AI 调用的事务/可靠性问题已在
+> `docs/logs/2026/2026-08-09.md` 中完成并重新验证。下文其余安全、运维和产品
+> 差距仍然有效，不能因本次修复而视为全部发布 Gate 已通过。
+>
+> 2026-08-11 Gate 回填：Docker API/Web 健康、AI 网关运行时限流/用量记录与
+> 真实 DeepSeek 冒烟均已通过；同时修复了生产 Spring 上下文可能选择测试用
+> 直通构造器的问题。验证见 `docs/testing/2026/08-09-docker-deepseek-gates.md`。
+> 本回填仍不改变下文其余发布阻断项的判断。
+
 ## 总体判断
 
 当前形态：一个围绕「2 岁规则建立」主题深度构建的单用户育儿决策工作台。
@@ -261,3 +271,14 @@
   数据库，且不在任何门槛中运行）。
 - 移动端 44px 触控目标、safe-area-inset、`prefers-reduced-motion`、
   无障碍的标签键盘逻辑；typecheck 和生产构建干净。
+
+## 2026-08-09 追踪验证
+
+- Docker Compose API/Web 镜像已成功构建；PostgreSQL、API、Web 容器均通过健康
+  Gate，API `/actuator/health` 为 `UP`，Web 返回 HTTP 200。
+- 本地浏览器已完成登录、`/journal` 入口和 `/settings` AI 状态检查，控制台无
+  error/warn。
+- 真实 DeepSeek 冒烟在 2026-08-11 已使用 `deepseek-v4-flash` 通过；隔离数据已
+  自动清理，密钥未写入输出或仓库。
+- AI 网关在容器运行时完成分钟限流复验，第一次调用成功、第二次调用被拒绝；
+  `ai_usage` 日志同时覆盖 `success`、`rate_limited` 和真实调用的 token/成本估算。

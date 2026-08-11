@@ -16,6 +16,7 @@ public class AiSettingsController {
     private final String baseUrl;
     private final String promptVersion;
     private final CloudPermission cloudPermission;
+    private final AiModelGateway aiGateway;
     private final boolean fakeResponseEnabled;
     private final String apiKey;
 
@@ -24,12 +25,14 @@ public class AiSettingsController {
             @Value("${spring.ai.deepseek.base-url:https://api.deepseek.com}") String baseUrl,
             @Value("${familyos.ai.prompt.daily-summary.version:v2}") String promptVersion,
             CloudPermission cloudPermission,
+            AiModelGateway aiGateway,
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
             @Value("${familyos.ai.provider-configured:}") String apiKey) {
         this.modelName = modelName;
         this.baseUrl = baseUrl;
         this.promptVersion = PromptLoader.normalizeVersion(promptVersion);
         this.cloudPermission = cloudPermission;
+        this.aiGateway = aiGateway;
         this.fakeResponseEnabled = fakeResponseEnabled;
         this.apiKey = apiKey;
     }
@@ -57,7 +60,9 @@ public class AiSettingsController {
                 promptVersion,
                 cloudPermission.isAllowed(),
                 fakeResponseEnabled,
-                apiKey != null && !apiKey.isBlank());
+                apiKey != null && !apiKey.isBlank(),
+                aiGateway.isGuarded(),
+                aiGateway.maxRequestsPerMinute());
     }
 
     public record CloudPermissionRequest(@NotNull Boolean allowed) {}
@@ -69,5 +74,7 @@ public class AiSettingsController {
             String promptVersion,
             boolean cloudAllowed,
             boolean fakeResponseEnabled,
-            boolean apiKeyConfigured) {}
+            boolean apiKeyConfigured,
+            boolean gatewayProtected,
+            int gatewayMaxRequestsPerMinute) {}
 }

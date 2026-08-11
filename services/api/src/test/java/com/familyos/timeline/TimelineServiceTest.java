@@ -89,6 +89,25 @@ class TimelineServiceTest {
                 .doesNotContainAnyElementsOf(first.stream().map(TimelineItem::refId).toList());
     }
 
+    @Test
+    void cursorPaginationKeepsSameDateTies() {
+        Long familyId = familyId();
+        for (int index = 0; index < 5; index++) {
+            jdbc.update(
+                    "INSERT INTO daily_journals (family_id, journal_date, content) VALUES (?, DATE '2020-01-20', ?)",
+                    familyId, "TIMELINE同日" + index);
+        }
+
+        TimelineService.TimelinePage first = service.page(LocalDate.of(2020, 2, 1), Set.of("journal"), 2);
+        TimelineService.TimelinePage second = service.page(first.nextBefore(), Set.of("journal"), 50);
+        List<TimelineItem> all = List.of(first.items(), second.items()).stream().flatMap(List::stream).toList();
+
+        assertThat(all.stream().filter(item -> item.summary() != null && item.summary().startsWith("TIMELINE同日")))
+                .hasSize(5)
+                .extracting(TimelineItem::refId)
+                .doesNotHaveDuplicates();
+    }
+
     private void seedAllTypes() {
         Long familyId = familyId();
         if (!jdbc.queryForObject(

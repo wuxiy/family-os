@@ -1,5 +1,7 @@
 package com.familyos.report;
 
+import com.familyos.ai.AiModelGateway;
+import com.familyos.ai.AiWriteBoundary;
 import com.familyos.ai.CloudPermission;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
@@ -22,7 +24,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Family weekly report. Local statistics are always computed; the AI
@@ -47,6 +48,8 @@ public class WeeklyReportService {
     private final boolean providerConfigured;
     private final String modelName;
     private final Function<String, String> modelCaller;
+    private final AiModelGateway aiGateway;
+    private final AiWriteBoundary aiWrites;
     private final Clock clock;
 
     @Autowired
@@ -60,12 +63,16 @@ public class WeeklyReportService {
             @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
             @Value("${familyos.ai.provider-configured:}") String apiKey,
             Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder) {
+            ObjectProvider<ChatClient.Builder> chatClientBuilder,
+            AiModelGateway aiGateway,
+            AiWriteBoundary aiWrites) {
         this(families, jdbc, reports, cloudPermission, promptLoader,
                 fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
                 modelName,
                 fakeResponseEnabled ? fakeModelCaller() : defaultModelCaller(chatClientBuilder),
-                clock);
+                clock,
+                aiGateway,
+                aiWrites);
     }
 
     WeeklyReportService(
@@ -78,6 +85,22 @@ public class WeeklyReportService {
             String modelName,
             Function<String, String> modelCaller,
             Clock clock) {
+        this(families, jdbc, reports, cloudPermission, promptLoader, providerConfigured, modelName, modelCaller,
+                clock, AiModelGateway.direct(), AiWriteBoundary.direct());
+    }
+
+    private WeeklyReportService(
+            FamilyRepository families,
+            JdbcTemplate jdbc,
+            WeeklyReportRepository reports,
+            CloudPermission cloudPermission,
+            PromptLoader promptLoader,
+            boolean providerConfigured,
+            String modelName,
+            Function<String, String> modelCaller,
+            Clock clock,
+            AiModelGateway aiGateway,
+            AiWriteBoundary aiWrites) {
         this.families = families;
         this.jdbc = jdbc;
         this.reports = reports;
@@ -86,6 +109,8 @@ public class WeeklyReportService {
         this.providerConfigured = providerConfigured;
         this.modelName = modelName;
         this.modelCaller = modelCaller;
+        this.aiGateway = aiGateway;
+        this.aiWrites = aiWrites;
         this.clock = clock;
     }
 
@@ -97,7 +122,6 @@ public class WeeklyReportService {
         return reports.findHistory(familyId, HISTORY_LIMIT);
     }
 
-    @Transactional
     public WeeklyReport generate(Long familyId, LocalDate requestedWeekStart) {
         Family family = families.findById(familyId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "家庭档案不存在"));
@@ -114,14 +138,16 @@ public class WeeklyReportService {
         WeeklyReportStats stats = computeStats(familyId, weekStart);
         NarrativeOutcome outcome = maybeGenerateNarrative(familyId, weekStart, stats);
 
-        Instant now = Instant.now(clock);
-        return reports.findByFamilyIdAndWeekStart(familyId, weekStart)
-                .map(existing -> reports.save(new WeeklyReport(existing.id(), familyId, weekStart, stats,
-                        outcome.narrative(), outcome.modelProvider(), outcome.modelName(), outcome.promptVersion(),
-                        existing.createdAt(), now)))
-                .orElseGet(() -> reports.save(new WeeklyReport(null, familyId, weekStart, stats,
-                        outcome.narrative(), outcome.modelProvider(), outcome.modelName(), outcome.promptVersion(),
-                        now, now)));
+        return aiWrites.execute(() -> {
+            Instant now = Instant.now(clock);
+            return reports.findByFamilyIdAndWeekStart(familyId, weekStart)
+                    .map(existing -> reports.save(new WeeklyReport(existing.id(), familyId, weekStart, stats,
+                            outcome.narrative(), outcome.modelProvider(), outcome.modelName(), outcome.promptVersion(),
+                            existing.createdAt(), now)))
+                    .orElseGet(() -> reports.save(new WeeklyReport(null, familyId, weekStart, stats,
+                            outcome.narrative(), outcome.modelProvider(), outcome.modelName(), outcome.promptVersion(),
+                            now, now)));
+        });
     }
 
     private record NarrativeOutcome(
@@ -204,7 +230,7 @@ public class WeeklyReportService {
 
         String raw;
         try {
-            raw = modelCaller.apply(prompt);
+            raw = aiGateway.call("weekly-report", prompt, modelCaller);
         } catch (Exception e) {
             throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
         }
