@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.familyos.ai.AiStructuredCall;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
@@ -45,7 +46,7 @@ class TaskDraftServiceUnitTest {
                 mock(MemoryRepository.class),
                 suggestions,
                 tasks,
-                mock(PromptLoader.class),
+                new PromptLoader("v2"),
                 () -> true,
                 false,
                 false,
@@ -82,7 +83,7 @@ class TaskDraftServiceUnitTest {
                 mock(MemoryRepository.class),
                 suggestions,
                 tasks,
-                mock(PromptLoader.class),
+                new PromptLoader("v2"),
                 () -> true,
                 false,
                 false,
@@ -109,7 +110,7 @@ class TaskDraftServiceUnitTest {
                 memories,
                 mock(SuggestionRepository.class),
                 mock(TaskRepository.class),
-                mock(PromptLoader.class),
+                new PromptLoader("v2"),
                 () -> true,
                 true,
                 true,
@@ -137,7 +138,7 @@ class TaskDraftServiceUnitTest {
                 mock(MemoryRepository.class),
                 mock(SuggestionRepository.class),
                 mock(TaskRepository.class),
-                mock(PromptLoader.class),
+                new PromptLoader("v2"),
                 () -> true,
                 true,
                 true,
@@ -157,7 +158,7 @@ class TaskDraftServiceUnitTest {
                 mock(MemoryRepository.class),
                 mock(SuggestionRepository.class),
                 mock(TaskRepository.class),
-                mock(PromptLoader.class),
+                new PromptLoader("v2"),
                 () -> true,
                 false,
                 false,
@@ -173,7 +174,7 @@ class TaskDraftServiceUnitTest {
         MemberRepository members = mock(MemberRepository.class);
         JournalService journals = mock(JournalService.class);
         MemoryRepository memories = mock(MemoryRepository.class);
-        PromptLoader promptLoader = mock(PromptLoader.class);
+        PromptLoader promptLoader = new PromptLoader("v2");
         AtomicReference<String> promptRef = new AtomicReference<>();
         TaskDraftService service = service(
                 familyRepository(),
@@ -206,7 +207,6 @@ class TaskDraftServiceUnitTest {
         when(journals.recent(1L, LocalDate.parse("2026-06-26"), LocalDate.parse("2026-07-04")))
                 .thenReturn(List.of(journal()));
         when(memories.findByFamilyIdOrderByOccurredDateDesc(1L)).thenReturn(List.of(memory()));
-        when(promptLoader.taskDraft()).thenReturn("{context}\n{outputSchema}");
 
         TaskDraft draft = service.fromInbox(1L, new TaskDraftRequest("明天晚上给奶奶打电话"));
 
@@ -257,6 +257,8 @@ class TaskDraftServiceUnitTest {
             boolean fakeResponseEnabled,
             boolean providerConfigured,
             java.util.function.Function<String, String> modelCaller) {
+        AiStructuredCall ai = AiStructuredCall.forTesting(
+                cloudAllowed, promptLoader, fakeResponseEnabled, providerConfigured, modelCaller);
         return new TaskDraftService(
                 families,
                 members,
@@ -264,11 +266,7 @@ class TaskDraftServiceUnitTest {
                 memories,
                 suggestions,
                 tasks,
-                promptLoader,
-                cloudAllowed,
-                fakeResponseEnabled,
-                providerConfigured,
-                modelCaller,
+                ai,
                 Clock.fixed(Instant.parse("2026-07-02T16:30:00Z"), ZoneOffset.UTC));
     }
 
@@ -303,9 +301,7 @@ class TaskDraftServiceUnitTest {
     }
 
     private static PromptLoader promptLoader() {
-        PromptLoader promptLoader = mock(PromptLoader.class);
-        when(promptLoader.taskDraft()).thenReturn("{context}\n{outputSchema}");
-        return promptLoader;
+        return new PromptLoader("v2");
     }
 
     private static AiSuggestion suggestion(Long id) {

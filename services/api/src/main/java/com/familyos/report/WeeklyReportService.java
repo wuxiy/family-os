@@ -1,9 +1,8 @@
 package com.familyos.report;
 
-import com.familyos.ai.AiModelGateway;
+import com.familyos.ai.AiCallRequest;
+import com.familyos.ai.AiStructuredCall;
 import com.familyos.ai.AiWriteBoundary;
-import com.familyos.ai.CloudPermission;
-import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import com.familyos.shared.web.BusinessException;
@@ -14,13 +13,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.converter.BeanOutputConverter;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -40,76 +34,36 @@ public class WeeklyReportService {
     private static final int SUMMARY_MAX_LENGTH = 1200;
     private static final int LIST_ITEM_MAX_LENGTH = 300;
 
+    private static final String FAKE_NARRATIVE_JSON = """
+            {
+              "summary": "这是 Fake AI 生成的本周家庭周报总结。",
+              "highlights": ["本周保持了稳定的记录节奏"],
+              "attentionPoints": [" Fake AI 提示：注意真实模型下这里会给出关注点"],
+              "nextWeekSuggestions": ["继续每天记录一件小事"]
+            }
+            """;
+
     private final FamilyRepository families;
     private final JdbcTemplate jdbc;
     private final WeeklyReportRepository reports;
-    private final CloudPermission cloudPermission;
-    private final PromptLoader promptLoader;
-    private final boolean providerConfigured;
     private final String modelName;
-    private final Function<String, String> modelCaller;
-    private final AiModelGateway aiGateway;
+    private final AiStructuredCall ai;
     private final AiWriteBoundary aiWrites;
     private final Clock clock;
 
-    @Autowired
     public WeeklyReportService(
             FamilyRepository families,
             JdbcTemplate jdbc,
             WeeklyReportRepository reports,
-            CloudPermission cloudPermission,
-            PromptLoader promptLoader,
             @Value("${spring.ai.deepseek.chat.options.model:deepseek-chat}") String modelName,
-            @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
-            @Value("${familyos.ai.provider-configured:}") String apiKey,
-            Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder,
-            AiModelGateway aiGateway,
-            AiWriteBoundary aiWrites) {
-        this(families, jdbc, reports, cloudPermission, promptLoader,
-                fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
-                modelName,
-                fakeResponseEnabled ? fakeModelCaller() : defaultModelCaller(chatClientBuilder),
-                clock,
-                aiGateway,
-                aiWrites);
-    }
-
-    WeeklyReportService(
-            FamilyRepository families,
-            JdbcTemplate jdbc,
-            WeeklyReportRepository reports,
-            CloudPermission cloudPermission,
-            PromptLoader promptLoader,
-            boolean providerConfigured,
-            String modelName,
-            Function<String, String> modelCaller,
+            AiStructuredCall ai,
+            AiWriteBoundary aiWrites,
             Clock clock) {
-        this(families, jdbc, reports, cloudPermission, promptLoader, providerConfigured, modelName, modelCaller,
-                clock, AiModelGateway.direct(), AiWriteBoundary.direct());
-    }
-
-    private WeeklyReportService(
-            FamilyRepository families,
-            JdbcTemplate jdbc,
-            WeeklyReportRepository reports,
-            CloudPermission cloudPermission,
-            PromptLoader promptLoader,
-            boolean providerConfigured,
-            String modelName,
-            Function<String, String> modelCaller,
-            Clock clock,
-            AiModelGateway aiGateway,
-            AiWriteBoundary aiWrites) {
         this.families = families;
         this.jdbc = jdbc;
         this.reports = reports;
-        this.cloudPermission = cloudPermission;
-        this.promptLoader = promptLoader;
-        this.providerConfigured = providerConfigured;
         this.modelName = modelName;
-        this.modelCaller = modelCaller;
-        this.aiGateway = aiGateway;
+        this.ai = ai;
         this.aiWrites = aiWrites;
         this.clock = clock;
     }
@@ -154,14 +108,17 @@ public class WeeklyReportService {
             WeeklyReportNarrative narrative, String modelProvider, String modelName, String promptVersion) {}
 
     private NarrativeOutcome maybeGenerateNarrative(Long familyId, LocalDate weekStart, WeeklyReportStats stats) {
-        if (!cloudPermission.isAllowed() || !providerConfigured) {
-            return new NarrativeOutcome(null, null, null, null);
-        }
         try {
-            WeeklyReportNarrative narrative = callAndParseNarrative(familyId, weekStart, stats);
+            WeeklyReportNarrative narrative = normalize(ai.call(new AiCallRequest<>(
+                    "weekly-report",
+                    "weekly-family-report",
+                    () -> narrativeContext(familyId, weekStart, stats),
+                    WeeklyReportNarrative.class,
+                    () -> FAKE_NARRATIVE_JSON)));
             return new NarrativeOutcome(narrative, "deepseek", modelName, "v1");
         } catch (Exception e) {
             // Stats-only fallback: a narrative failure must not lose the report.
+            // Guard rejections (cloud off, provider unconfigured) degrade the same way.
             log.warn("Weekly report narrative generation failed for week {}: {}", weekStart, e.getMessage());
             return new NarrativeOutcome(null, null, null, null);
         }
@@ -221,32 +178,6 @@ public class WeeklyReportService {
                 ruleReviews == null ? 0 : ruleReviews);
     }
 
-    private WeeklyReportNarrative callAndParseNarrative(
-            Long familyId, LocalDate weekStart, WeeklyReportStats stats) {
-        BeanOutputConverter<WeeklyReportNarrative> converter = new BeanOutputConverter<>(WeeklyReportNarrative.class);
-        String prompt = promptLoader.weeklyFamilyReport()
-                .replace("{context}", narrativeContext(familyId, weekStart, stats))
-                .replace("{outputSchema}", converter.getFormat());
-
-        String raw;
-        try {
-            raw = aiGateway.call("weekly-report", prompt, modelCaller);
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
-        }
-        try {
-            WeeklyReportNarrative narrative = converter.convert(extractJson(raw));
-            if (narrative == null) {
-                throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回为空");
-            }
-            return normalize(narrative);
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "解析模型输出失败: " + e.getMessage());
-        }
-    }
-
     /**
      * Narrative context: stats plus this week's AI-permitted journal contents.
      * Journals with ai_allowed=false never enter the prompt.
@@ -302,27 +233,5 @@ public class WeeklyReportService {
 
     private static String clamp(String text, int maxLength) {
         return text.length() <= maxLength ? text : text.substring(0, maxLength);
-    }
-
-    private static String extractJson(String raw) {
-        String trimmed = raw == null ? "" : raw.trim();
-        int start = trimmed.indexOf('{');
-        int end = trimmed.lastIndexOf('}');
-        return start >= 0 && end > start ? trimmed.substring(start, end + 1) : trimmed;
-    }
-
-    private static Function<String, String> defaultModelCaller(ObjectProvider<ChatClient.Builder> builderProvider) {
-        return prompt -> builderProvider.getObject().build().prompt().user(prompt).call().content();
-    }
-
-    static Function<String, String> fakeModelCaller() {
-        return prompt -> """
-                {
-                  "summary": "这是 Fake AI 生成的本周家庭周报总结。",
-                  "highlights": ["本周保持了稳定的记录节奏"],
-                  "attentionPoints": [" Fake AI 提示：注意真实模型下这里会给出关注点"],
-                  "nextWeekSuggestions": ["继续每天记录一件小事"]
-                }
-                """;
     }
 }

@@ -1,8 +1,7 @@
 package com.familyos.copilot;
 
-import com.familyos.ai.CloudPermission;
-import com.familyos.ai.AiModelGateway;
-import com.familyos.ai.PromptLoader;
+import com.familyos.ai.AiCallRequest;
+import com.familyos.ai.AiStructuredCall;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import com.familyos.family.Member;
@@ -11,6 +10,10 @@ import com.familyos.shared.web.BusinessException;
 import com.familyos.shared.web.ErrorCode;
 import com.familyos.task.TaskDraft;
 import com.familyos.task.TaskDraftOutput;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -19,13 +22,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.BooleanSupplier;
-import java.util.function.Function;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.converter.BeanOutputConverter;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -43,71 +39,24 @@ public class ActionDraftService {
     private static final Set<String> PREFERRED_TYPES = Set.of("task", "list");
     private static final Set<String> LIST_TYPES = Set.of("shopping", "packing", "medical", "activity", "other");
     private static final Set<String> SENSITIVITIES = Set.of("normal", "private", "sensitive");
+    private static final ObjectMapper JSON = JsonMapper.builder()
+            .addModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .build();
 
     private final FamilyRepository families;
     private final MemberRepository members;
-    private final PromptLoader promptLoader;
-    private final BooleanSupplier cloudAllowed;
-    private final boolean fakeResponseEnabled;
-    private final boolean providerConfigured;
-    private final Function<String, String> modelCaller;
-    private final AiModelGateway aiGateway;
+    private final AiStructuredCall ai;
     private final Clock clock;
 
-    @Autowired
     public ActionDraftService(
             FamilyRepository families,
             MemberRepository members,
-            PromptLoader promptLoader,
-            CloudPermission cloudPermission,
-            @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
-            @Value("${familyos.ai.provider-configured:}") String apiKey,
-            Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder,
-            AiModelGateway aiGateway) {
-        this(
-                families,
-                members,
-                promptLoader,
-                cloudPermission::isAllowed,
-                fakeResponseEnabled,
-                fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
-                defaultModelCaller(chatClientBuilder),
-                clock,
-                aiGateway);
-    }
-
-    ActionDraftService(
-            FamilyRepository families,
-            MemberRepository members,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            boolean fakeResponseEnabled,
-            boolean providerConfigured,
-            Function<String, String> modelCaller,
+            AiStructuredCall ai,
             Clock clock) {
-        this(families, members, promptLoader, cloudAllowed, fakeResponseEnabled, providerConfigured, modelCaller,
-                clock, AiModelGateway.direct());
-    }
-
-    private ActionDraftService(
-            FamilyRepository families,
-            MemberRepository members,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            boolean fakeResponseEnabled,
-            boolean providerConfigured,
-            Function<String, String> modelCaller,
-            Clock clock,
-            AiModelGateway aiGateway) {
         this.families = families;
         this.members = members;
-        this.promptLoader = promptLoader;
-        this.cloudAllowed = cloudAllowed;
-        this.fakeResponseEnabled = fakeResponseEnabled;
-        this.providerConfigured = providerConfigured;
-        this.modelCaller = modelCaller;
-        this.aiGateway = aiGateway;
+        this.ai = ai;
         this.clock = clock;
     }
 
@@ -120,40 +69,18 @@ public class ActionDraftService {
                 ErrorCode.VALIDATION_ERROR);
         String preferredType = normalizePreferredType(request == null ? null : request.preferredType());
         LocalDate today = familyToday(family);
-        if (!cloudAllowed.getAsBoolean()) {
-            throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
-        }
-        if (fakeResponseEnabled) {
-            return fakeDraft(input, preferredType, today);
-        }
-        if (!providerConfigured) {
-            throw new BusinessException(
-                    ErrorCode.AI_PROVIDER_NOT_CONFIGURED,
-                    "AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
-        }
-
-        List<Member> memberList = members.findByFamilyId(familyId);
-        BeanOutputConverter<ActionDraftOutput> converter = new BeanOutputConverter<>(ActionDraftOutput.class);
-        String prompt = promptLoader.actionDraft()
-                .replace("{context}", context(family, memberList, input, preferredType, today))
-                .replace("{outputSchema}", converter.getFormat());
-        String raw;
-        try {
-            raw = aiGateway.call("action-draft", prompt, modelCaller);
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
-        }
-        try {
-            ActionDraftOutput output = converter.convert(extractJson(raw));
-            if (output == null) {
-                throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回行动草稿为空");
-            }
-            return normalize(output, memberList, today);
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "解析行动草稿失败: " + e.getMessage());
-        }
+        ActionDraftOutput output = ai.call(new AiCallRequest<>(
+                "action-draft",
+                "action-draft",
+                () -> context(family, members.findByFamilyId(familyId), input, preferredType, today),
+                ActionDraftOutput.class,
+                () -> fakeDraftJson(input, preferredType, today)));
+        // Members are only needed to validate a model-assigned assignee; fake and
+        // unassigned outputs must not pay for the query.
+        List<Member> memberList = output.taskDraft() != null && output.taskDraft().assignedMemberId() != null
+                ? members.findByFamilyId(familyId)
+                : List.of();
+        return normalize(output, memberList, today);
     }
 
     private ActionDraft normalize(ActionDraftOutput output, List<Member> memberList, LocalDate today) {
@@ -248,54 +175,47 @@ public class ActionDraftService {
                 List.copyOf(items));
     }
 
-    private ActionDraft fakeDraft(String input, String preferredType, LocalDate today) {
+    private static ActionDraftOutput fakeDraft(String input, String preferredType, LocalDate today) {
         String intent = preferredType == null ? fakeIntent(input) : preferredType;
         if ("question".equals(intent)) {
-            return questionDraft(
+            return new ActionDraftOutput(
+                    "question",
                     0.45,
                     "需要确认整理类型。",
+                    null,
+                    null,
                     "这句话既像一个任务，也像一张准备清单。你想先整理哪一种？");
         }
         if ("task".equals(intent)) {
-            TaskDraft task = new TaskDraft(
+            TaskDraftOutput task = new TaskDraftOutput(
                     limit(input, TITLE_MAX_LENGTH),
                     null,
                     input.contains("明天") ? today.plusDays(1) : today,
                     null,
                     null,
                     "normal",
-                    "ai_inbox",
-                    null,
                     0.82,
                     null);
-            return new ActionDraft(
-                    UUID.randomUUID().toString(),
-                    "task",
-                    0.82,
-                    "已整理为一条家庭任务。",
-                    task,
-                    null,
-                    null);
+            return new ActionDraftOutput("task", 0.82, "已整理为一条家庭任务。", task, null, null);
         }
         boolean medical = containsAny(input, "体检", "就医", "医院");
         boolean activity = containsAny(input, "公园", "活动", "户外");
         boolean shopping = containsAny(input, "采购", "买", "购物");
         String listType = medical ? "medical" : activity ? "activity" : shopping ? "shopping" : "packing";
         List<ListDraftItem> items = fakeItems(medical, activity, shopping);
-        ListDraft list = new ListDraft(
+        ListDraftOutput list = new ListDraftOutput(
                 medical ? "体检材料准备" : activity ? "家庭活动准备" : shopping ? "家庭采购清单" : "家庭准备清单",
                 listType,
                 input.contains("明天") ? today.plusDays(1) : null,
                 medical ? "private" : "normal",
                 items);
-        return new ActionDraft(
-                UUID.randomUUID().toString(),
-                "list",
-                0.86,
-                "已整理为一张家庭准备清单。",
-                null,
-                list,
-                null);
+        return new ActionDraftOutput("list", 0.86, "已整理为一张家庭准备清单。", null, list, null);
+    }
+
+    // Fake mode is an adapter at the model seam: the canned output is serialized
+    // to JSON and parsed back through the same pipeline as a real provider response.
+    private static String fakeDraftJson(String input, String preferredType, LocalDate today) {
+        return JSON.valueToTree(fakeDraft(input, preferredType, today)).toString();
     }
 
     private static List<ListDraftItem> fakeItems(boolean medical, boolean activity, boolean shopping) {
@@ -451,32 +371,5 @@ public class ActionDraftService {
             }
         }
         return false;
-    }
-
-    private static String extractJson(String raw) {
-        if (raw == null) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型没有返回内容");
-        }
-        String trimmed = raw.trim();
-        if (trimmed.startsWith("```")) {
-            int firstNewline = trimmed.indexOf('\n');
-            int lastFence = trimmed.lastIndexOf("```");
-            if (firstNewline >= 0 && lastFence > firstNewline) {
-                trimmed = trimmed.substring(firstNewline + 1, lastFence).trim();
-            }
-        }
-        if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
-            return trimmed;
-        }
-        int start = trimmed.indexOf('{');
-        int end = trimmed.lastIndexOf('}');
-        if (start >= 0 && end > start) {
-            return trimmed.substring(start, end + 1);
-        }
-        return trimmed;
-    }
-
-    private static Function<String, String> defaultModelCaller(ObjectProvider<ChatClient.Builder> builderProvider) {
-        return prompt -> builderProvider.getObject().build().prompt().user(prompt).call().content();
     }
 }

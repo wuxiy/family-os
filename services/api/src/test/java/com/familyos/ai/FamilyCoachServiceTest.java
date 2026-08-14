@@ -74,8 +74,9 @@ class FamilyCoachServiceTest {
 
         AtomicReference<String> response = new AtomicReference<>(modelResponse(memoryEligible.id(), memoryBlocked.id()));
         FamilyCoachService coach = new FamilyCoachService(families, members, journals, summaries, suggestions,
-                candidates, assembler, promptLoader, () -> true, "deepseek-chat", ignored -> response.get(),
-                true, Clock.systemUTC());
+                candidates, assembler, promptLoader, "deepseek-chat",
+                AiStructuredCall.forTesting(() -> true, promptLoader, false, true, ignored -> response.get()),
+                AiWriteBoundary.direct(), Clock.systemUTC());
 
         SummaryResult first = coach.generateSummary(familyId, today);
 

@@ -2,10 +2,9 @@ package com.familyos.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-import com.familyos.ai.CloudPermission;
+import com.familyos.ai.AiStructuredCall;
+import com.familyos.ai.AiWriteBoundary;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.FamilyRepository;
 import com.familyos.shared.web.BusinessException;
@@ -38,16 +37,17 @@ class WeeklyReportServiceTest {
     @Autowired
     WeeklyReportRepository reports;
 
-    @Autowired
-    PromptLoader promptLoader;
-
-    private final CloudPermission cloudPermission = mock(CloudPermission.class);
-
     private WeeklyReportService service(boolean cloudAllowed) {
-        when(cloudPermission.isAllowed()).thenReturn(cloudAllowed);
+        AiStructuredCall ai = AiStructuredCall.forTesting(
+                () -> cloudAllowed,
+                new PromptLoader("v2"),
+                true,
+                true,
+                ignored -> {
+                    throw new AssertionError("model should not be called in fake mode");
+                });
         return new WeeklyReportService(
-                families, jdbc, reports, cloudPermission, promptLoader,
-                true, "deepseek-chat", WeeklyReportService.fakeModelCaller(), Clock.systemUTC());
+                families, jdbc, reports, "deepseek-chat", ai, AiWriteBoundary.direct(), Clock.systemUTC());
     }
 
     private Long familyId() {

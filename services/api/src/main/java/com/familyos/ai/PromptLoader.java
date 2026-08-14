@@ -19,98 +19,13 @@ public class PromptLoader {
         this.dailySummaryVersion = normalizeVersion(dailySummaryVersion);
     }
 
-    public String dailySummary() {
-        String path = "prompts/daily-family-summary/" + dailySummaryVersion + ".st";
-        try (var input = new ClassPathResource(path).getInputStream()) {
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "找不到 prompt 模板: " + path);
-        }
-    }
-
-    public String taskDraft() {
-        String path = "prompts/task-draft/v1.st";
-        try (var input = new ClassPathResource(path).getInputStream()) {
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "找不到 prompt 模板: " + path);
-        }
-    }
-
-    public String actionDraft() {
-        String path = "prompts/action-draft/v1.st";
-        try (var input = new ClassPathResource(path).getInputStream()) {
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "找不到 prompt 模板: " + path);
-        }
-    }
-
-    public String childRuleReview() {
-        String path = "prompts/child-rule-review/v1.st";
-        try (var input = new ClassPathResource(path).getInputStream()) {
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "找不到 prompt 模板: " + path);
-        }
-    }
-
-    public String childEntryDraft() {
-        String path = "prompts/child-entry-draft/v1.st";
-        try (var input = new ClassPathResource(path).getInputStream()) {
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "找不到 prompt 模板: " + path);
-        }
-    }
-
-    public String childRulePlaybook() {
-        String path = "prompts/child-rule-playbook/v1.st";
-        try (var input = new ClassPathResource(path).getInputStream()) {
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "找不到 prompt 模板: " + path);
-        }
-    }
-
-    public String childEveningReview() {
-        String path = "prompts/child-evening-review/v1.st";
-        try (var input = new ClassPathResource(path).getInputStream()) {
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "找不到 prompt 模板: " + path);
-        }
-    }
-
-    public String childWeeklyRuleReview() {
-        String path = "prompts/child-weekly-rule-review/v1.st";
-        try (var input = new ClassPathResource(path).getInputStream()) {
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "找不到 prompt 模板: " + path);
-        }
-    }
-
-    public String childEmotionCoRegulation() {
-        String path = "prompts/child-emotion-co-regulation/v1.st";
-        try (var input = new ClassPathResource(path).getInputStream()) {
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "找不到 prompt 模板: " + path);
-        }
-    }
-
-    public String childDecision() {
-        String path = "prompts/child-decision/v1.st";
-        try (var input = new ClassPathResource(path).getInputStream()) {
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "找不到 prompt 模板: " + path);
-        }
-    }
-
-    public String weeklyFamilyReport() {
-        String path = "prompts/weekly-family-report/v1.st";
+    /**
+     * Single load seam for all prompt templates: {@code prompts/<name>/<version>.st}.
+     * Only the daily summary prompt is versioned by configuration; the rest pin v1.
+     */
+    public String load(String name) {
+        String version = "daily-family-summary".equals(name) ? dailySummaryVersion : "v1";
+        String path = "prompts/" + name + "/" + version + ".st";
         try (var input = new ClassPathResource(path).getInputStream()) {
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {

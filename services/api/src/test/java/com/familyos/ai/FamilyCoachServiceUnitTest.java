@@ -26,6 +26,8 @@ import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -155,7 +157,6 @@ class FamilyCoachServiceUnitTest {
         SuggestionRepository suggestions = mock(SuggestionRepository.class);
         CandidateRepository candidates = mock(CandidateRepository.class);
         ContextAssembler assembler = mock(ContextAssembler.class);
-        PromptLoader promptLoader = mock(PromptLoader.class);
         LocalDate date = LocalDate.parse("2026-06-19");
         DailyJournal journal = journal(100L, date);
 
@@ -163,8 +164,6 @@ class FamilyCoachServiceUnitTest {
         when(members.findByFamilyId(1L)).thenReturn(List.of());
         when(journals.byDate(1L, date)).thenReturn(List.of(journal));
         when(journals.recent(1L, date.minusDays(7), date)).thenReturn(List.of());
-        when(promptLoader.version()).thenReturn("v1");
-        when(promptLoader.dailySummary()).thenReturn("{context}\n{outputSchema}");
         when(assembler.assemble(any(), any(), any(), any(), any())).thenReturn("context");
         when(summaries.findByFamilyIdAndJournalDate(1L, date)).thenReturn(Optional.empty());
         when(summaries.save(any())).thenAnswer(invocation -> withId((AiSummary) invocation.getArgument(0), 10L));
@@ -172,7 +171,7 @@ class FamilyCoachServiceUnitTest {
         when(suggestions.save(any())).thenAnswer(invocation -> withId((AiSuggestion) invocation.getArgument(0), 20L));
         when(candidates.save(any())).thenAnswer(invocation -> withId((MemoryCandidate) invocation.getArgument(0), 30L));
 
-        FamilyCoachService service = new FamilyCoachService(
+        FamilyCoachService service = service(
                 families,
                 members,
                 journals,
@@ -180,11 +179,10 @@ class FamilyCoachServiceUnitTest {
                 suggestions,
                 candidates,
                 assembler,
-                promptLoader,
                 () -> true,
-                "deepseek-chat",
-                ignored -> modelResponse(100L),
+                false,
                 true,
+                ignored -> modelResponse(100L),
                 clock);
 
         SummaryResult result = service.generateSummary(1L, date);
@@ -208,7 +206,6 @@ class FamilyCoachServiceUnitTest {
         SuggestionRepository suggestions = mock(SuggestionRepository.class);
         CandidateRepository candidates = mock(CandidateRepository.class);
         ContextAssembler assembler = mock(ContextAssembler.class);
-        PromptLoader promptLoader = mock(PromptLoader.class);
         LocalDate date = LocalDate.parse("2026-06-19");
         DailyJournal journal = journal(100L, date);
         Instant existingCreatedAt = Instant.parse("2026-06-18T08:00:00Z");
@@ -219,8 +216,6 @@ class FamilyCoachServiceUnitTest {
         when(members.findByFamilyId(1L)).thenReturn(List.of());
         when(journals.byDate(1L, date)).thenReturn(List.of(journal));
         when(journals.recent(1L, date.minusDays(7), date)).thenReturn(List.of());
-        when(promptLoader.version()).thenReturn("v1");
-        when(promptLoader.dailySummary()).thenReturn("{context}\n{outputSchema}");
         when(assembler.assemble(any(), any(), any(), any(), any())).thenReturn("context");
         when(summaries.findByFamilyIdAndJournalDate(1L, date)).thenReturn(Optional.of(existingSummary));
         when(summaries.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -228,7 +223,7 @@ class FamilyCoachServiceUnitTest {
         when(suggestions.save(any())).thenAnswer(invocation -> withId((AiSuggestion) invocation.getArgument(0), 21L));
         when(candidates.save(any())).thenAnswer(invocation -> withId((MemoryCandidate) invocation.getArgument(0), 31L));
 
-        FamilyCoachService service = new FamilyCoachService(
+        FamilyCoachService service = service(
                 families,
                 members,
                 journals,
@@ -236,11 +231,10 @@ class FamilyCoachServiceUnitTest {
                 suggestions,
                 candidates,
                 assembler,
-                promptLoader,
                 () -> true,
-                "deepseek-chat",
-                ignored -> modelResponse(100L),
+                false,
                 true,
+                ignored -> modelResponse(100L),
                 clock);
 
         SummaryResult result = service.generateSummary(1L, date);
@@ -272,7 +266,6 @@ class FamilyCoachServiceUnitTest {
         SuggestionRepository suggestions = mock(SuggestionRepository.class);
         CandidateRepository candidates = mock(CandidateRepository.class);
         ContextAssembler assembler = mock(ContextAssembler.class);
-        PromptLoader promptLoader = mock(PromptLoader.class);
         LocalDate date = LocalDate.parse("2026-06-19");
         DailyJournal memoryAllowed = journal(100L, date, true);
         DailyJournal memoryDisallowed = journal(101L, date, false);
@@ -281,15 +274,13 @@ class FamilyCoachServiceUnitTest {
         when(members.findByFamilyId(1L)).thenReturn(List.of());
         when(journals.byDate(1L, date)).thenReturn(List.of(memoryAllowed, memoryDisallowed));
         when(journals.recent(1L, date.minusDays(7), date)).thenReturn(List.of());
-        when(promptLoader.version()).thenReturn("v1");
-        when(promptLoader.dailySummary()).thenReturn("{context}\n{outputSchema}");
         when(assembler.assemble(any(), any(), any(), any(), any())).thenReturn("context");
         when(summaries.findByFamilyIdAndJournalDate(1L, date)).thenReturn(Optional.empty());
         when(summaries.save(any())).thenAnswer(invocation -> withId((AiSummary) invocation.getArgument(0), 10L));
         when(suggestions.findBySourceSummaryId(10L)).thenReturn(List.of());
         when(suggestions.save(any())).thenAnswer(invocation -> withId((AiSuggestion) invocation.getArgument(0), 20L));
 
-        FamilyCoachService service = new FamilyCoachService(
+        FamilyCoachService service = service(
                 families,
                 members,
                 journals,
@@ -297,11 +288,10 @@ class FamilyCoachServiceUnitTest {
                 suggestions,
                 candidates,
                 assembler,
-                promptLoader,
                 () -> true,
-                "deepseek-chat",
-                ignored -> modelResponse(101L),
+                false,
                 true,
+                ignored -> modelResponse(101L),
                 clock);
 
         SummaryResult result = service.generateSummary(1L, date);
@@ -320,14 +310,13 @@ class FamilyCoachServiceUnitTest {
         SuggestionRepository suggestions = mock(SuggestionRepository.class);
         CandidateRepository candidates = mock(CandidateRepository.class);
         ContextAssembler assembler = mock(ContextAssembler.class);
-        PromptLoader promptLoader = mock(PromptLoader.class);
         LocalDate date = LocalDate.parse("2026-06-19");
 
         when(families.findById(1L)).thenReturn(Optional.of(family()));
         when(members.findByFamilyId(1L)).thenReturn(List.of());
         when(journals.byDate(1L, date)).thenReturn(List.of(journal(100L, date)));
 
-        FamilyCoachService service = new FamilyCoachService(
+        FamilyCoachService service = service(
                 families,
                 members,
                 journals,
@@ -335,17 +324,16 @@ class FamilyCoachServiceUnitTest {
                 suggestions,
                 candidates,
                 assembler,
-                promptLoader,
                 () -> true,
-                "deepseek-chat",
-                ignored -> modelResponse(100L),
                 false,
+                false,
+                ignored -> modelResponse(100L),
                 Clock.fixed(Instant.parse("2026-06-19T08:00:00Z"), ZoneOffset.UTC));
 
         assertThatThrownBy(() -> service.generateSummary(1L, date))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
-        verifyNoInteractions(summaries, suggestions, candidates, assembler, promptLoader);
+        verifyNoInteractions(summaries, suggestions, candidates, assembler);
     }
 
     @Test
@@ -357,18 +345,15 @@ class FamilyCoachServiceUnitTest {
         SuggestionRepository suggestions = mock(SuggestionRepository.class);
         CandidateRepository candidates = mock(CandidateRepository.class);
         ContextAssembler assembler = mock(ContextAssembler.class);
-        PromptLoader promptLoader = mock(PromptLoader.class);
         LocalDate date = LocalDate.parse("2026-06-19");
 
         when(families.findById(1L)).thenReturn(Optional.of(family()));
         when(members.findByFamilyId(1L)).thenReturn(List.of());
         when(journals.byDate(1L, date)).thenReturn(List.of(journal(100L, date)));
         when(journals.recent(1L, date.minusDays(7), date)).thenReturn(List.of());
-        when(promptLoader.version()).thenReturn("v1");
-        when(promptLoader.dailySummary()).thenReturn("{context}\n{outputSchema}");
         when(assembler.assemble(any(), any(), any(), any(), any())).thenReturn("context");
 
-        FamilyCoachService service = new FamilyCoachService(
+        FamilyCoachService service = service(
                 families,
                 members,
                 journals,
@@ -376,13 +361,12 @@ class FamilyCoachServiceUnitTest {
                 suggestions,
                 candidates,
                 assembler,
-                promptLoader,
                 () -> true,
-                "deepseek-chat",
+                false,
+                true,
                 ignored -> {
                     throw new IllegalStateException("timeout");
                 },
-                true,
                 Clock.fixed(Instant.parse("2026-06-19T08:00:00Z"), ZoneOffset.UTC));
 
         assertThatThrownBy(() -> service.generateSummary(1L, date))
@@ -400,18 +384,51 @@ class FamilyCoachServiceUnitTest {
         SuggestionRepository suggestions = mock(SuggestionRepository.class);
         CandidateRepository candidates = mock(CandidateRepository.class);
         ContextAssembler assembler = mock(ContextAssembler.class);
-        PromptLoader promptLoader = mock(PromptLoader.class);
         LocalDate date = LocalDate.parse("2026-06-19");
 
         when(families.findById(1L)).thenReturn(Optional.of(family()));
         when(members.findByFamilyId(1L)).thenReturn(List.of());
         when(journals.byDate(1L, date)).thenReturn(List.of(journal(100L, date)));
         when(journals.recent(1L, date.minusDays(7), date)).thenReturn(List.of());
-        when(promptLoader.version()).thenReturn("v1");
-        when(promptLoader.dailySummary()).thenReturn("{context}\n{outputSchema}");
         when(assembler.assemble(any(), any(), any(), any(), any())).thenReturn("context");
 
-        FamilyCoachService service = new FamilyCoachService(
+        FamilyCoachService service = service(
+                families,
+                members,
+                journals,
+                summaries,
+                suggestions,
+                candidates,
+                assembler,
+                () -> true,
+                false,
+                true,
+                ignored -> "not json",
+                Clock.fixed(Instant.parse("2026-06-19T08:00:00Z"), ZoneOffset.UTC));
+
+        assertThatThrownBy(() -> service.generateSummary(1L, date))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("解析模型返回失败");
+        verifyNoInteractions(summaries, suggestions, candidates);
+    }
+
+    private static FamilyCoachService service(
+            FamilyRepository families,
+            MemberRepository members,
+            JournalService journals,
+            AiSummaryRepository summaries,
+            SuggestionRepository suggestions,
+            CandidateRepository candidates,
+            ContextAssembler assembler,
+            BooleanSupplier cloudAllowed,
+            boolean fakeResponseEnabled,
+            boolean providerConfigured,
+            Function<String, String> modelCaller,
+            Clock clock) {
+        PromptLoader promptLoader = new PromptLoader("v2");
+        AiStructuredCall ai = AiStructuredCall.forTesting(
+                cloudAllowed, promptLoader, fakeResponseEnabled, providerConfigured, modelCaller);
+        return new FamilyCoachService(
                 families,
                 members,
                 journals,
@@ -420,16 +437,10 @@ class FamilyCoachServiceUnitTest {
                 candidates,
                 assembler,
                 promptLoader,
-                () -> true,
                 "deepseek-chat",
-                ignored -> "not json",
-                true,
-                Clock.fixed(Instant.parse("2026-06-19T08:00:00Z"), ZoneOffset.UTC));
-
-        assertThatThrownBy(() -> service.generateSummary(1L, date))
-                .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("解析模型输出失败");
-        verifyNoInteractions(summaries, suggestions, candidates);
+                ai,
+                AiWriteBoundary.direct(),
+                clock);
     }
 
     private static Family family() {

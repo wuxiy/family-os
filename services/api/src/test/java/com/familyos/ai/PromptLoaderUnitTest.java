@@ -12,7 +12,7 @@ class PromptLoaderUnitTest {
     void loadsConfiguredV2PromptTemplate() {
         PromptLoader loader = new PromptLoader(" v2 ");
 
-        String template = loader.dailySummary();
+        String template = loader.load("daily-family-summary");
 
         assertThat(loader.version()).isEqualTo("v2");
         assertThat(template)
@@ -26,7 +26,7 @@ class PromptLoaderUnitTest {
     void loadsRollbackV1PromptTemplateWithCurrentOutputContract() {
         PromptLoader loader = new PromptLoader("v1");
 
-        String template = loader.dailySummary();
+        String template = loader.load("daily-family-summary");
 
         assertThat(loader.version()).isEqualTo("v1");
         assertThat(template)
@@ -54,7 +54,7 @@ class PromptLoaderUnitTest {
     void reportsMissingPromptVersionAsBusinessError() {
         PromptLoader loader = new PromptLoader("v999");
 
-        assertThatThrownBy(loader::dailySummary)
+        assertThatThrownBy(() -> loader.load("daily-family-summary"))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("找不到 prompt 模板");
     }
@@ -63,7 +63,7 @@ class PromptLoaderUnitTest {
     void loadsTaskDraftPromptTemplate() {
         PromptLoader loader = new PromptLoader("v2");
 
-        String template = loader.taskDraft();
+        String template = loader.load("task-draft");
 
         assertThat(template)
                 .contains("{context}")
@@ -76,7 +76,7 @@ class PromptLoaderUnitTest {
     void loadsActionDraftPromptTemplate() {
         PromptLoader loader = new PromptLoader("v2");
 
-        String template = loader.actionDraft();
+        String template = loader.load("action-draft");
 
         assertThat(template)
                 .contains("{context}")

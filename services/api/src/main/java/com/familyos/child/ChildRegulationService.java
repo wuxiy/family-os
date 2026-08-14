@@ -1,8 +1,7 @@
 package com.familyos.child;
 
-import com.familyos.ai.AiModelGateway;
-import com.familyos.ai.CloudPermission;
-import com.familyos.ai.PromptLoader;
+import com.familyos.ai.AiCallRequest;
+import com.familyos.ai.AiStructuredCall;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import com.familyos.family.Member;
@@ -16,6 +15,7 @@ import com.familyos.shared.web.ErrorCode;
 import com.familyos.task.FamilyTask;
 import com.familyos.task.TaskDraft;
 import com.familyos.task.TaskRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Instant;
@@ -25,13 +25,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
-import java.util.function.Function;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.converter.BeanOutputConverter;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +35,7 @@ public class ChildRegulationService {
     private static final int LIST_ITEM_MAX_LENGTH = 240;
     private static final Set<String> INTENSITIES = Set.of("low", "medium", "high");
     private static final Set<String> SENSITIVITIES = Set.of("normal", "private", "sensitive");
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private final ChildRegulationEpisodeRepository episodes;
     private final ChildRegulationReviewRepository reviews;
@@ -50,15 +44,9 @@ public class ChildRegulationService {
     private final TaskRepository tasks;
     private final MemberRepository members;
     private final FamilyRepository families;
-    private final PromptLoader promptLoader;
-    private final BooleanSupplier cloudAllowed;
-    private final boolean fakeResponseEnabled;
-    private final boolean providerConfigured;
-    private final Function<String, String> modelCaller;
-    private final AiModelGateway aiGateway;
+    private final AiStructuredCall ai;
     private final Clock clock;
 
-    @Autowired
     public ChildRegulationService(
             ChildRegulationEpisodeRepository episodes,
             ChildRegulationReviewRepository reviews,
@@ -67,51 +55,8 @@ public class ChildRegulationService {
             TaskRepository tasks,
             MemberRepository members,
             FamilyRepository families,
-            PromptLoader promptLoader,
-            CloudPermission cloudPermission,
-            @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
-            @Value("${familyos.ai.provider-configured:}") String apiKey,
-            Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder,
-            AiModelGateway aiGateway) {
-        this(episodes, reviews, journalService, journals, tasks, members, families, promptLoader, cloudPermission::isAllowed,
-                fakeResponseEnabled, fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
-                defaultModelCaller(chatClientBuilder), clock, aiGateway);
-    }
-
-    ChildRegulationService(
-            ChildRegulationEpisodeRepository episodes,
-            ChildRegulationReviewRepository reviews,
-            JournalService journalService,
-            JournalRepository journals,
-            TaskRepository tasks,
-            MemberRepository members,
-            FamilyRepository families,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            boolean fakeResponseEnabled,
-            boolean providerConfigured,
-            Function<String, String> modelCaller,
+            AiStructuredCall ai,
             Clock clock) {
-        this(episodes, reviews, journalService, journals, tasks, members, families, promptLoader, cloudAllowed,
-                fakeResponseEnabled, providerConfigured, modelCaller, clock, AiModelGateway.direct());
-    }
-
-    private ChildRegulationService(
-            ChildRegulationEpisodeRepository episodes,
-            ChildRegulationReviewRepository reviews,
-            JournalService journalService,
-            JournalRepository journals,
-            TaskRepository tasks,
-            MemberRepository members,
-            FamilyRepository families,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            boolean fakeResponseEnabled,
-            boolean providerConfigured,
-            Function<String, String> modelCaller,
-            Clock clock,
-            AiModelGateway aiGateway) {
         this.episodes = episodes;
         this.reviews = reviews;
         this.journalService = journalService;
@@ -119,12 +64,7 @@ public class ChildRegulationService {
         this.tasks = tasks;
         this.members = members;
         this.families = families;
-        this.promptLoader = promptLoader;
-        this.cloudAllowed = cloudAllowed;
-        this.fakeResponseEnabled = fakeResponseEnabled;
-        this.providerConfigured = providerConfigured;
-        this.modelCaller = modelCaller;
-        this.aiGateway = aiGateway;
+        this.ai = ai;
         this.clock = clock;
     }
 
@@ -170,9 +110,6 @@ public class ChildRegulationService {
     }
 
     public ChildRegulationReviewDraft draftReview(Long familyId, ChildRegulationReviewDraftRequest req) {
-        if (!cloudAllowed.getAsBoolean()) {
-            throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
-        }
         if (req == null) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "复盘范围不能为空");
         }
@@ -188,9 +125,12 @@ public class ChildRegulationService {
         if (evidence.aiEligibleEpisodes().isEmpty()) {
             throw new BusinessException(ErrorCode.NO_AI_ELIGIBLE_JOURNALS, "没有可用于 AI 共调复盘的事件记录");
         }
-        ChildRegulationReviewOutput output = fakeResponseEnabled
-                ? fakeOutput(evidence)
-                : callModel(family, childId, evidence);
+        ChildRegulationReviewOutput output = ai.call(new AiCallRequest<>(
+                "child-regulation-review",
+                "child-emotion-co-regulation",
+                () -> reviewContext(family, childId, evidence),
+                ChildRegulationReviewOutput.class,
+                () -> fakeOutputJson(evidence)));
         ChildRegulationReviewOutput normalized = normalizeOutput(output, evidence);
         return new ChildRegulationReviewDraft(childId, start, end, evidence.coverage(), normalized.facts(),
                 normalized.possibleTriggers(), normalized.connectionScript(), normalized.boundaryScript(),
@@ -269,27 +209,6 @@ public class ChildRegulationService {
                 new ChildRegulationEvidenceCoverage(eligible.size(), feedback.size(), excluded, List.copyOf(missing)));
     }
 
-    private ChildRegulationReviewOutput callModel(Family family, Long childId, RegulationEvidence evidence) {
-        if (!providerConfigured) {
-            throw new BusinessException(ErrorCode.AI_PROVIDER_NOT_CONFIGURED,
-                    "AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
-        }
-        BeanOutputConverter<ChildRegulationReviewOutput> converter = new BeanOutputConverter<>(ChildRegulationReviewOutput.class);
-        String prompt = promptLoader.childEmotionCoRegulation()
-                .replace("{context}", reviewContext(family, childId, evidence))
-                .replace("{outputSchema}", converter.getFormat());
-        try {
-            ChildRegulationReviewOutput output = converter.convert(
-                    extractJson(aiGateway.call("child-regulation-review", prompt, modelCaller)));
-            if (output == null) throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回共调复盘为空");
-            return output;
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "解析共调复盘失败: " + e.getMessage());
-        }
-    }
-
     private String reviewContext(Family family, Long childId, RegulationEvidence evidence) {
         StringBuilder sb = new StringBuilder("# family\nname: ").append(family.name()).append("\ntimezone: ")
                 .append(family.timezone()).append("\nchildMemberId: ").append(childId).append("\n");
@@ -325,6 +244,12 @@ public class ChildRegulationService {
                 "下次先观察：在同一类转换前，提前预告后恢复是否更快。",
                 support ? "若高强度情况持续或影响日常生活，可考虑咨询合格的专业支持。" : null,
                 evidence.coverage().missingEvidence().isEmpty() ? 0.78 : 0.56, evidence.coverage().missingEvidence());
+    }
+
+    // Fake mode is an adapter at the model seam: the canned output is serialized
+    // to JSON and parsed back through the same pipeline as a real provider response.
+    private String fakeOutputJson(RegulationEvidence evidence) {
+        return JSON.valueToTree(fakeOutput(evidence)).toString();
     }
 
     private ChildRegulationReviewOutput normalizeOutput(ChildRegulationReviewOutput output, RegulationEvidence evidence) {
@@ -376,9 +301,6 @@ public class ChildRegulationService {
         try { return ZoneId.of(family.timezone()); }
         catch (DateTimeException e) { throw new BusinessException(ErrorCode.VALIDATION_ERROR, "家庭时区无效"); }
     }
-    private static Function<String, String> defaultModelCaller(ObjectProvider<ChatClient.Builder> provider) {
-        return prompt -> provider.getObject().build().prompt().user(prompt).call().content();
-    }
     private static String requiredText(String value, String blank, int max, String tooLong) {
         String result = optionalText(value, max, tooLong);
         if (result == null) throw new BusinessException(ErrorCode.VALIDATION_ERROR, blank);
@@ -414,16 +336,6 @@ public class ChildRegulationService {
         LinkedHashSet<String> result = new LinkedHashSet<>();
         if (first != null) result.addAll(first); if (second != null) result.addAll(second);
         return List.copyOf(result);
-    }
-    private static String extractJson(String raw) {
-        if (raw == null) throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型没有返回内容");
-        String trimmed = raw.trim();
-        if (trimmed.startsWith("```")) {
-            int firstNewline = trimmed.indexOf('\n'); int lastFence = trimmed.lastIndexOf("```");
-            if (firstNewline >= 0 && lastFence > firstNewline) trimmed = trimmed.substring(firstNewline + 1, lastFence).trim();
-        }
-        int start = trimmed.indexOf('{'); int end = trimmed.lastIndexOf('}');
-        return start >= 0 && end > start ? trimmed.substring(start, end + 1) : trimmed;
     }
 
     private record RegulationEvidence(

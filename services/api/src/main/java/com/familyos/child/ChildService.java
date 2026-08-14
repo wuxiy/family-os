@@ -1,9 +1,8 @@
 package com.familyos.child;
 
-import com.familyos.ai.AiModelGateway;
+import com.familyos.ai.AiCallRequest;
+import com.familyos.ai.AiStructuredCall;
 import com.familyos.ai.AiWriteBoundary;
-import com.familyos.ai.CloudPermission;
-import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import com.familyos.family.Member;
@@ -20,6 +19,10 @@ import com.familyos.shared.web.ErrorCode;
 import com.familyos.task.FamilyTask;
 import com.familyos.task.TaskDraft;
 import com.familyos.task.TaskRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Instant;
@@ -30,13 +33,6 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
-import java.util.function.Function;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.converter.BeanOutputConverter;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,6 +50,10 @@ public class ChildService {
     private static final Set<String> DECISIONS = Set.of("continue", "adjust", "pause", "stabilize");
     private static final Set<String> PLAYBOOK_STATUSES = Set.of("active", "superseded", "archived");
     private static final int PLAYBOOK_LIST_MAX_ITEMS = 8;
+    private static final ObjectMapper JSON = JsonMapper.builder()
+            .addModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .build();
 
     private final ChildTopicRepository topics;
     private final ChildEntryRepository entries;
@@ -68,16 +68,10 @@ public class ChildService {
     private final TaskRepository tasks;
     private final CandidateRepository candidates;
     private final MemoryRepository memories;
-    private final PromptLoader promptLoader;
-    private final BooleanSupplier cloudAllowed;
-    private final boolean fakeResponseEnabled;
-    private final boolean providerConfigured;
-    private final Function<String, String> modelCaller;
-    private final AiModelGateway aiGateway;
+    private final AiStructuredCall ai;
     private final AiWriteBoundary aiWrites;
     private final Clock clock;
 
-    @Autowired
     public ChildService(
             ChildTopicRepository topics,
             ChildEntryRepository entries,
@@ -92,67 +86,9 @@ public class ChildService {
             TaskRepository tasks,
             CandidateRepository candidates,
             MemoryRepository memories,
-            PromptLoader promptLoader,
-            CloudPermission cloudPermission,
-            @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
-            @Value("${familyos.ai.provider-configured:}") String apiKey,
-            Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder,
-            AiModelGateway aiGateway,
-            AiWriteBoundary aiWrites) {
-        this(topics, entries, reviews, experiments, playbooks, weeklyReviews, families, members, journalService, journalRepository,
-                tasks, candidates, memories, promptLoader, cloudPermission::isAllowed, fakeResponseEnabled,
-                fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
-                defaultModelCaller(chatClientBuilder), clock, aiGateway, aiWrites);
-    }
-
-    ChildService(
-            ChildTopicRepository topics,
-            ChildEntryRepository entries,
-            ChildReviewRepository reviews,
-            ChildExperimentRepository experiments,
-            ChildPlaybookRepository playbooks,
-            ChildWeeklyReviewRepository weeklyReviews,
-            FamilyRepository families,
-            MemberRepository members,
-            JournalService journalService,
-            JournalRepository journalRepository,
-            TaskRepository tasks,
-            CandidateRepository candidates,
-            MemoryRepository memories,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            boolean fakeResponseEnabled,
-            boolean providerConfigured,
-            Function<String, String> modelCaller,
+            AiStructuredCall ai,
+            AiWriteBoundary aiWrites,
             Clock clock) {
-        this(topics, entries, reviews, experiments, playbooks, weeklyReviews, families, members, journalService,
-                journalRepository, tasks, candidates, memories, promptLoader, cloudAllowed, fakeResponseEnabled,
-                providerConfigured, modelCaller, clock, AiModelGateway.direct(), AiWriteBoundary.direct());
-    }
-
-    private ChildService(
-            ChildTopicRepository topics,
-            ChildEntryRepository entries,
-            ChildReviewRepository reviews,
-            ChildExperimentRepository experiments,
-            ChildPlaybookRepository playbooks,
-            ChildWeeklyReviewRepository weeklyReviews,
-            FamilyRepository families,
-            MemberRepository members,
-            JournalService journalService,
-            JournalRepository journalRepository,
-            TaskRepository tasks,
-            CandidateRepository candidates,
-            MemoryRepository memories,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            boolean fakeResponseEnabled,
-            boolean providerConfigured,
-            Function<String, String> modelCaller,
-            Clock clock,
-            AiModelGateway aiGateway,
-            AiWriteBoundary aiWrites) {
         this.topics = topics;
         this.entries = entries;
         this.reviews = reviews;
@@ -166,12 +102,7 @@ public class ChildService {
         this.tasks = tasks;
         this.candidates = candidates;
         this.memories = memories;
-        this.promptLoader = promptLoader;
-        this.cloudAllowed = cloudAllowed;
-        this.fakeResponseEnabled = fakeResponseEnabled;
-        this.providerConfigured = providerConfigured;
-        this.modelCaller = modelCaller;
-        this.aiGateway = aiGateway;
+        this.ai = ai;
         this.aiWrites = aiWrites;
         this.clock = clock;
     }
@@ -444,9 +375,6 @@ public class ChildService {
             Long familyId,
             Long topicId,
             ChildRulePlaybookDraftRequest req) {
-        if (!cloudAllowed.getAsBoolean()) {
-            throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
-        }
         ChildGrowthTopic topic = requireTopic(familyId, topicId);
         Family family = requireFamily(familyId);
         int days = req == null || req.days() == null ? 7 : req.days();
@@ -467,9 +395,12 @@ public class ChildService {
         }
         ChildRulePlaybook current = playbooks.findCurrentByTopic(familyId, topic.id()).orElse(null);
         ChildTopicFacts facts = topicFacts(familyId, topic.id(), days);
-        ChildRulePlaybookDraft output = fakeResponseEnabled
-                ? fakePlaybookDraft(topic, experiment, current, review, facts)
-                : callPlaybookDraftModel(family, topic, experiment, current, review, facts, days);
+        ChildRulePlaybookDraft output = ai.call(new AiCallRequest<>(
+                "child-coaching",
+                "child-rule-playbook",
+                () -> playbookDraftContext(family, topic, experiment, current, review, facts, days),
+                ChildRulePlaybookDraft.class,
+                () -> fakePlaybookDraftJson(topic, experiment, current, review, facts)));
         return normalizePlaybookDraft(topic, experiment, review, output);
     }
 
@@ -477,9 +408,6 @@ public class ChildService {
             Long familyId,
             Long topicId,
             ChildEveningReviewDraftRequest req) {
-        if (!cloudAllowed.getAsBoolean()) {
-            throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
-        }
         if (req == null) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "晚间复盘内容不能为空");
         }
@@ -494,9 +422,12 @@ public class ChildService {
         ChildRulePlaybook current = playbooks.findCurrentByTopic(familyId, topic.id()).orElse(null);
         ChildTopicFacts facts = topicFacts(familyId, topic.id(), 7);
         ChildRuleReview latestReview = reviews.findLatestByTopic(familyId, topic.id()).orElse(null);
-        ChildEveningReviewDraft output = fakeResponseEnabled
-                ? fakeEveningReviewDraft(topic, experiment, current, entryDate, text)
-                : callEveningReviewModel(family, topic, experiment, current, latestReview, facts, entryDate, text);
+        ChildEveningReviewDraft output = ai.call(new AiCallRequest<>(
+                "child-coaching",
+                "child-evening-review",
+                () -> eveningReviewContext(family, topic, experiment, current, latestReview, facts, entryDate, text),
+                ChildEveningReviewDraft.class,
+                () -> fakeEveningReviewDraftJson(topic, experiment, current, entryDate, text)));
         return normalizeEveningReviewDraft(topic, experiment, current, entryDate, text, output);
     }
 
@@ -613,9 +544,6 @@ public class ChildService {
     }
 
     public ChildEntryDraft draftEntryFromText(Long familyId, ChildEntryDraftRequest req) {
-        if (!cloudAllowed.getAsBoolean()) {
-            throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
-        }
         if (req == null) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "自然语言记录不能为空");
         }
@@ -626,9 +554,12 @@ public class ChildService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "记录日期不能晚于今天");
         }
         String text = requiredText(req.text(), "自然语言记录不能为空", 3000, "自然语言记录最多 3000 字");
-        ChildEntryDraftOutput output = fakeResponseEnabled
-                ? fakeEntryDraftOutput(topic, text)
-                : callEntryDraftModel(family, topic, currentExperiment(familyId, topic.id()), entryDate, text);
+        ChildEntryDraftOutput output = ai.call(new AiCallRequest<>(
+                "child-coaching",
+                "child-entry-draft",
+                () -> entryDraftContext(family, topic, currentExperiment(familyId, topic.id()), entryDate, text),
+                ChildEntryDraftOutput.class,
+                () -> fakeEntryDraftOutputJson(topic, text)));
         ChildEntryDraftOutput normalized = normalizeEntryDraftOutput(output);
         ChildGrowthEntryRequest draft = new ChildGrowthEntryRequest(
                 topic.id(),
@@ -675,9 +606,6 @@ public class ChildService {
     }
 
     public ChildRuleReview createReview(Long familyId, Long topicId) {
-        if (!cloudAllowed.getAsBoolean()) {
-            throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
-        }
         ChildGrowthTopic topic = requireTopic(familyId, topicId);
         Family family = requireFamily(familyId);
         LocalDate today = familyToday(family);
@@ -689,9 +617,12 @@ public class ChildService {
             throw new BusinessException(ErrorCode.NO_AI_ELIGIBLE_JOURNALS, "没有可用于 AI 复盘的小小少年记录");
         }
         ChildRuleExperiment experiment = experiments.findCurrentByTopic(familyId, topic.id()).orElse(null);
-        ChildRuleReviewOutput output = fakeResponseEnabled
-                ? fakeReviewOutput(topic, recent, experiment)
-                : callReviewModel(family, topic, recent, experiment);
+        ChildRuleReviewOutput output = ai.call(new AiCallRequest<>(
+                "child-coaching",
+                "child-rule-review",
+                () -> reviewContext(family, topic, recent, experiment),
+                ChildRuleReviewOutput.class,
+                () -> fakeReviewOutputJson(topic, recent, experiment)));
         ChildRuleReviewOutput normalized = normalizeReviewOutput(output);
         return aiWrites.execute(() -> {
             Instant now = Instant.now(clock);
@@ -838,16 +769,16 @@ public class ChildService {
             Long familyId,
             Long topicId,
             ChildWeeklyRuleReviewDraftRequest req) {
-        if (!cloudAllowed.getAsBoolean()) {
-            throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
-        }
         ChildGrowthTopic topic = requireTopic(familyId, topicId);
         Family family = requireFamily(familyId);
         LocalDate weekStart = requireCompletedWeekStart(family, req == null ? null : req.weekStart());
         WeeklyEvidence evidence = weeklyEvidence(familyId, topic, family, weekStart);
-        ChildWeeklyRuleReviewDraft output = fakeResponseEnabled
-                ? fakeWeeklyReviewDraft(topic, evidence)
-                : callWeeklyReviewModel(family, topic, evidence);
+        ChildWeeklyRuleReviewDraft output = ai.call(new AiCallRequest<>(
+                "child-coaching",
+                "child-weekly-rule-review",
+                () -> weeklyReviewContext(family, topic, evidence),
+                ChildWeeklyRuleReviewDraft.class,
+                () -> fakeWeeklyReviewDraftJson(topic, evidence)));
         return normalizeWeeklyDraft(topic, evidence, output);
     }
 
@@ -1129,38 +1060,6 @@ public class ChildService {
         }
     }
 
-    private ChildWeeklyRuleReviewDraft callWeeklyReviewModel(
-            Family family,
-            ChildGrowthTopic topic,
-            WeeklyEvidence evidence) {
-        if (!providerConfigured) {
-            throw new BusinessException(ErrorCode.AI_PROVIDER_NOT_CONFIGURED,
-                    "AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
-        }
-        BeanOutputConverter<ChildWeeklyRuleReviewDraft> converter =
-                new BeanOutputConverter<>(ChildWeeklyRuleReviewDraft.class);
-        String prompt = promptLoader.childWeeklyRuleReview()
-                .replace("{context}", weeklyReviewContext(family, topic, evidence))
-                .replace("{outputSchema}", converter.getFormat());
-        String raw;
-        try {
-            raw = aiGateway.call("child-coaching", prompt, modelCaller);
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
-        }
-        try {
-            ChildWeeklyRuleReviewDraft output = converter.convert(extractJson(raw));
-            if (output == null) {
-                throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回每周复盘为空");
-            }
-            return output;
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "解析每周复盘失败: " + e.getMessage());
-        }
-    }
-
     private String weeklyReviewContext(Family family, ChildGrowthTopic topic, WeeklyEvidence evidence) {
         StringBuilder sb = new StringBuilder();
         sb.append("# family\nname: ").append(family.name()).append("\ntimezone: ").append(family.timezone()).append("\n");
@@ -1247,6 +1146,12 @@ public class ChildService {
                 evidence.coverage().missingEvidence());
     }
 
+    // Fake mode is an adapter at the model seam: the canned output is serialized
+    // to JSON and parsed back through the same pipeline as a real provider response.
+    private String fakeWeeklyReviewDraftJson(ChildGrowthTopic topic, WeeklyEvidence evidence) {
+        return JSON.valueToTree(fakeWeeklyReviewDraft(topic, evidence)).toString();
+    }
+
     private ChildWeeklyRuleReviewDraft normalizeWeeklyDraft(
             ChildGrowthTopic topic,
             WeeklyEvidence evidence,
@@ -1322,38 +1227,6 @@ public class ChildService {
             ChildRulePlaybook playbook,
             ChildWeeklyEvidenceCoverage coverage) {}
 
-    private ChildRuleReviewOutput callReviewModel(
-            Family family,
-            ChildGrowthTopic topic,
-            List<ChildGrowthEntry> recent,
-            ChildRuleExperiment experiment) {
-        if (!providerConfigured) {
-            throw new BusinessException(ErrorCode.AI_PROVIDER_NOT_CONFIGURED,
-                    "AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
-        }
-        BeanOutputConverter<ChildRuleReviewOutput> converter = new BeanOutputConverter<>(ChildRuleReviewOutput.class);
-        String prompt = promptLoader.childRuleReview()
-                .replace("{context}", reviewContext(family, topic, recent, experiment))
-                .replace("{outputSchema}", converter.getFormat());
-        String raw;
-        try {
-            raw = aiGateway.call("child-coaching", prompt, modelCaller);
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
-        }
-        try {
-            ChildRuleReviewOutput output = converter.convert(extractJson(raw));
-            if (output == null) {
-                throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回复盘为空");
-            }
-            return output;
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "解析规则复盘失败: " + e.getMessage());
-        }
-    }
-
     private String reviewContext(
             Family family,
             ChildGrowthTopic topic,
@@ -1419,39 +1292,6 @@ public class ChildService {
         return sb.toString();
     }
 
-    private ChildEntryDraftOutput callEntryDraftModel(
-            Family family,
-            ChildGrowthTopic topic,
-            ChildRuleExperiment experiment,
-            LocalDate entryDate,
-            String text) {
-        if (!providerConfigured) {
-            throw new BusinessException(ErrorCode.AI_PROVIDER_NOT_CONFIGURED,
-                    "AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
-        }
-        BeanOutputConverter<ChildEntryDraftOutput> converter = new BeanOutputConverter<>(ChildEntryDraftOutput.class);
-        String prompt = promptLoader.childEntryDraft()
-                .replace("{context}", entryDraftContext(family, topic, experiment, entryDate, text))
-                .replace("{outputSchema}", converter.getFormat());
-        String raw;
-        try {
-            raw = aiGateway.call("child-coaching", prompt, modelCaller);
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
-        }
-        try {
-            ChildEntryDraftOutput output = converter.convert(extractJson(raw));
-            if (output == null) {
-                throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回记录草稿为空");
-            }
-            return output;
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "解析记录草稿失败: " + e.getMessage());
-        }
-    }
-
     private String entryDraftContext(
             Family family,
             ChildGrowthTopic topic,
@@ -1475,41 +1315,6 @@ public class ChildService {
         }
         sb.append("\n# rawText\n").append(text).append("\n");
         return sb.toString();
-    }
-
-    private ChildRulePlaybookDraft callPlaybookDraftModel(
-            Family family,
-            ChildGrowthTopic topic,
-            ChildRuleExperiment experiment,
-            ChildRulePlaybook current,
-            ChildRuleReview review,
-            ChildTopicFacts facts,
-            int days) {
-        if (!providerConfigured) {
-            throw new BusinessException(ErrorCode.AI_PROVIDER_NOT_CONFIGURED,
-                    "AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
-        }
-        BeanOutputConverter<ChildRulePlaybookDraft> converter = new BeanOutputConverter<>(ChildRulePlaybookDraft.class);
-        String prompt = promptLoader.childRulePlaybook()
-                .replace("{context}", playbookDraftContext(family, topic, experiment, current, review, facts, days))
-                .replace("{outputSchema}", converter.getFormat());
-        String raw;
-        try {
-            raw = aiGateway.call("child-coaching", prompt, modelCaller);
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
-        }
-        try {
-            ChildRulePlaybookDraft output = converter.convert(extractJson(raw));
-            if (output == null) {
-                throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回规则剧本草稿为空");
-            }
-            return output;
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "解析规则剧本草稿失败: " + e.getMessage());
-        }
     }
 
     private String playbookDraftContext(
@@ -1599,50 +1404,6 @@ public class ChildService {
         return sb.toString();
     }
 
-    private ChildEveningReviewDraft callEveningReviewModel(
-            Family family,
-            ChildGrowthTopic topic,
-            ChildRuleExperiment experiment,
-            ChildRulePlaybook current,
-            ChildRuleReview latestReview,
-            ChildTopicFacts facts,
-            LocalDate entryDate,
-            String text) {
-        if (!providerConfigured) {
-            throw new BusinessException(ErrorCode.AI_PROVIDER_NOT_CONFIGURED,
-                    "AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
-        }
-        BeanOutputConverter<ChildEveningReviewDraft> converter = new BeanOutputConverter<>(ChildEveningReviewDraft.class);
-        String prompt = promptLoader.childEveningReview()
-                .replace("{context}", eveningReviewContext(
-                        family,
-                        topic,
-                        experiment,
-                        current,
-                        latestReview,
-                        facts,
-                        entryDate,
-                        text))
-                .replace("{outputSchema}", converter.getFormat());
-        String raw;
-        try {
-            raw = aiGateway.call("child-coaching", prompt, modelCaller);
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
-        }
-        try {
-            ChildEveningReviewDraft output = converter.convert(extractJson(raw));
-            if (output == null) {
-                throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回晚间复盘草稿为空");
-            }
-            return output;
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "解析晚间复盘草稿失败: " + e.getMessage());
-        }
-    }
-
     private String eveningReviewContext(
             Family family,
             ChildGrowthTopic topic,
@@ -1681,6 +1442,13 @@ public class ChildService {
                 List.of());
     }
 
+    private static String fakeReviewOutputJson(
+            ChildGrowthTopic topic,
+            List<ChildGrowthEntry> recent,
+            ChildRuleExperiment experiment) {
+        return JSON.valueToTree(fakeReviewOutput(topic, recent, experiment)).toString();
+    }
+
     private static ChildRulePlaybookDraft fakePlaybookDraft(
             ChildGrowthTopic topic,
             ChildRuleExperiment experiment,
@@ -1717,6 +1485,15 @@ public class ChildService {
                         "如果哭闹，先共情，再只给两个选择，不增加第三个选项。"),
                 hasEvidence ? 0.76 : 0.42,
                 hasEvidence ? List.of() : List.of("至少补充一条真实规则事件记录", "最好完成一次晚间复盘"));
+    }
+
+    private static String fakePlaybookDraftJson(
+            ChildGrowthTopic topic,
+            ChildRuleExperiment experiment,
+            ChildRulePlaybook current,
+            ChildRuleReview review,
+            ChildTopicFacts facts) {
+        return JSON.valueToTree(fakePlaybookDraft(topic, experiment, current, review, facts)).toString();
     }
 
     private static ChildEveningReviewDraft fakeEveningReviewDraft(
@@ -1770,6 +1547,15 @@ public class ChildService {
                 "今晚只记录一个信号：这个做法是让切换更容易，还是更难？");
     }
 
+    private static String fakeEveningReviewDraftJson(
+            ChildGrowthTopic topic,
+            ChildRuleExperiment experiment,
+            ChildRulePlaybook current,
+            LocalDate entryDate,
+            String text) {
+        return JSON.valueToTree(fakeEveningReviewDraft(topic, experiment, current, entryDate, text)).toString();
+    }
+
     private static ChildEntryDraftOutput fakeEntryDraftOutput(ChildGrowthTopic topic, String text) {
         String reaction = text.contains("哭") || text.contains("闹") ? "哭闹或抗拒" : "需要继续观察";
         String response = text.contains("选择") ? "给出可接受选择" : "家长进行了引导";
@@ -1786,6 +1572,10 @@ public class ChildService {
                 "medium",
                 0.72,
                 List.of());
+    }
+
+    private static String fakeEntryDraftOutputJson(ChildGrowthTopic topic, String text) {
+        return JSON.valueToTree(fakeEntryDraftOutput(topic, text)).toString();
     }
 
     private static ChildRuleReviewOutput normalizeReviewOutput(ChildRuleReviewOutput output) {
@@ -2060,30 +1850,6 @@ public class ChildService {
         } catch (DateTimeException e) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "家庭时区无效");
         }
-    }
-
-    private static Function<String, String> defaultModelCaller(ObjectProvider<ChatClient.Builder> builderProvider) {
-        return prompt -> builderProvider.getObject().build().prompt().user(prompt).call().content();
-    }
-
-    private static String extractJson(String raw) {
-        if (raw == null) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型没有返回内容");
-        }
-        String trimmed = raw.trim();
-        if (trimmed.startsWith("```")) {
-            int firstNewline = trimmed.indexOf('\n');
-            int lastFence = trimmed.lastIndexOf("```");
-            if (firstNewline >= 0 && lastFence > firstNewline) {
-                trimmed = trimmed.substring(firstNewline + 1, lastFence).trim();
-            }
-        }
-        if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
-            return trimmed;
-        }
-        int start = trimmed.indexOf('{');
-        int end = trimmed.lastIndexOf('}');
-        return start >= 0 && end > start ? trimmed.substring(start, end + 1) : trimmed;
     }
 
     private static void requireAtLeastTwoDetails(String... values) {

@@ -1,8 +1,7 @@
 package com.familyos.child;
 
-import com.familyos.ai.AiModelGateway;
-import com.familyos.ai.CloudPermission;
-import com.familyos.ai.PromptLoader;
+import com.familyos.ai.AiCallRequest;
+import com.familyos.ai.AiStructuredCall;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import com.familyos.family.Member;
@@ -16,6 +15,7 @@ import com.familyos.task.TaskDecisionContext;
 import com.familyos.task.TaskDraft;
 import com.familyos.task.TaskOutcomeFeedback;
 import com.familyos.task.TaskRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Duration;
@@ -31,14 +31,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.BooleanSupplier;
-import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.converter.BeanOutputConverter;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -54,6 +47,7 @@ public class ChildDecisionService {
             "child_response", "parent_sustainability", "timing", "too_complex", "new_context", "not_executed", "other");
     private static final Set<String> CHILD_TASK_SOURCES = Set.of(
             "child_rule_review", "child_weekly_rule_review", "child_regulation_review");
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private final ChildTopicRepository topics;
     private final ChildPlaybookRepository playbooks;
@@ -64,16 +58,10 @@ public class ChildDecisionService {
     private final MemoryRepository memories;
     private final TaskRepository tasks;
     private final ChildDecisionSessionRepository sessions;
-    private final PromptLoader promptLoader;
-    private final BooleanSupplier cloudAllowed;
-    private final boolean fakeResponseEnabled;
-    private final boolean providerConfigured;
-    private final Function<String, String> modelCaller;
-    private final AiModelGateway aiGateway;
+    private final AiStructuredCall ai;
     private final Clock clock;
     private final Map<String, PendingDecision> pendingConfirmations = new ConcurrentHashMap<>();
 
-    @Autowired
     public ChildDecisionService(
             ChildTopicRepository topics,
             ChildPlaybookRepository playbooks,
@@ -84,56 +72,8 @@ public class ChildDecisionService {
             MemoryRepository memories,
             TaskRepository tasks,
             ChildDecisionSessionRepository sessions,
-            PromptLoader promptLoader,
-            CloudPermission cloudPermission,
-            @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
-            @Value("${familyos.ai.provider-configured:}") String apiKey,
-            Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder,
-            AiModelGateway aiGateway) {
-        this(topics, playbooks, ruleReviews, regulationReviews, families, members, memories, tasks, sessions, promptLoader,
-                cloudPermission::isAllowed, fakeResponseEnabled, fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
-                defaultModelCaller(chatClientBuilder), clock, aiGateway);
-    }
-
-    ChildDecisionService(
-            ChildTopicRepository topics,
-            ChildPlaybookRepository playbooks,
-            ChildReviewRepository ruleReviews,
-            ChildRegulationReviewRepository regulationReviews,
-            FamilyRepository families,
-            MemberRepository members,
-            MemoryRepository memories,
-            TaskRepository tasks,
-            ChildDecisionSessionRepository sessions,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            boolean fakeResponseEnabled,
-            boolean providerConfigured,
-            Function<String, String> modelCaller,
+            AiStructuredCall ai,
             Clock clock) {
-        this(topics, playbooks, ruleReviews, regulationReviews, families, members, memories, tasks, sessions,
-                promptLoader, cloudAllowed, fakeResponseEnabled, providerConfigured, modelCaller, clock,
-                AiModelGateway.direct());
-    }
-
-    private ChildDecisionService(
-            ChildTopicRepository topics,
-            ChildPlaybookRepository playbooks,
-            ChildReviewRepository ruleReviews,
-            ChildRegulationReviewRepository regulationReviews,
-            FamilyRepository families,
-            MemberRepository members,
-            MemoryRepository memories,
-            TaskRepository tasks,
-            ChildDecisionSessionRepository sessions,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            boolean fakeResponseEnabled,
-            boolean providerConfigured,
-            Function<String, String> modelCaller,
-            Clock clock,
-            AiModelGateway aiGateway) {
         this.topics = topics;
         this.playbooks = playbooks;
         this.ruleReviews = ruleReviews;
@@ -143,32 +83,8 @@ public class ChildDecisionService {
         this.memories = memories;
         this.tasks = tasks;
         this.sessions = sessions;
-        this.promptLoader = promptLoader;
-        this.cloudAllowed = cloudAllowed;
-        this.fakeResponseEnabled = fakeResponseEnabled;
-        this.providerConfigured = providerConfigured;
-        this.modelCaller = modelCaller;
-        this.aiGateway = aiGateway;
+        this.ai = ai;
         this.clock = clock;
-    }
-
-    ChildDecisionService(
-            ChildTopicRepository topics,
-            ChildPlaybookRepository playbooks,
-            ChildReviewRepository ruleReviews,
-            ChildRegulationReviewRepository regulationReviews,
-            FamilyRepository families,
-            MemberRepository members,
-            MemoryRepository memories,
-            TaskRepository tasks,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            boolean fakeResponseEnabled,
-            boolean providerConfigured,
-            Function<String, String> modelCaller,
-            Clock clock) {
-        this(topics, playbooks, ruleReviews, regulationReviews, families, members, memories, tasks, null, promptLoader,
-                cloudAllowed, fakeResponseEnabled, providerConfigured, modelCaller, clock, AiModelGateway.direct());
     }
 
     public ChildDecisionContext context(Long familyId, ChildDecisionContextRequest req) {
@@ -184,9 +100,6 @@ public class ChildDecisionService {
     }
 
     public ChildDecisionDraft draft(Long familyId, ChildDecisionDraftRequest req) {
-        if (!cloudAllowed.getAsBoolean()) {
-            throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
-        }
         DraftRequest draftRequest = normalizeDraftRequest(familyId, req);
         SearchRequest search = draftRequest.search();
         Family family = requireFamily(familyId);
@@ -196,9 +109,12 @@ public class ChildDecisionService {
                 .limit(SOURCE_LIMIT)
                 .map(RankedSource::source)
                 .toList();
-        ChildDecisionDraftOutput output = fakeResponseEnabled
-                ? fakeOutput(search.query(), sources, draftRequest.previousSession())
-                : callModel(family, draftRequest, sources);
+        ChildDecisionDraftOutput output = ai.call(new AiCallRequest<>(
+                "child-decision",
+                "child-decision",
+                () -> decisionContext(draftRequest, sources),
+                ChildDecisionDraftOutput.class,
+                () -> fakeOutputJson(search.query(), sources, draftRequest.previousSession())));
         ChildDecisionDraftOutput normalized = normalizeOutput(output, sources);
         String sensitivity = highestSensitivity(sources);
         String confirmationKey = UUID.randomUUID().toString();
@@ -378,27 +294,6 @@ public class ChildDecisionService {
         return results;
     }
 
-    private ChildDecisionDraftOutput callModel(Family family, DraftRequest request, List<ChildDecisionSource> sources) {
-        if (!providerConfigured) {
-            throw new BusinessException(ErrorCode.AI_PROVIDER_NOT_CONFIGURED,
-                    "AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
-        }
-        BeanOutputConverter<ChildDecisionDraftOutput> converter = new BeanOutputConverter<>(ChildDecisionDraftOutput.class);
-        String prompt = promptLoader.childDecision()
-                .replace("{context}", decisionContext(request, sources))
-                .replace("{outputSchema}", converter.getFormat());
-        try {
-            ChildDecisionDraftOutput output = converter.convert(
-                    extractJson(aiGateway.call("child-decision", prompt, modelCaller)));
-            if (output == null) throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回决策草稿为空");
-            return output;
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "解析决策草稿失败: " + e.getMessage());
-        }
-    }
-
     private ChildDecisionDraftOutput fakeOutput(
             String query, List<ChildDecisionSource> sources, ChildDecisionSession previousSession) {
         String referenceTitle = previousSession != null && previousSession.confirmedTaskId() != null
@@ -415,6 +310,13 @@ public class ChildDecisionService {
                 "观察先连接并只做一个小步骤后，恢复是否更快。",
                 sources.size() >= 2 ? 0.78 : 0.56,
                 sources.size() >= 2 ? null : "下一次可以补充：当时发生在什么转换或要求之后？");
+    }
+
+    // Fake mode is an adapter at the model seam: the canned output is serialized
+    // to JSON and parsed back through the same pipeline as a real provider response.
+    private String fakeOutputJson(
+            String query, List<ChildDecisionSource> sources, ChildDecisionSession previousSession) {
+        return JSON.valueToTree(fakeOutput(query, sources, previousSession)).toString();
     }
 
     private ChildDecisionDraftOutput normalizeOutput(ChildDecisionDraftOutput output, List<ChildDecisionSource> sources) {
@@ -682,23 +584,6 @@ public class ChildDecisionService {
     private void prunePendingConfirmations() {
         Instant expiresBefore = Instant.now(clock).minus(CONFIRMATION_TTL);
         pendingConfirmations.entrySet().removeIf(entry -> entry.getValue().createdAt().isBefore(expiresBefore));
-    }
-
-    private static Function<String, String> defaultModelCaller(ObjectProvider<ChatClient.Builder> provider) {
-        return prompt -> provider.getObject().build().prompt().user(prompt).call().content();
-    }
-
-    private static String extractJson(String raw) {
-        if (raw == null) throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型没有返回内容");
-        String trimmed = raw.trim();
-        if (trimmed.startsWith("```")) {
-            int firstNewline = trimmed.indexOf('\n');
-            int lastFence = trimmed.lastIndexOf("```");
-            if (firstNewline >= 0 && lastFence > firstNewline) trimmed = trimmed.substring(firstNewline + 1, lastFence).trim();
-        }
-        int start = trimmed.indexOf('{');
-        int end = trimmed.lastIndexOf('}');
-        return start >= 0 && end > start ? trimmed.substring(start, end + 1) : trimmed;
     }
 
     private record SearchRequest(Long childMemberId, String query) {}

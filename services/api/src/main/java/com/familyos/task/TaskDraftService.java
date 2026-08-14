@@ -1,8 +1,7 @@
 package com.familyos.task;
 
-import com.familyos.ai.CloudPermission;
-import com.familyos.ai.AiModelGateway;
-import com.familyos.ai.PromptLoader;
+import com.familyos.ai.AiCallRequest;
+import com.familyos.ai.AiStructuredCall;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import com.familyos.family.Member;
@@ -14,19 +13,14 @@ import com.familyos.journal.SuggestionRepository;
 import com.familyos.memory.MemoryRepository;
 import com.familyos.shared.web.BusinessException;
 import com.familyos.shared.web.ErrorCode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
-import java.util.function.Function;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.converter.BeanOutputConverter;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -37,6 +31,7 @@ public class TaskDraftService {
     private static final int CONTEXT_ITEM_MAX_LENGTH = 300;
     private static final int CLARIFICATION_MAX_LENGTH = 240;
     private static final Set<String> SENSITIVITIES = Set.of("normal", "private", "sensitive");
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private final FamilyRepository families;
     private final MemberRepository members;
@@ -44,15 +39,9 @@ public class TaskDraftService {
     private final MemoryRepository memories;
     private final SuggestionRepository suggestions;
     private final TaskRepository tasks;
-    private final PromptLoader promptLoader;
-    private final BooleanSupplier cloudAllowed;
-    private final boolean fakeResponseEnabled;
-    private final boolean providerConfigured;
-    private final Function<String, String> modelCaller;
-    private final AiModelGateway aiGateway;
+    private final AiStructuredCall ai;
     private final Clock clock;
 
-    @Autowired
     public TaskDraftService(
             FamilyRepository families,
             MemberRepository members,
@@ -60,65 +49,15 @@ public class TaskDraftService {
             MemoryRepository memories,
             SuggestionRepository suggestions,
             TaskRepository tasks,
-            PromptLoader promptLoader,
-            CloudPermission cloudPermission,
-            @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
-            @Value("${familyos.ai.provider-configured:}") String apiKey,
-            Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder,
-            AiModelGateway aiGateway) {
-        this(families, members, journals, memories, suggestions, tasks, promptLoader,
-                cloudPermission::isAllowed,
-                fakeResponseEnabled,
-                fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
-                defaultModelCaller(chatClientBuilder),
-                clock,
-                aiGateway);
-    }
-
-    TaskDraftService(
-            FamilyRepository families,
-            MemberRepository members,
-            JournalService journals,
-            MemoryRepository memories,
-            SuggestionRepository suggestions,
-            TaskRepository tasks,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            boolean fakeResponseEnabled,
-            boolean providerConfigured,
-            Function<String, String> modelCaller,
+            AiStructuredCall ai,
             Clock clock) {
-        this(families, members, journals, memories, suggestions, tasks, promptLoader, cloudAllowed,
-                fakeResponseEnabled, providerConfigured, modelCaller, clock, AiModelGateway.direct());
-    }
-
-    private TaskDraftService(
-            FamilyRepository families,
-            MemberRepository members,
-            JournalService journals,
-            MemoryRepository memories,
-            SuggestionRepository suggestions,
-            TaskRepository tasks,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            boolean fakeResponseEnabled,
-            boolean providerConfigured,
-            Function<String, String> modelCaller,
-            Clock clock,
-            AiModelGateway aiGateway) {
         this.families = families;
         this.members = members;
         this.journals = journals;
         this.memories = memories;
         this.suggestions = suggestions;
         this.tasks = tasks;
-        this.promptLoader = promptLoader;
-        this.cloudAllowed = cloudAllowed;
-        this.fakeResponseEnabled = fakeResponseEnabled;
-        this.providerConfigured = providerConfigured;
-        this.modelCaller = modelCaller;
-        this.aiGateway = aiGateway;
+        this.ai = ai;
         this.clock = clock;
     }
 
@@ -150,38 +89,26 @@ public class TaskDraftService {
         Family family = requireFamily(familyId);
         String input = requiredText(req == null ? null : req.input(), "请输入要交代的家庭事务", INPUT_MAX_LENGTH);
         LocalDate today = familyToday(family);
-        if (!cloudAllowed.getAsBoolean()) {
-            throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
-        }
-        if (fakeResponseEnabled) {
-            return new TaskDraft(input, null, today, null, null, "normal", "ai_inbox", null, 0.6, null);
-        }
-        if (!providerConfigured) {
-            throw new BusinessException(ErrorCode.AI_PROVIDER_NOT_CONFIGURED,
-                    "AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
-        }
+        TaskDraftOutput output = ai.call(new AiCallRequest<>(
+                "task-draft",
+                "task-draft",
+                () -> taskContext(family, members.findByFamilyId(familyId), input, today),
+                TaskDraftOutput.class,
+                () -> fakeTaskDraftJson(input)));
+        // Members are only needed to validate a model-assigned assignee; fake and
+        // unassigned outputs must not pay for the query.
+        List<Member> memberList = output.assignedMemberId() == null ? List.of() : members.findByFamilyId(familyId);
+        return normalizeOutput(output, today, memberList);
+    }
 
-        List<Member> memberList = members.findByFamilyId(familyId);
-        String prompt = buildPrompt(family, memberList, input, today);
-        String raw;
-        try {
-            raw = aiGateway.call("task-draft", prompt, modelCaller);
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
-        }
-
-        try {
-            BeanOutputConverter<TaskDraftOutput> converter = new BeanOutputConverter<>(TaskDraftOutput.class);
-            TaskDraftOutput output = converter.convert(extractJson(raw));
-            if (output == null) {
-                throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回任务草稿为空");
-            }
-            return normalizeOutput(output, today, memberList);
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "解析任务草稿失败: " + e.getMessage());
-        }
+    private static String fakeTaskDraftJson(String input) {
+        ObjectNode node = JSON.createObjectNode();
+        // The fake draft echoes the (already length-validated) input, truncated to
+        // the title limit so fake mode follows the same normalization contract.
+        node.put("title", input.length() > TITLE_MAX_LENGTH ? input.substring(0, TITLE_MAX_LENGTH) : input);
+        node.put("sensitivityLevel", "normal");
+        node.put("confidence", 0.6);
+        return node.toString();
     }
 
     private TaskDraft normalizeOutput(TaskDraftOutput output, LocalDate today, List<Member> memberList) {
@@ -196,14 +123,6 @@ public class TaskDraftService {
                 null,
                 normalizeConfidence(output.confidence()),
                 optionalText(output.clarificationQuestion(), CLARIFICATION_MAX_LENGTH));
-    }
-
-    private String buildPrompt(Family family, List<Member> memberList, String input, LocalDate today) {
-        BeanOutputConverter<TaskDraftOutput> converter = new BeanOutputConverter<>(TaskDraftOutput.class);
-        String context = taskContext(family, memberList, input, today);
-        return promptLoader.taskDraft()
-                .replace("{context}", context)
-                .replace("{outputSchema}", converter.getFormat());
     }
 
     private String taskContext(Family family, List<Member> memberList, String input, LocalDate today) {
@@ -336,32 +255,5 @@ public class TaskDraftService {
     private static String limit(String value, int maxLength) {
         String normalized = optionalText(value, maxLength);
         return normalized == null ? "" : normalized;
-    }
-
-    private static String extractJson(String raw) {
-        if (raw == null) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型没有返回内容");
-        }
-        String trimmed = raw.trim();
-        if (trimmed.startsWith("```")) {
-            int firstNewline = trimmed.indexOf('\n');
-            int lastFence = trimmed.lastIndexOf("```");
-            if (firstNewline >= 0 && lastFence > firstNewline) {
-                trimmed = trimmed.substring(firstNewline + 1, lastFence).trim();
-            }
-        }
-        if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
-            return trimmed;
-        }
-        int start = trimmed.indexOf('{');
-        int end = trimmed.lastIndexOf('}');
-        if (start >= 0 && end > start) {
-            return trimmed.substring(start, end + 1);
-        }
-        return trimmed;
-    }
-
-    private static Function<String, String> defaultModelCaller(ObjectProvider<ChatClient.Builder> builderProvider) {
-        return prompt -> builderProvider.getObject().build().prompt().user(prompt).call().content();
     }
 }

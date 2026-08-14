@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.familyos.ai.AiStructuredCall;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
@@ -170,8 +171,9 @@ class ChildDecisionServiceUnitTest {
         ChildDecisionSessionRepository sessions = mock(ChildDecisionSessionRepository.class);
         when(sessions.findRecentConfirmed(1L, 2L, 30)).thenReturn(List.of());
         ChildDecisionService service = new ChildDecisionService(
-                topics, playbooks, rules, regulations, families, members, memories, tasks, sessions, mock(PromptLoader.class),
-                () -> true, true, true, prompt -> "{}", Clock.fixed(Instant.parse("2026-07-23T12:00:00Z"), ZoneOffset.UTC));
+                topics, playbooks, rules, regulations, families, members, memories, tasks, sessions,
+                AiStructuredCall.forTesting(() -> true, new PromptLoader("v2"), true, true, prompt -> "{}"),
+                Clock.fixed(Instant.parse("2026-07-23T12:00:00Z"), ZoneOffset.UTC));
         return new Fixtures(service, topics, playbooks, rules, regulations, memories, tasks, sessions);
     }
 

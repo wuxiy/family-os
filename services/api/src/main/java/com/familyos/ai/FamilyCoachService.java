@@ -16,18 +16,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
-import java.util.function.Function;
-import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.converter.BeanOutputConverter;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -53,15 +47,11 @@ public class FamilyCoachService {
     private final CandidateRepository candidates;
     private final ContextAssembler assembler;
     private final PromptLoader promptLoader;
-    private final BooleanSupplier cloudAllowed;
-    private final boolean providerConfigured;
     private final String modelName;
-    private final Function<String, String> modelCaller;
-    private final AiModelGateway aiGateway;
+    private final AiStructuredCall ai;
     private final AiWriteBoundary aiWrites;
     private final Clock clock;
 
-    @Autowired
     public FamilyCoachService(
             FamilyRepository families,
             MemberRepository members,
@@ -71,58 +61,10 @@ public class FamilyCoachService {
             CandidateRepository candidates,
             ContextAssembler assembler,
             PromptLoader promptLoader,
-            CloudPermission cloudPermission,
             @Value("${spring.ai.deepseek.chat.options.model:deepseek-chat}") String modelName,
-            @Value("${familyos.ai.fake-response.enabled:false}") boolean fakeResponseEnabled,
-            @Value("${familyos.ai.provider-configured:}") String apiKey,
-            Clock clock,
-            ObjectProvider<ChatClient.Builder> chatClientBuilder,
-            AiModelGateway aiGateway,
-            AiWriteBoundary aiWrites) {
-        this(families, members, journals, summaries, suggestions, candidates, assembler, promptLoader,
-                cloudPermission::isAllowed, modelName,
-                fakeResponseEnabled ? fakeModelCaller() : defaultModelCaller(chatClientBuilder),
-                fakeResponseEnabled || (apiKey != null && !apiKey.isBlank()),
-                clock,
-                aiGateway,
-                aiWrites);
-    }
-
-    FamilyCoachService(
-            FamilyRepository families,
-            MemberRepository members,
-            JournalService journals,
-            AiSummaryRepository summaries,
-            SuggestionRepository suggestions,
-            CandidateRepository candidates,
-            ContextAssembler assembler,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            String modelName,
-            Function<String, String> modelCaller,
-            boolean providerConfigured,
+            AiStructuredCall ai,
+            AiWriteBoundary aiWrites,
             Clock clock) {
-        this(families, members, journals, summaries, suggestions, candidates, assembler, promptLoader,
-                cloudAllowed, modelName, modelCaller, providerConfigured, clock, AiModelGateway.direct(),
-                AiWriteBoundary.direct());
-    }
-
-    private FamilyCoachService(
-            FamilyRepository families,
-            MemberRepository members,
-            JournalService journals,
-            AiSummaryRepository summaries,
-            SuggestionRepository suggestions,
-            CandidateRepository candidates,
-            ContextAssembler assembler,
-            PromptLoader promptLoader,
-            BooleanSupplier cloudAllowed,
-            String modelName,
-            Function<String, String> modelCaller,
-            boolean providerConfigured,
-            Clock clock,
-            AiModelGateway aiGateway,
-            AiWriteBoundary aiWrites) {
         this.families = families;
         this.members = members;
         this.journals = journals;
@@ -131,19 +73,13 @@ public class FamilyCoachService {
         this.candidates = candidates;
         this.assembler = assembler;
         this.promptLoader = promptLoader;
-        this.cloudAllowed = cloudAllowed;
-        this.providerConfigured = providerConfigured;
         this.modelName = modelName;
-        this.modelCaller = modelCaller;
-        this.aiGateway = aiGateway;
+        this.ai = ai;
         this.aiWrites = aiWrites;
         this.clock = clock;
     }
 
     public SummaryResult generateSummary(Long familyId, LocalDate date) {
-        if (!cloudAllowed.getAsBoolean()) {
-            throw new BusinessException(ErrorCode.CLOUD_MODEL_DISABLED, "云模型已关闭");
-        }
         Family family = families.findById(familyId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "家庭档案不存在"));
         List<Member> memberList = members.findByFamilyId(familyId);
@@ -154,13 +90,14 @@ public class FamilyCoachService {
         if (today.stream().noneMatch(DailyJournal::aiAllowed)) {
             throw new BusinessException(ErrorCode.NO_AI_ELIGIBLE_JOURNALS, "今天的记录都不允许 AI 分析");
         }
-        if (!providerConfigured) {
-            throw new BusinessException(ErrorCode.AI_PROVIDER_NOT_CONFIGURED,
-                    "AI Provider 未配置，请配置 DEEPSEEK_API_KEY 或开启 Fake AI");
-        }
 
         List<DailyJournal> recent = journals.recent(familyId, date.minusDays(7), date);
-        DailySummaryOutput output = callAndParseModel(family, memberList, today, recent);
+        DailySummaryOutput output = normalize(ai.call(new AiCallRequest<>(
+                "daily-summary",
+                "daily-family-summary",
+                () -> assembler.assemble(family, memberList, today, recent, promptLoader.version()),
+                DailySummaryOutput.class,
+                () -> fakeSummaryJson(today))));
         return aiWrites.execute(() -> {
             Instant now = Instant.now(clock);
             AiSummary summary = upsertSummary(familyId, date, output, now);
@@ -170,37 +107,6 @@ public class FamilyCoachService {
                     familyId, summary.id(), date, today, output, now);
             return new SummaryResult(summary, suggestion, savedCandidates);
         });
-    }
-
-    private DailySummaryOutput callAndParseModel(
-            Family family,
-            List<Member> memberList,
-            List<DailyJournal> today,
-            List<DailyJournal> recent) {
-        BeanOutputConverter<DailySummaryOutput> converter = new BeanOutputConverter<>(DailySummaryOutput.class);
-        String context = assembler.assemble(family, memberList, today, recent, promptLoader.version());
-        String prompt = promptLoader.dailySummary()
-                .replace("{context}", context)
-                .replace("{outputSchema}", converter.getFormat());
-
-        String raw;
-        try {
-            raw = aiGateway.call("daily-summary", prompt, modelCaller);
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_CALL_FAILED, "调用模型失败: " + e.getMessage());
-        }
-
-        try {
-            DailySummaryOutput output = converter.convert(extractJson(raw));
-            if (output == null || output.tomorrowAction() == null) {
-                throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型返回缺少明日行动");
-            }
-            return normalize(output);
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "解析模型输出失败: " + e.getMessage());
-        }
     }
 
     private AiSummary upsertSummary(Long familyId, LocalDate date, DailySummaryOutput output, Instant now) {
@@ -286,70 +192,45 @@ public class FamilyCoachService {
                 riskFlags(output.riskFlags()));
     }
 
-    private static Function<String, String> defaultModelCaller(ObjectProvider<ChatClient.Builder> builderProvider) {
-        return prompt -> builderProvider.getObject().build().prompt().user(prompt).call().content();
-    }
-
-    static Function<String, String> fakeModelCaller() {
-        Pattern journalId = Pattern.compile("journalId\\s+(\\d+)");
-        return prompt -> {
-            String eligibleSection = prompt;
-            int memorySectionStart = prompt.indexOf("# memoryEligibleJournals");
-            if (memorySectionStart >= 0) {
-                int nextSectionStart = prompt.indexOf("\n# ", memorySectionStart + 1);
-                eligibleSection = nextSectionStart > memorySectionStart
-                        ? prompt.substring(memorySectionStart, nextSectionStart)
-                        : prompt.substring(memorySectionStart);
+    private static final String FAKE_SUMMARY_JSON = """
+            {
+              "summary": "今天的家庭记录已经整理完成，整体状态平稳。",
+              "positiveSignals": ["有一条值得被看见的家庭互动"],
+              "attentionPoints": ["明天继续保持一个轻量、具体的回应"],
+              "tomorrowAction": {
+                "title": "用一句具体的话回应家人",
+                "reason": "具体回应比泛泛鼓励更容易被感受到。",
+                "steps": ["找一个自然时刻", "说出你观察到的具体行为", "补上一句感谢或肯定"],
+                "suggestedWords": "我看到你刚才做的那件事了，谢谢你。"
+              },
+              "memoryCandidates": [
+                {
+                  "title": "一个值得保存的家庭瞬间",
+                  "content": "今天的记录里出现了一个值得以后回看的家庭瞬间。",
+                  "reason": "这类小事能帮助家庭记住彼此如何相处。",
+                  "sensitivity": "normal",
+                  "sourceJournalIds": [%s]
+                }
+              ],
+              "riskFlags": []
             }
-            var matcher = journalId.matcher(eligibleSection);
-            String sourceId = matcher.find() ? matcher.group(1) : "1";
-            return """
-                    {
-                      "summary": "今天的家庭记录已经整理完成，整体状态平稳。",
-                      "positiveSignals": ["有一条值得被看见的家庭互动"],
-                      "attentionPoints": ["明天继续保持一个轻量、具体的回应"],
-                      "tomorrowAction": {
-                        "title": "用一句具体的话回应家人",
-                        "reason": "具体回应比泛泛鼓励更容易被感受到。",
-                        "steps": ["找一个自然时刻", "说出你观察到的具体行为", "补上一句感谢或肯定"],
-                        "suggestedWords": "我看到你刚才做的那件事了，谢谢你。"
-                      },
-                      "memoryCandidates": [
-                        {
-                          "title": "一个值得保存的家庭瞬间",
-                          "content": "今天的记录里出现了一个值得以后回看的家庭瞬间。",
-                          "reason": "这类小事能帮助家庭记住彼此如何相处。",
-                          "sensitivity": "normal",
-                          "sourceJournalIds": [%s]
-                        }
-                      ],
-                      "riskFlags": []
-                    }
-                    """.formatted(sourceId);
-        };
-    }
+            """;
 
-    private static String extractJson(String raw) {
-        if (raw == null) {
-            throw new BusinessException(ErrorCode.AI_PARSE_FAILED, "模型没有返回内容");
-        }
-        String trimmed = raw.trim();
-        if (trimmed.startsWith("```")) {
-            int firstNewline = trimmed.indexOf('\n');
-            int lastFence = trimmed.lastIndexOf("```");
-            if (firstNewline >= 0 && lastFence > firstNewline) {
-                trimmed = trimmed.substring(firstNewline + 1, lastFence).trim();
-            }
-        }
-        if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
-            return trimmed;
-        }
-        int start = trimmed.indexOf('{');
-        int end = trimmed.lastIndexOf('}');
-        if (start >= 0 && end > start) {
-            return trimmed.substring(start, end + 1);
-        }
-        return trimmed;
+    // The canned candidate cites the first journal the prompt's
+    // memoryEligibleJournals section would list: today's aiAllowed &&
+    // memoryCandidateAllowed journals, newest first (same ordering as
+    // ContextAssembler), falling back to journal id 1 when none qualify.
+    static String fakeSummaryJson(List<DailyJournal> today) {
+        Long sourceId = today.stream()
+                .filter(DailyJournal::aiAllowed)
+                .filter(DailyJournal::memoryCandidateAllowed)
+                .sorted(Comparator.comparing(DailyJournal::journalDate).reversed()
+                        .thenComparing(Comparator.comparing(DailyJournal::createdAt).reversed())
+                        .thenComparing(Comparator.comparing(DailyJournal::id, Comparator.nullsLast(Long::compareTo)).reversed()))
+                .map(DailyJournal::id)
+                .findFirst()
+                .orElse(1L);
+        return FAKE_SUMMARY_JSON.formatted(sourceId);
     }
 
     private static String sensitivity(String value) {

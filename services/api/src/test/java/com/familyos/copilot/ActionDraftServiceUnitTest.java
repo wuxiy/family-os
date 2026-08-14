@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.familyos.ai.AiStructuredCall;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
@@ -30,7 +31,7 @@ class ActionDraftServiceUnitTest {
         ActionDraftService service = service(
                 familyRepository(),
                 members,
-                mock(PromptLoader.class),
+                new PromptLoader("v2"),
                 () -> true,
                 true,
                 true,
@@ -58,7 +59,7 @@ class ActionDraftServiceUnitTest {
         ActionDraftService service = service(
                 familyRepository(),
                 mock(MemberRepository.class),
-                mock(PromptLoader.class),
+                new PromptLoader("v2"),
                 () -> true,
                 true,
                 true,
@@ -77,7 +78,7 @@ class ActionDraftServiceUnitTest {
     @Test
     void realModeUsesOnlyMinimalFamilyContextAndNormalizesList() {
         MemberRepository members = mock(MemberRepository.class);
-        PromptLoader promptLoader = mock(PromptLoader.class);
+        PromptLoader promptLoader = new PromptLoader("v2");
         AtomicReference<String> prompt = new AtomicReference<>();
         ActionDraftService service = service(
                 familyRepository(),
@@ -108,7 +109,6 @@ class ActionDraftServiceUnitTest {
                             }
                             """;
                 });
-        when(promptLoader.actionDraft()).thenReturn("{context}\n{outputSchema}");
         when(members.findByFamilyId(1L)).thenReturn(List.of(member()));
 
         ActionDraft result = service.create(1L, new ActionDraftRequest("明天奶奶体检要带什么", "list"));
@@ -127,11 +127,10 @@ class ActionDraftServiceUnitTest {
 
     @Test
     void rejectsMultipleBusinessPayloads() {
-        PromptLoader promptLoader = mock(PromptLoader.class);
         ActionDraftService service = service(
                 familyRepository(),
                 memberRepository(),
-                promptLoader,
+                new PromptLoader("v2"),
                 () -> true,
                 false,
                 true,
@@ -145,7 +144,6 @@ class ActionDraftServiceUnitTest {
                           "question":null
                         }
                         """);
-        when(promptLoader.actionDraft()).thenReturn("{context}\n{outputSchema}");
 
         assertThatThrownBy(() -> service.create(1L, new ActionDraftRequest("安排家庭事务", null)))
                 .isInstanceOf(BusinessException.class)
@@ -158,7 +156,7 @@ class ActionDraftServiceUnitTest {
         ActionDraftService service = service(
                 familyRepository(),
                 mock(MemberRepository.class),
-                mock(PromptLoader.class),
+                new PromptLoader("v2"),
                 () -> false,
                 false,
                 false,
@@ -180,14 +178,12 @@ class ActionDraftServiceUnitTest {
             boolean fakeResponseEnabled,
             boolean providerConfigured,
             java.util.function.Function<String, String> modelCaller) {
+        AiStructuredCall ai = AiStructuredCall.forTesting(
+                cloudAllowed, promptLoader, fakeResponseEnabled, providerConfigured, modelCaller);
         return new ActionDraftService(
                 families,
                 members,
-                promptLoader,
-                cloudAllowed,
-                fakeResponseEnabled,
-                providerConfigured,
-                modelCaller,
+                ai,
                 Clock.fixed(Instant.parse("2026-07-02T16:30:00Z"), ZoneOffset.UTC));
     }
 

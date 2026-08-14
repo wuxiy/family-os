@@ -9,6 +9,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.familyos.ai.AiStructuredCall;
+import com.familyos.ai.AiWriteBoundary;
 import com.familyos.ai.PromptLoader;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
@@ -106,7 +108,6 @@ class ChildServiceUnitTest {
             capturedPrompt.set(prompt);
             return playbookDraftJson();
         });
-        when(deps.promptLoader.childRulePlaybook()).thenReturn("SYSTEM\n{context}\nSCHEMA\n{outputSchema}");
         when(deps.families.findById(1L)).thenReturn(Optional.of(family()));
         when(deps.members.findByFamilyId(1L)).thenReturn(List.of(childMember()));
         when(deps.topics.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(topic("active")));
@@ -177,7 +178,6 @@ class ChildServiceUnitTest {
                 "medium",
                 NOW,
                 NOW);
-        when(deps.promptLoader.childWeeklyRuleReview()).thenReturn("SYSTEM\n{context}\nSCHEMA\n{outputSchema}");
         when(deps.families.findById(1L)).thenReturn(Optional.of(family()));
         when(deps.topics.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(topic("active")));
         when(deps.entries.findByFamilyId(1L, 10L, LocalDate.parse("2026-06-22"), LocalDate.parse("2026-06-28")))
@@ -208,7 +208,6 @@ class ChildServiceUnitTest {
             capturedPrompt.set(prompt);
             return weeklyDraftJson();
         });
-        when(deps.promptLoader.childWeeklyRuleReview()).thenReturn("SYSTEM\n{context}\nSCHEMA\n{outputSchema}");
         when(deps.families.findById(1L)).thenReturn(Optional.of(family()));
         when(deps.topics.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(topic("active")));
         when(deps.entries.findByFamilyId(1L, 10L, LocalDate.parse("2026-06-22"), LocalDate.parse("2026-06-28")))
@@ -287,7 +286,8 @@ class ChildServiceUnitTest {
         TaskRepository tasks = mock(TaskRepository.class);
         CandidateRepository candidates = mock(CandidateRepository.class);
         MemoryRepository memories = mock(MemoryRepository.class);
-        PromptLoader promptLoader = mock(PromptLoader.class);
+        AiStructuredCall ai = AiStructuredCall.forTesting(
+                cloudAllowed, new PromptLoader("v2"), fakeResponseEnabled, providerConfigured, modelCaller);
         ChildService service = new ChildService(
                 topics,
                 entries,
@@ -302,11 +302,8 @@ class ChildServiceUnitTest {
                 tasks,
                 candidates,
                 memories,
-                promptLoader,
-                cloudAllowed,
-                fakeResponseEnabled,
-                providerConfigured,
-                modelCaller,
+                ai,
+                AiWriteBoundary.direct(),
                 CLOCK);
         return new TestDeps(
                 service,
@@ -318,7 +315,6 @@ class ChildServiceUnitTest {
                 families,
                 members,
                 tasks,
-                promptLoader,
                 journalRepository,
                 weeklyReviews);
     }
@@ -591,7 +587,6 @@ class ChildServiceUnitTest {
             FamilyRepository families,
             MemberRepository members,
             TaskRepository tasks,
-            PromptLoader promptLoader,
             JournalRepository journals,
             ChildWeeklyReviewRepository weeklyReviews) {}
 }
