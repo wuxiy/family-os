@@ -8,6 +8,20 @@
 
 ---
 
+## 0. 当前实现基线（与本文冲突时以此为准）
+
+本文描述的是长期架构方向；与当前实现冲突时，以实际代码和
+`docs/context/project-context.md` 为准：
+
+- 当前版本基线：JDK 21、Spring Boot 3.5.3、Spring AI 1.0.0
+  （DeepSeek starter）。本文中的 JDK 25 / Spring Boot 4.1.x /
+  Spring AI 2.x 为长期升级方向，升级前需显式的需求或 ADR。
+- Redis、MinIO、pgvector、多 Agent 编排（Spring AI Alibaba）与
+  原生移动端（Expo / React Native）均为长期方向，当前未引入；
+  引入前需要显式的需求更新，不得以附带变更方式加入。
+
+---
+
 ## 1. 架构目标
 
 FamilyOS 的技术架构需要同时满足 5 个目标：

@@ -1,45 +1,33 @@
 # FamilyOS Agent 指南
 
-本仓库采用 Attractor-Guided Engineering 风格的文档布局。
-从 `docs/index.md` 开始，在修改产品、架构或实现之前，先阅读上下文文件。
+FamilyOS 是面向单个私人家庭的 AI 原生家庭操作系统
+（Next.js Web/PWA + Java Spring Boot API + PostgreSQL + DeepSeek）。
 
-## 阅读顺序
+修改产品、架构或实现之前，从 `docs/index.md` 进入文档地图；
+文档冲突时以 `docs/context/source-of-truth-and-precedence.md` 为准。
 
-1. `docs/index.md` - 文档地图。
-2. `docs/context/project-context.md` - 当前的产品与交付状态。
-3. `docs/context/source-of-truth-and-precedence.md` - 文档冲突时以谁为准。
-4. `docs/context/codebase-map.md` - 仓库与模块地图。
-5. 相关的 Owner 文档：
-   - 产品基线：`docs/design/product-plan.md`
-   - UI 基线：`docs/design/app-overview.md`
-   - 技术基线：`docs/architecture/system-baseline.md`
-6. `docs/requirements` 或 `docs/plans` 下当前生效的需求或计划。
+## 命令
 
-## 工作规则
+- Node 侧使用 pnpm（不是 npm）+ Turborepo；Java 后端使用 Maven
+  （`services/api/pom.xml`），不要引入 Gradle。
+- 非 Docker 完整验证：`CI=true pnpm verify`。
 
+## 硬性规则
+
+- 文档以简体中文为主要记录语言；文件路径、代码、命令、类名/表名、
+  API 路径等技术标识保留原文。
 - 除非任务明确要求修改，否则保持 P1 验收基线不变。
-- 优先采用小步、可评审的变更，测试规模与风险相匹配。
-- 不要以附带变更的方式引入多智能体编排、Redis、MinIO、pgvector 或原生移动端；
-  这些需要显式的需求更新。
-- Java 后端的构建接口是 Maven（`services/api/pom.xml`）。除非有 ADR 取代
-  此决策，否则不要重新引入 Gradle wrapper/config。
-- AI 提供商默认为 DeepSeek。根据当前产品决策，家庭数据可以发送到云端模型，
-  但 UI 必须让云端 AI 许可保持可见。
-- AI 生成的家庭行动在用户确认之前必须保持为草稿。
-- Docker 验证默认手动执行，除非用户明确要求。
+- 不要以附带变更的方式引入多智能体编排、Redis、MinIO、pgvector 或
+  原生移动端；这些需要显式的需求更新。
+- AI 生成的家庭行动在用户确认之前必须保持为草稿；云端 AI 许可在
+  UI 中保持可见。
 
-## 文档规则
+## 按需阅读
 
-- 文档以简体中文为主要记录语言；文件路径、代码、命令、类名/表名、API 路径等
-  技术标识保留原文。
-- 稳定的决策归入 `docs/design`、`docs/architecture` 或 `docs/context`
-  下的 Owner 文档。
-- 功能需求归入 `docs/requirements`。
-- 执行计划归入 `docs/plans`。
-- 验证记录归入 `docs/testing`。
-- 审计报告归入 `docs/audits`。
-- 原始参考资料与外部产品观察归入 `docs/input`。
-- 日报或决策日志归入 `docs/logs`。
-
-当决策发生变化时，更新 Owner 文档，并添加一条简短的日志条目，说明
-先前决策为何改变。
+| 主题 | 文档 |
+|---|---|
+| 仓库约定（实现 / 验证 / 文档归属 / Docker 手动验证） | `docs/context/conventions.md` |
+| AI 隐私、确认与安全规则 | `docs/context/ai-autonomy-policy.md` |
+| 当前交付状态与活跃需求 | `docs/context/project-context.md` |
+| 代码结构与模块地图 | `docs/context/codebase-map.md` |
+| 技术架构与长期方向 | `docs/architecture/system-baseline.md` |
