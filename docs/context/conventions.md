@@ -29,5 +29,12 @@
 ## 验证
 
 - 代码变更至少要运行针对性测试。
-- `CI=true pnpm verify` 是非 Docker 的完整验证路径。
+- `CI=true pnpm verify` 是非 Docker 的构建与单测验证路径，覆盖：Web
+  类型检查（`turbo lint`）、Web 构建（`turbo build`）、Java 单测
+  （`mvn test`）、Java 打包（`mvn package -DskipTests`）与冒烟脚本
+  语法检查（`bash -n scripts/acceptance-smoke.sh`）。
+- `pnpm verify` 不执行验收冒烟；验收冒烟需另行运行
+  `pnpm acceptance:smoke`（要求运行中的 API）。
+- GitHub Actions（`.github/workflows/ci.yml`）在 push/PR 时执行
+  `CI=true pnpm verify` 与 Web 单测。
 - Docker Compose 验证为人工执行，除非被明确要求。

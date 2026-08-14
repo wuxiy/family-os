@@ -28,7 +28,11 @@
 已知命令：
 
 ```bash
+# 构建与单测（Web 类型检查/构建 + Java 单测/打包 + 冒烟脚本语法检查）
 CI=true pnpm verify
+
+# 验收冒烟（要求运行中的 API）
+pnpm acceptance:smoke
 ```
 
 除非明确要求，Docker 验证为手动执行。

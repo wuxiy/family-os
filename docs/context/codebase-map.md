@@ -22,6 +22,8 @@ scripts         验收与工具脚本
 /journal       记录今天
 /summary       AI 总结
 /memory        记忆
+/report        家庭周报
+/timeline      家庭时间线
 /settings      设置
 /login         登录
 ```

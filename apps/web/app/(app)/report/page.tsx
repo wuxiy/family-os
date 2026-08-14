@@ -2,7 +2,7 @@
 
 import type { Family, WeeklyReportSummary, WeeklyReportView } from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarRange, ChevronLeft, ChevronRight, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
+import { CalendarRange, ChevronLeft, ChevronRight, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { QueryState } from '@/components/ui/query-state';

@@ -10,7 +10,9 @@ FamilyOS 是面向单个私人家庭的 AI 原生家庭操作系统
 
 - Node 侧使用 pnpm（不是 npm）+ Turborepo；Java 后端使用 Maven
   （`services/api/pom.xml`），不要引入 Gradle。
-- 非 Docker 完整验证：`CI=true pnpm verify`。
+- 非 Docker 验证：`CI=true pnpm verify` 覆盖类型检查、构建与 Java
+  单测，但不执行验收冒烟；冒烟另行运行 `pnpm acceptance:smoke`
+  （需运行中的 API）。
 
 ## 硬性规则
 
