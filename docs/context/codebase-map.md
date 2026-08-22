@@ -79,3 +79,25 @@ P1.5 后续规划的模块：
 com.familyos.action      未来的事件与例行事项
 com.familyos.preference  家庭偏好
 ```
+
+## C 端小程序（2026-08-21 第一期，2026-08-22 实施完成）
+
+```text
+apps/miniapp                 Taro 4 + React + TypeScript 微信小程序（@family-os/miniapp）
+  src/platform               平台登录适配（微信与 H5 mock 实现同一接口）
+  src/lib                    API client（familyos_token 头/401/403/429 映射）、会话、草稿、日期/标题/任务工具
+  src/components             NavBar、Skeleton、QueryState、FeedbackSheet、ConfirmDialog
+  src/pages                  entry、today、record-edit、record-history、record-detail、
+                             daily-review、plan、memory、profile、settings（tabBar：今日/记录/计划/我的）
+  src/styles                 v0.2 设计 tokens（oklch 已换算 hex）与基础组件样式
+com.familyos.wechat          WxJava 适配与 WechatIdentityProvider（真实/假实现）
+com.familyos.auth.consumer   C 端认证端点（wechat-login/join/me/logout）与成员白名单拦截
+com.familyos.auth.invite     邀请码签发、核销与限流（Owner 管理接口在 auth.invite）
+com.familyos.activity        只追加的 family_activity_events 审计事件
+```
+
+小程序命令（`apps/miniapp`）：`pnpm build:weapp` / `build:h5` /
+`dev:weapp` / `lint` / `typecheck` / `test`；均接入根 `pnpm verify`。
+
+数据库：V15 新增 `member_accounts`、`account_identities`、
+`family_invite_codes`、`family_activity_events`。

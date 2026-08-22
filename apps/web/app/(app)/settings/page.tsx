@@ -1,13 +1,14 @@
 'use client';
 
-import type { AiSettings, ApiError, Family, FamilyMember, MemberRequest, MemberRole } from '@family-os/types';
+import type { AiSettings, ApiError, CreatedInviteCode, Family, FamilyMember, InviteCode, MemberRequest, MemberRole } from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, LogOut, Plus, Save, Trash2 } from 'lucide-react';
+import { Copy, Download, KeyRound, LogOut, Plus, Save, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { API_BASE, ApiException, api } from '@/lib/api-client';
 import { logout } from '@/lib/auth';
+import { createInviteCode, listInviteCodes, revokeInviteCode } from '@/lib/invite-codes';
 import { todayIso } from '@/lib/date';
 
 const roles: Array<{ value: MemberRole; label: string }> = [
@@ -31,6 +32,10 @@ export default function SettingsPage() {
     queryKey: ['ai-settings'],
     queryFn: () => api.get('/ai/settings'),
   });
+  const { data: inviteCodes = [] } = useQuery<InviteCode[]>({
+    queryKey: ['invite-codes'],
+    queryFn: () => listInviteCodes(),
+  });
   const [familyName, setFamilyName] = useState('');
   const [timezone, setTimezone] = useState('Asia/Shanghai');
   const [newMember, setNewMember] = useState<MemberRequest>(() => emptyMember());
@@ -40,6 +45,8 @@ export default function SettingsPage() {
   const [showDanger, setShowDanger] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [inviteMemberId, setInviteMemberId] = useState('');
+  const [lastIssuedCode, setLastIssuedCode] = useState<CreatedInviteCode | null>(null);
   const maxDate = todayIso();
 
   useEffect(() => {
@@ -108,6 +115,25 @@ export default function SettingsPage() {
       router.push('/login');
     },
     onError: (error) => toastApiError(error, '删除失败'),
+  });
+
+  const createInvite = useMutation({
+    mutationFn: (memberId: number) => createInviteCode({ memberId }),
+    onSuccess: (issued) => {
+      setLastIssuedCode(issued);
+      queryClient.invalidateQueries({ queryKey: ['invite-codes'] });
+      toast.success(`已为 ${issued.targetMemberName} 生成邀请码`);
+    },
+    onError: (error) => toastApiError(error, '生成邀请码失败'),
+  });
+
+  const revokeInvite = useMutation({
+    mutationFn: (id: number) => revokeInviteCode(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invite-codes'] });
+      toast.success('邀请码已撤销');
+    },
+    onError: (error) => toastApiError(error, '撤销邀请码失败'),
   });
 
   async function exit() {
@@ -290,6 +316,95 @@ export default function SettingsPage() {
             </button>
           </div>
         </section>
+        <section className="panel form-grid">
+          <h2 className="panel-title">家庭邀请码</h2>
+          <AiSettingRow
+            title="C 端加入"
+            description="为指定成员签发一次性 8 位邀请码，24 小时内有效；成员在微信小程序中输入后绑定家庭。明文只在生成时显示一次。"
+            status="小程序"
+            selected
+          />
+          <div className="form-row">
+            <label className="field">
+              <span>指定成员</span>
+              <select
+                className="select"
+                value={inviteMemberId}
+                onChange={(event) => setInviteMemberId(event.target.value)}
+              >
+                <option value="">选择成员…</option>
+                {members.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.displayName}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="button button-primary"
+              type="button"
+              disabled={!inviteMemberId || createInvite.isPending}
+              onClick={() => createInvite.mutate(Number(inviteMemberId))}
+            >
+              <KeyRound size={17} />
+              {createInvite.isPending ? '生成中' : '生成邀请码'}
+            </button>
+          </div>
+          {lastIssuedCode !== null && (
+            <div className="card form-grid">
+              <AiSettingRow
+                title={`${lastIssuedCode.targetMemberName} 的邀请码`}
+                description="请立即复制并发给成员；关闭后将无法再次查看明文。"
+                status={`${lastIssuedCode.code.slice(0, 2)}******`}
+                selected
+              />
+              <div className="form-row">
+                <input className="input invite-code-plain" readOnly value={lastIssuedCode.code} aria-label="邀请码明文" />
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(lastIssuedCode.code);
+                      toast.success('邀请码已复制');
+                    } catch {
+                      toast.error('复制失败，请手动选择复制');
+                    }
+                  }}
+                >
+                  <Copy size={17} />
+                  复制
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="candidate-list">
+            {inviteCodes.length === 0 && <p className="muted">还没有签发过邀请码。</p>}
+            {inviteCodes.map((invite) => (
+              <div key={invite.id} className="card form-grid">
+                <AiSettingRow
+                  title={`${invite.codeHint} · ${invite.targetMemberName}`}
+                  description={`创建于 ${new Date(invite.createdAt).toLocaleString('zh-CN')} · 有效期至 ${new Date(invite.expiresAt).toLocaleString('zh-CN')}`}
+                  status={inviteStatusLabel(invite.status)}
+                  selected={invite.status === 'active'}
+                  warning={invite.status === 'expired' || invite.status === 'disabled'}
+                />
+                {invite.status === 'active' && (
+                  <div className="form-row">
+                    <button
+                      className="button button-secondary"
+                      type="button"
+                      disabled={revokeInvite.isPending}
+                      onClick={() => revokeInvite.mutate(invite.id)}
+                    >
+                      撤销
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
 
       <section className="panel form-grid">
@@ -457,6 +572,19 @@ function formatProvider(value: string | undefined) {
     return '读取中';
   }
   return value === 'deepseek' ? 'DeepSeek' : value;
+}
+
+function inviteStatusLabel(status: InviteCode['status']) {
+  switch (status) {
+    case 'active':
+      return '未使用';
+    case 'used':
+      return '已使用';
+    case 'expired':
+      return '已过期';
+    default:
+      return '已撤销';
+  }
 }
 
 function toastApiError(error: unknown, fallback: string) {

@@ -24,15 +24,21 @@
   浏览器 Gate。
 - `2026/08-09-docker-deepseek-gates.md` - Docker API/Web 健康 Gate、
   AI 网关运行时限流/用量记录与真实 DeepSeek 冒烟结果。
+- `2026/08-22-c-end-phase1-verification.md` - C 端小程序第一期实施
+  验证（miniapp 构建与单测、Java 226 测试、Owner 基线与 C 端 API 冒烟；
+  微信开发者工具走查待执行）。
 
 已知命令：
 
 ```bash
-# 构建与单测（Web 类型检查/构建 + Java 单测/打包 + 冒烟脚本语法检查）
+# 构建与单测（Web+小程序 lint/类型检查/构建 + Java 单测/打包 + 小程序单测 + 冒烟脚本语法检查）
 CI=true pnpm verify
 
 # 验收冒烟（要求运行中的 API）
 pnpm acceptance:smoke
+
+# C 端 API 冒烟（要求 API 以 local + FAMILYOS_C_END_ENABLED=true + 假微信模式启动）
+pnpm c-end:smoke
 ```
 
 除非明确要求，Docker 验证为手动执行。

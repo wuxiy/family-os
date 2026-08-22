@@ -2,11 +2,13 @@
 
 > 日期：2026-08-21
 >
-> 状态：待执行
+> 状态：执行中（2026-08-22 自动化批次完成；微信开发者工具 W/V 类条目待执行）
 >
 > 实施依据：`docs/plans/2026-08-21-c-end-phase1-implementation-plan.md`
 >
 > 设计依据：`docs/design/c-end/v0.2`
+>
+> 验证记录：`docs/testing/2026/08-22-c-end-phase1-verification.md`
 
 ## 0. 使用规则
 
@@ -23,49 +25,52 @@
 - 每项必须附可复查证据；“已实现”但无日志、测试、截图或审查定位，不得勾选。
 - 除明确写为非目标的内容外，不使用“部分通过”或无理由的 N/A。
 - 发布门槛：全部条目通过，`CI=true pnpm verify`、Owner 冒烟、C 端 API 冒烟和微信开发者工具验收均有记录。
+- 含多种验证方式的条目只有在全部方式完成后才勾选；本批已完成的子项以
+  “A/S/R 已过”批注记录位置，W/V 子项保留待勾选。
 
 ## 1. 范围与功能设计
 
-- [ ] **SCP-01 [R]** 客户端为 Taro 4 + React + TypeScript；微信服务端能力仅由 WxJava 接入。
-- [ ] **SCP-02 [R/W]** 一级导航只有“今日 / 记录 / 计划 / 我的”，页面各自只有一个明确主任务。
-- [ ] **SCP-03 [R/W]** 第一期交付 entry、today、record-edit、record-history、record-detail、daily-review、plan、memory、profile，以及设置二级页。
-- [ ] **SCP-04 [R/W]** 提醒编辑、消息中心、铃铛、未读角标、订阅授权和渠道投递均不存在于第一期可操作界面。
-- [ ] **SCP-05 [R/W]** C 端没有家庭成员管理、邀请码管理、全局 AI 许可修改、完整导出或全量删除入口。
-- [ ] **SCP-06 [W]** 单条记录可关闭 AI；相关页面始终展示只读云端 AI 状态。
-- [ ] **SCP-07 [S/W]** AI 生成的行动在用户确认前不进入任务；记忆候选在人工确认前不进入长期记忆。
-- [ ] **SCP-08 [R]** 第一期没有通知消费者、调度器、`notification_deliveries` 或业务服务直调微信消息接口。
+- [x] **SCP-01 [R]** 客户端为 Taro 4 + React + TypeScript；微信服务端能力仅由 WxJava 接入。（R：`apps/miniapp/package.json` 锁定 @tarojs/* 4.2.1 + React 18；`services/api/pom.xml` 仅经 weixin-java-miniapp 访问微信）
+- [ ] **SCP-02 [R/W]** 一级导航只有“今日 / 记录 / 计划 / 我的”，页面各自只有一个明确主任务。（R 已过：`src/app.config.ts` tabBar 恰为 4 项；W 待开发者工具走查）
+- [ ] **SCP-03 [R/W]** 第一期交付 entry、today、record-edit、record-history、record-detail、daily-review、plan、memory、profile，以及设置二级页。（R 已过：`src/app.config.ts` pages 10 项与构建产物 `dist/pages/` 一致；W 待走查）
+- [ ] **SCP-04 [R/W]** 提醒编辑、消息中心、铃铛、未读角标、订阅授权和渠道投递均不存在于第一期可操作界面。（R 已过：全仓无 08-reminder/09-message 页面与铃铛入口，grep 无 subscribeMessage/notification；W 待走查）
+- [ ] **SCP-05 [R/W]** C 端没有家庭成员管理、邀请码管理、全局 AI 许可修改、完整导出或全量删除入口。（R 已过：profile/settings 页面无上述入口，代码审查 `src/pages/profile|settings`；W 待走查）
+- [ ] **SCP-06 [W]** 单条记录可关闭 AI；相关页面始终展示只读云端 AI 状态。（代码就绪：record-edit 单条开关 + `GET /c/ai-status` 只读展示；W 待走查）
+- [ ] **SCP-07 [S/W]** AI 生成的行动在用户确认前不进入任务；记忆候选在人工确认前不进入长期记忆。（S 已过：冒烟第 10/12 步——草稿→确认才建任务、confirm 后才有 memory；后端集成测试同覆盖；W 待走查确认交互）
+- [x] **SCP-08 [R]** 第一期没有通知消费者、调度器、`notification_deliveries` 或业务服务直调微信消息接口。（R：`grep -r "@Scheduled|notification_deliveries|WxMaSubscribe|subscribeMessage" services/api/src/main/java` 为 0 命中）
 
 ## 2. 架构与数据边界
 
-- [ ] **ARC-01 [R/A]** `apps/miniapp` 是 pnpm workspace；lint、typecheck、`build:weapp` 已接入 `pnpm verify`。
-- [ ] **ARC-02 [R]** 页面和业务 hooks 不直接调用 `wx.*`；微信能力只出现在 `src/platform/` 的 Taro 适配器中。
-- [ ] **ARC-03 [A]** H5 mock 与微信适配器实现同一平台接口；替换适配器不需要修改页面或业务模型。
-- [ ] **ARC-04 [R/A]** `member_accounts` 不含 `openid` 或 Owner 权限；`member_id` 唯一并引用既有家庭成员。
-- [ ] **ARC-05 [R/A]** `account_identities` 使用非空 `provider/provider_app_id/provider_subject`，复合唯一约束阻止同一平台身份绑定多个账号。
-- [ ] **ARC-06 [A]** 一个成员账号可绑定多个 provider；真实微信与假微信使用不同 provider 命名空间且不可混用。
-- [ ] **ARC-07 [R/A]** 邀请表只保存 HMAC 摘要与提示，不保存明文；邀请码绑定指定 `target_member_id`，没有 `kind=owner`、昵称认领或自动建成员。
-- [ ] **ARC-08 [R/A]** `family_activity_events` 只追加，保存最小 actor/实体引用，不复制日记正文或微信敏感字段。
-- [ ] **ARC-09 [A]** 业务变更与活动事件同事务提交或回滚，覆盖记录、建议转任务、任务完成/跳过、记忆确认/拒绝和邀请核销。
-- [ ] **ARC-10 [R/A]** 没有新增 `daily_journals.title`；标题由正文首个非空句稳定派生。
-- [ ] **ARC-11 [A/S]** 新增账号、身份、邀请和活动事件纳入 Owner 全量导出及全量删除顺序；导出不含邀请码明文、摘要密钥或微信 `session_key`。
-- [ ] **ARC-12 [A]** `FAMILYOS_C_END_ENABLED=false` 时既有 Web/API 无需微信和邀请码配置即可启动，C 端接口不可用且既有行为不变。
+- [x] **ARC-01 [R/A]** `apps/miniapp` 是 pnpm workspace；lint、typecheck、`build:weapp` 已接入 `pnpm verify`。（A：`CI=true pnpm verify` 退出码 0，含 miniapp eslint/tsc/taro build；根 `package.json` verify 链与 `turbo.json`）
+- [x] **ARC-02 [R]** 页面和业务 hooks 不直接调用 `wx.*`；微信能力只出现在 `src/platform/` 的 Taro 适配器中。（R：grep `src/pages|components|lib` 无 wx./Taro.login 调用；平台调用仅 `src/platform/wechat.ts`）
+- [x] **ARC-03 [A]** H5 mock 与微信适配器实现同一平台接口；替换适配器不需要修改页面或业务模型。（A：`src/platform/__tests__/platform.test.ts`；`CI=true pnpm build:h5` 编译通过）
+- [x] **ARC-04 [R/A]** `member_accounts` 不含 `openid` 或 Owner 权限；`member_id` 唯一并引用既有家庭成员。（R/A：V15 迁移 + `CEndPhase1IntegrationTest`）
+- [x] **ARC-05 [R/A]** `account_identities` 使用非空 `provider/provider_app_id/provider_subject`，复合唯一约束阻止同一平台身份绑定多个账号。（R/A：V15 迁移 + 集成测试）
+- [x] **ARC-06 [A]** 一个成员账号可绑定多个 provider；真实微信与假微信使用不同 provider 命名空间且不可混用。（A：`ConsumerAuthService`/`FakeWechatIdentityProvider` 单测与集成测试）
+- [x] **ARC-07 [R/A]** 邀请表只保存 HMAC 摘要与提示，不保存明文；邀请码绑定指定 `target_member_id`，没有 `kind=owner`、昵称认领或自动建成员。（R/A：V15 迁移 + `InviteCodeService` 测试；S 冒烟验证列表仅 codeHint）
+- [x] **ARC-08 [R/A]** `family_activity_events` 只追加，保存最小 actor/实体引用，不复制日记正文或微信敏感字段。（R/A：迁移与服务代码审查 + 集成测试）
+- [x] **ARC-09 [A]** 业务变更与活动事件同事务提交或回滚，覆盖记录、建议转任务、任务完成/跳过、记忆确认/拒绝和邀请核销。（A：`CEndPhase1IntegrationTest` 事务回滚用例）
+- [x] **ARC-10 [A]** 没有新增 `daily_journals.title`；标题由正文首个非空句稳定派生。（A：V15 无 title 列；`src/lib/__tests__/journal.test.ts` deriveJournalTitle）
+- [x] **ARC-11 [A/S]** 新增账号、身份、邀请和活动事件纳入 Owner 全量导出及全量删除顺序；导出不含邀请码明文、摘要密钥或微信 `session_key`。（A：`DataExportService`/`DataManagementController` 单测；S：member 访问导出 403）
+- [x] **ARC-12 [A]** `FAMILYOS_C_END_ENABLED=false` 时既有 Web/API 无需微信和邀请码配置即可启动，C 端接口不可用且既有行为不变。（A：`CEndConfiguration` 条件装配测试 + 226 个既有测试回归）
+
 
 ## 3. 认证、邀请与权限
 
-- [ ] **AUTH-01 [A]** 只有 `POST /api/v1/c/auth/wechat-login` 和 `POST /api/v1/c/auth/join` 可匿名访问；匿名访问 `/me` 或 `/logout` 返回 401。
-- [ ] **AUTH-02 [A/S]** member 令牌通过 `familyos_token` 请求头生效；Owner HttpOnly Cookie 会话保持原行为。
-- [ ] **AUTH-03 [A]** 未绑定身份登录返回 `JOIN_REQUIRED`；客户端进入邀请码流程，不出现循环重试。
-- [ ] **AUTH-04 [S/W]** Owner 可为指定现有成员生成 8 位易读码；明文只显示一次，列表只显示提示、成员和状态。
-- [ ] **AUTH-05 [A/S]** 邀请码默认 24 小时、一次性、可撤销；无效、过期、撤销或已被他人使用均不能绑定账号。
-- [ ] **AUTH-06 [A]** 同一邀请码并发核销时仅一个不同身份成功；事务失败不消耗邀请码；原成功身份重试可幂等恢复会话。
-- [ ] **AUTH-07 [A/S]** join 按来源 IP 与邀请码摘要限制失败次数；10 分钟内第 6 次失败返回 429 并带 `Retry-After`。
-- [ ] **AUTH-08 [A]** C 端启用后：假模式只允许 local/test；真实模式缺 AppID/Secret、邀请码 HMAC 密钥缺失或为弱值时启动失败，不自动降级。
-- [ ] **AUTH-09 [A]** member 权限默认拒绝；白名单按 HTTP 方法和精确路径配置，未知或未来新增接口默认返回 403。
-- [ ] **AUTH-10 [A/S]** member 可读取核心闭环中的家庭内容，但不能修改家庭资料/成员/全局 AI 设置，也不能访问邀请码管理、导出和全量删除。
-- [ ] **AUTH-11 [A/S]** member 创建记录时服务端强制当前 `memberId` 为作者；只能更新或删除本人记录，读取他人记录时为只读。
-- [ ] **AUTH-12 [A]** member 可执行任务完成/跳过、建议转任务和记忆候选确认/拒绝；每次操作记录真实 actor。
-- [ ] **AUTH-13 [A/S]** Owner 的微信身份在小程序中按普通 member 授权；Owner 管理能力只来自既有 Web Owner 会话。
-- [ ] **AUTH-14 [A/W]** 账号禁用后既有 member 会话立即失效；客户端清除本地令牌并回到登录页。
+- [x] **AUTH-01 [A]** 只有 `POST /api/v1/c/auth/wechat-login` 和 `POST /api/v1/c/auth/join` 可匿名访问；匿名访问 `/me` 或 `/logout` 返回 401。（A：`CEndPhase1IntegrationTest` 匿名路径精确匹配；S：冒烟匿名 /me 401）
+- [x] **AUTH-02 [A/S]** member 令牌通过 `familyos_token` 请求头生效；Owner HttpOnly Cookie 会话保持原行为。（A：集成测试双通道；S：C 端冒烟全程 header + Owner 冒烟全程 Cookie 均通过）
+- [x] **AUTH-03 [A]** 未绑定身份登录返回 `JOIN_REQUIRED`；客户端进入邀请码流程，不出现循环重试。（A：服务端集成测试；客户端 entry 页 JOIN_REQUIRED 分支展开邀请码输入、一次错误提示不自动重试，待 W 复核 UI）
+- [ ] **AUTH-04 [S/W]** Owner 可为指定现有成员生成 8 位易读码；明文只显示一次，列表只显示提示、成员和状态。（S 已过：冒烟第 1 步 8 位码 + codeHint-only 断言；Web 设置页区块已实现，W 浏览器/开发者工具复核待做）
+- [x] **AUTH-05 [A/S]** 邀请码默认 24 小时、一次性、可撤销；无效、过期、撤销或已被他人使用均不能绑定账号。（A：`InviteCodeService` 单测/集成；S：冒烟复用被拒 400 INVITE_UNAVAILABLE）
+- [x] **AUTH-06 [A]** 同一邀请码并发核销时仅一个不同身份成功；事务失败不消耗邀请码；原成功身份重试可幂等恢复会话。（A：集成测试并发核销与幂等重试用例）
+- [x] **AUTH-07 [A/S]** join 按来源 IP 与邀请码摘要限制失败次数；10 分钟内第 6 次失败返回 429 并带 `Retry-After`。（S：冒烟第 14 步实测 429 + Retry-After 头；A：`JoinAttemptGuard` 单测）
+- [x] **AUTH-08 [A]** C 端启用后：假模式只允许 local/test；真实模式缺 AppID/Secret、邀请码 HMAC 密钥缺失或为弱值时启动失败，不自动降级。（A：`CEndConfigValidator` 单测覆盖四类失败）
+- [x] **AUTH-09 [A]** member 权限默认拒绝；白名单按 HTTP 方法和精确路径配置，未知或未来新增接口默认返回 403。（A：`MemberAccessInterceptorUnitTest` 正反例；S：冒烟 `GET /timeline` 403）
+- [x] **AUTH-10 [A/S]** member 可读取核心闭环中的家庭内容，但不能修改家庭资料/成员/全局 AI 设置，也不能访问邀请码管理、导出和全量删除。（S：冒烟 7 项 Owner-only 接口 403 矩阵）
+- [x] **AUTH-11 [A/S]** member 创建记录时服务端强制当前 `memberId` 为作者；只能更新或删除本人记录，读取他人记录时为只读。（S：冒烟伪造作者被强制 + 他人记录 PUT/DELETE 403；客户端 `canModifyJournal` 决定只读态）
+- [x] **AUTH-12 [A]** member 可执行任务完成/跳过、建议转任务和记忆候选确认/拒绝；每次操作记录真实 actor。（A：集成测试断言 `family_activity_events` actor）
+- [x] **AUTH-13 [A/S]** Owner 的微信身份在小程序中按普通 member 授权；Owner 管理能力只来自既有 Web Owner 会话。（A：CurrentSubject 解析测试；S：冒烟 member 会话对全部 Owner-only 接口 403）
+- [ ] **AUTH-14 [A/W]** 账号禁用后既有 member 会话立即失效；客户端清除本地令牌并回到登录页。（A 已过：集成测试禁用踢出；W 待开发者工具走查）
 
 member 最小白名单必须覆盖且仅覆盖：
 
@@ -100,21 +105,28 @@ member 最小白名单必须覆盖且仅覆盖：
 
 ## 4. 核心业务闭环
 
-- [ ] **FLOW-01 [S/W]** 首次微信登录未绑定 → 输入有效邀请码 → 绑定指定成员 → 签发会话 → 进入今日页，全程不要求昵称。
-- [ ] **FLOW-02 [S/W]** 再次登录已绑定身份直接恢复同一成员账号，不重复消耗邀请码。
-- [ ] **FLOW-03 [S/W]** 快速记录可选择关联成员、标签和情绪，可单条关闭 AI；保存成功后草稿清除并可在历史中找到。
-- [ ] **FLOW-04 [A/S]** 服务端忽略或拒绝伪造作者；`aiAllowed=false` 内容不进入 AI 上下文，既有记忆候选许可规则不回退。
-- [ ] **FLOW-05 [W]** 历史按日期分组；详情标题从正文派生；本人记录可编辑/删除且删除前必须二次确认；取消确认不修改数据；他人记录没有可写操作。
-- [ ] **FLOW-06 [S/W]** 每日回顾读取指定日期；生成过程可见；失败不落 summary/suggestion/candidate，成功展示模型标识和一条待确认行动。
-- [ ] **FLOW-07 [A/S/W]** 点击确认行动先创建任务草稿，再由用户确认创建任务；任何前置失败都不会产生半成品任务。
-- [ ] **FLOW-08 [S/W]** 计划页分别加载 today 与 overdue 并正确分组；轻量反馈 sheet 提交 `feedbackScore=1..5`，`feedbackNote` 可选，符合既有 `TaskFeedbackRequest`；重复点击只产生一次状态变更。
-- [ ] **FLOW-09 [S/W]** 记忆候选可确认或拒绝；敏感候选必须二次确认，取消二次确认不修改数据。
-- [ ] **FLOW-10 [A/S]** 上述写操作均产生正确 `family_activity_events`；事件只做审计，第一期不生成消息或外部投递。
-- [ ] **FLOW-11 [W]** 退出后服务端会话失效、本地令牌清除，返回登录页后不能通过返回手势进入受保护页面。
+- [ ] **FLOW-01 [S/W]** 首次微信登录未绑定 → 输入有效邀请码 → 绑定指定成员 → 签发会话 → 进入今日页，全程不要求昵称。（S 已过：冒烟 409 JOIN_REQUIRED → join 成功且无昵称字段；W 待开发者工具走查完整 UI 流程）
+- [ ] **FLOW-02 [S/W]** 再次登录已绑定身份直接恢复同一成员账号，不重复消耗邀请码。（S 已过：冒烟断言同 accountId + joinedNow=false；W 走查归入 GATE-05）
+- [ ] **FLOW-03 [S/W]** 快速记录可选择关联成员、标签和情绪，可单条关闭 AI；保存成功后草稿清除并可在历史中找到。（S 已过：冒烟带成员/标签/情绪/aiAllowed 创建成功且按日期可查；W 草稿清除与本机草稿行为待走查）
+- [x] **FLOW-04 [A/S]** 服务端忽略或拒绝伪造作者；`aiAllowed=false` 内容不进入 AI 上下文，既有记忆候选许可规则不回退。（A：JournalService 单测 + 既有 AI 隐私测试；S：冒烟伪造作者被强制）
+- [ ] **FLOW-05 [W]** 历史按日期分组；详情标题从正文派生；本人记录可编辑/删除且删除前必须二次确认；取消确认不修改数据；他人记录没有可写操作。（A 已过：分组/标题/只读判定单测；删除二次确认与编辑 UI 待 W 走查）
+- [ ] **FLOW-06 [S/W]** 每日回顾读取指定日期；生成过程可见；失败不落 summary/suggestion/candidate，成功展示模型标识和一条待确认行动。（S 已过：冒烟 POST /summaries 返回完整结果 + 重复建议 400；生成等待态 UI 与模型标识展示待 W）
+- [ ] **FLOW-07 [A/S/W]** 点击确认行动先创建任务草稿，再由用户确认创建任务；任何前置失败都不会产生半成品任务。（A/S 已过：冒烟草稿→确认建任务 + 重复 400 拒绝；W 待走查确认按钮状态）
+- [ ] **FLOW-08 [S/W]** 计划页分别加载 today 与 overdue 并正确分组；轻量反馈 sheet 提交 `feedbackScore=1..5`，`feedbackNote` 可选，符合既有 `TaskFeedbackRequest`；重复点击只产生一次状态变更。（S 已过：冒烟两次独立请求 + complete feedbackScore=5；反馈 sheet 与防重复 UI 待 W）
+- [ ] **FLOW-09 [S/W]** 记忆候选可确认或拒绝；敏感候选必须二次确认，取消二次确认不修改数据。（S 已过：非敏感候选确认入长期记忆；敏感二次确认弹层已实现，交互待 W）
+- [x] **FLOW-10 [A/S]** 上述写操作均产生正确 `family_activity_events`；事件只做审计，第一期不生成消息或外部投递。（A：集成测试同事务断言；S：冒烟全部写操作经真实链路）
+- [ ] **FLOW-11 [W]** 退出后服务端会话失效、本地令牌清除，返回登录页后不能通过返回手势进入受保护页面。（S 已过：冒烟 logout 后旧令牌 401；W 返回手势待开发者工具）
 
 ## 5. 页面与状态矩阵
 
 首次请求未完成时使用结构匹配的低对比度骨架；不得先显示空态、旧账号数据或整页空白。后台刷新保留现有内容，只显示克制的局部刷新状态，不重新闪烁整页骨架。
+
+> 2026-08-22 批次说明：STATE-01~12 全部为 W/V 类，需微信开发者工具
+> 走查后勾选。实现侧已具备对应结构：每页分区骨架（`Skeleton` +
+> `QueryState`，加载中不显示空态/错误叠加）、按钮提交态禁用防重复、
+> 生成态提示 10–30 秒文案、敏感二次确认可取消、AI 状态失败显示
+> 未知态而非“已关闭”。骨架动画为单次呼吸渐变并在
+> `prefers-reduced-motion` 下关闭（STATE-11 的代码侧依据）。
 
 | 验收项 | 页面 | 首次加载 | 操作加载 | 空态与局部失败 |
 |---|---|---|---|---|
@@ -134,6 +146,13 @@ member 最小白名单必须覆盖且仅覆盖：
 
 ## 6. 异常与恢复
 
+> 2026-08-22 批次说明：A 类子项已有自动化证据——ERR-01/02/04 的
+> 客户端行为在 `apps/miniapp/src/lib/__tests__/api-client.test.ts`
+> （401 清令牌+回登录页、403 语义保持、429 Retry-After 解析）；ERR-06
+> 后端半成品防护与 ERR-08 的 400/404/403 契约在 Java 测试与冒烟中覆盖；
+> ERR-09 的非法数据归一化有 date/journal 单测。W 类交互复核待开发者
+> 工具。
+
 | 验收项 | 场景 | 通过标准 |
 |---|---|---|
 | [ ] **ERR-01 [A/W]** | 401 | 清除失效令牌并进入登录页；不无限重试，不丢失快速记录本机草稿 |
@@ -151,14 +170,14 @@ member 最小白名单必须覆盖且仅覆盖：
 
 ## 7. 端适配与兼容
 
-- [ ] **ADP-01 [A/W]** 微信端登录、Storage、请求头、导航、Toast 和生命周期均由 Taro 适配器实现；无浏览器 API 假设。
-- [ ] **ADP-02 [A]** H5 mock 能跑通登录和核心页面开发，但真实验收不以 H5 mock 代替微信开发者工具。
-- [ ] **ADP-03 [R]** `project.config.json` 只含开发/测试配置；AppID/Secret、邀请码密钥和真实 token 不进入仓库或前端包。
-- [ ] **ADP-04 [W]** iOS/Android 微信开发者工具下请求域名、HTTPS、Storage、返回导航和 Tab 状态一致。
-- [ ] **ADP-05 [W/V]** 顶部安全区、底部 Home Indicator 和 tabBar 不遮挡内容；键盘弹出时编辑器、按钮和滚动位置可用。
-- [ ] **ADP-06 [W/V]** 320/375/390/414/768px 均无横向滚动、文本遮挡、按钮越界或底栏错位。
-- [ ] **ADP-07 [A]** 新增第二个测试 provider 只需实现平台接口和配置，不修改页面、账号表或核心业务接口。
-- [ ] **ADP-08 [R/A]** 所有请求共用统一 API client、错误模型和认证头；页面不自行拼接 host、token 或 provider 参数。
+- [ ] **ADP-01 [A/W]** 微信端登录、Storage、请求头、导航、Toast 和生命周期均由 Taro 适配器实现；无浏览器 API 假设。（A 已过：微信能力只在 `src/platform/wechat.ts`（Taro.login）与 `src/lib/request.ts`（Taro.request）/session（Taro Storage）/页面 Taro.reLaunch-navigateTo-switchTab-showToast；代码无 window/document/localStorage；W 实机复核待做）
+- [x] **ADP-02 [A]** H5 mock 能跑通登录和核心页面开发，但真实验收不以 H5 mock 代替微信开发者工具。（A：`platformLogin` 按 TARO_ENV 装配 h5 适配器；`CI=true pnpm build:h5` 编译通过，仅 webpack 体积提示）
+- [x] **ADP-03 [R]** `project.config.json` 只含开发/测试配置；AppID/Secret、邀请码密钥和真实 token 不进入仓库或前端包。（R：`project.config.json` appid=touristappid、urlCheck=false；密钥只经服务端环境变量，前端源码 grep 无 AppID/Secret/pepper）
+- [ ] **ADP-04 [W]** iOS/Android 微信开发者工具下请求域名、HTTPS、Storage、返回导航和 Tab 状态一致。（待开发者工具）
+- [ ] **ADP-05 [W/V]** 顶部安全区、底部 Home Indicator 和 tabBar 不遮挡内容；键盘弹出时编辑器、按钮和滚动位置可用。（代码已按 statusBarHeight + env(safe-area-inset-*) 适配；待 W/V 实测）
+- [ ] **ADP-06 [W/V]** 320/375/390/414/768px 均无横向滚动、文本遮挡、按钮越界或底栏错位。（待 W/V 实测）
+- [x] **ADP-07 [A]** 新增第二个测试 provider 只需实现平台接口和配置，不修改页面、账号表或核心业务接口。（A：`src/platform/__tests__/platform.test.ts` 断言双实现同接口；服务端 provider 抽象对称）
+- [x] **ADP-08 [R/A]** 所有请求共用统一 API client、错误模型和认证头；页面不自行拼接 host、token 或 provider 参数。（R：grep `src/pages|components` 无 API_BASE/host/token 拼接，唯一出口 `src/lib/api-client.ts` + `src/lib/request.ts`；A：api-client 单测）
 
 ## 8. 设计图还原
 
@@ -196,26 +215,26 @@ member 最小白名单必须覆盖且仅覆盖：
 
 ## 9. 最终 Gate 与证据
 
-- [ ] **GATE-01 [A]** `CI=true pnpm verify` 通过，包含 miniapp lint、typecheck、`build:weapp`、API 单测和打包。
-- [ ] **GATE-02 [S]** 既有 `pnpm acceptance:smoke` 通过，P1/P1.5 Owner Cookie 基线无用例修改。
-- [ ] **GATE-03 [S]** 独立 C 端 API 冒烟通过完整主闭环及 Owner-only 403 反例。
-- [ ] **GATE-04 [A]** Testcontainers 覆盖 V15、邀请并发、身份唯一约束、记录归属、活动事件事务和全量删除。
-- [ ] **GATE-05 [W]** 微信开发者工具完成首次加入、再次登录、记录、回顾、任务、记忆和退出全流程。
-- [ ] **GATE-06 [V]** 9 张主流程图、设置页、骨架屏、空态、错误态和长时生成态均有独立截图证据。
-- [ ] **GATE-07 [R]** 实际权限矩阵、API 契约、事件目录、配置项及环境变量与需求/ADR/Owner 文档一致。
-- [ ] **GATE-08 [R]** 验证记录写入 `docs/testing/YYYY/MM-DD-c-end-phase1-verification.md`，包含命令、环境、提交号、日志/截图位置、已知限制和签收结论。
+- [x] **GATE-01 [A]** `CI=true pnpm verify` 通过，包含 miniapp lint、typecheck、`build:weapp`、API 单测和打包。（2026-08-22 退出码 0；Java 226 测试 + miniapp 43 用例，见验证记录）
+- [x] **GATE-02 [S]** 既有 `pnpm acceptance:smoke` 通过，P1/P1.5 Owner Cookie 基线无用例修改。（2026-08-22 通过；`git diff scripts/acceptance-smoke.sh` 为空）
+- [x] **GATE-03 [S]** 独立 C 端 API 冒烟通过完整主闭环及 Owner-only 403 反例。（`scripts/c-end-smoke.sh` 15 组断言全部通过）
+- [x] **GATE-04 [A]** Testcontainers 覆盖 V15、邀请并发、身份唯一约束、记录归属、活动事件事务和全量删除。（`CEndPhase1IntegrationTest` 等随 `mvn test` 226 用例全绿）
+- [ ] **GATE-05 [W]** 微信开发者工具完成首次加入、再次登录、记录、回顾、任务、记忆和退出全流程。（待执行：导入 `apps/miniapp`，后端保持 fake 模式）
+- [ ] **GATE-06 [V]** 9 张主流程图、设置页、骨架屏、空态、错误态和长时生成态均有独立截图证据。（待开发者工具）
+- [x] **GATE-07 [R]** 实际权限矩阵、API 契约、事件目录、配置项及环境变量与需求/ADR/Owner 文档一致。（R：本批复核 `docs/requirements/2026-08-21-c-end-phase1-core-loop.md` §2/§3/§7 与 `MemberAccessInterceptor.RULES`、`CEndProperties`、V15 一致；`packages/types` C 端 DTO 与控制器响应字段一致）
+- [x] **GATE-08 [R]** 验证记录写入 `docs/testing/YYYY/MM-DD-c-end-phase1-verification.md`，包含命令、环境、提交号、日志/截图位置、已知限制和签收结论。（`docs/testing/2026/08-22-c-end-phase1-verification.md`；截图位待 GATE-06 补充）
 
 ## 10. 签收
 
 | 项目 | 结果 |
 |---|---|
-| 自动化与构建 | 待填 |
-| Owner 基线冒烟 | 待填 |
-| C 端 API 冒烟 | 待填 |
-| 微信开发者工具 | 待填 |
-| 设计图还原 | 待填 |
-| 阻断问题 | 待填 |
-| 最终结论 | 待填 |
+| 自动化与构建 | 通过（`CI=true pnpm verify`：web+miniapp lint/typecheck/build、`build:weapp`、`build:h5`、Java 226 测试、miniapp 43 用例） |
+| Owner 基线冒烟 | 通过（2026-08-22，无用例修改） |
+| C 端 API 冒烟 | 通过（`scripts/c-end-smoke.sh` 15 组断言） |
+| 微信开发者工具 | 待执行（W/V 类条目：STATE/ERR/ADP-04~06/FLOW-01/03/05/06/07/08/09/11、AUTH-14、VIS-01~18、GATE-05/06） |
+| 设计图还原 | 待开发者工具截图比对（实现以 v0.2 原型 HTML/CSS 为设计源移植，oklch token 已换算 hex） |
+| 阻断问题 | 无阻断；已知限制见验证记录（text-only tabBar、计划页不显示已完成任务、冒烟独立成员、localhost 网关待发布替换） |
+| 最终结论 | 自动化批次完成，暂缓签收；待微信开发者工具手动验收后补签 |
 
 签收人：__________
 

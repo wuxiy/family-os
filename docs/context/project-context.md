@@ -214,3 +214,26 @@ P1.15 增加了家庭时间线：
   界面。无新表，无 AI。
 - 已交付的需求为
   `docs/requirements/2026-08-07-p1-15-family-timeline.md`。
+
+## C 端小程序第一期（2026-08-21 立项，2026-08-22 实施完成）
+
+- 面向家庭成员的微信小程序 C 端（`apps/miniapp`，Taro 4 + React +
+  TypeScript），后端新增平台中立账号身份、成员授权白名单、一次性
+  邀请码与只追加操作事件；ADR 与需求见 `docs/adr/0002-c-end-taro-wechat-adapter.md`
+  与 `docs/requirements/2026-08-21-c-end-phase1-core-loop.md`。
+- 第一期只交付认证、身份与核心闭环（记录、回顾、计划、记忆候选、我的）；
+  提醒编辑、消息中心、订阅授权与渠道投递归第二期。
+- C 端功能由 `FAMILYOS_C_END_ENABLED`（默认 `false`）隔离，关闭时既有
+  Web/API 部署行为不变。
+- Web 端唯一计划内可见变化是 Owner 设置页新增“家庭邀请码”区块。
+- 2026-08-22 状态：M1–M5 全部实施完毕。`apps/miniapp` 10 页
+  （entry/today/record-edit/record-history/record-detail/daily-review/
+  plan/memory/profile/settings，tabBar 为今日/记录/计划/我的）；
+  miniapp lint/typecheck/`build:weapp`/43 个 vitest 用例接入
+  `CI=true pnpm verify`；新增 `scripts/c-end-smoke.sh`（C 端 API 冒烟，
+  `pnpm c-end:smoke`）；Web 设置页邀请码区块上线。
+  验证记录见 `docs/testing/2026/08-22-c-end-phase1-verification.md`；
+  验收清单 A/S/R 类条目已勾选，微信开发者工具 W/V 类走查待执行后签收。
+- 阶段性实现差异（已记入验证记录）：tabBar 为 text-only（无 PNG 图标）；
+  计划页仅显示待执行任务（member 白名单不含 completed 查询）；
+  记录标签使用服务端枚举（育儿/伴侣/老人/冲突/记忆/健康/其他）。

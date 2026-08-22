@@ -3103,3 +3103,9 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+.invite-code-plain {
+  font-family: ui-monospace, "SFMono-Regular", "Cascadia Mono", monospace;
+  font-size: 1.125rem;
+  letter-spacing: 0.2em;
+}
