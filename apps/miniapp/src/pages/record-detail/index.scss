@@ -1,0 +1,43 @@
+@use '../../styles/tokens' as *;
+
+.detail-skeleton {
+  display: grid;
+  gap: $space-sm;
+}
+
+.detail-title {
+  font-size: $text-lg;
+}
+
+.detail-meta {
+  color: $color-muted;
+  font-size: $text-xs;
+}
+
+.reading-copy__p {
+  word-break: break-all;
+}
+
+.detail-edit {
+  display: grid;
+  gap: $space-sm;
+}
+
+.detail-edit__actions {
+  display: flex;
+  gap: $space-xs;
+
+  .detail-edit__action {
+    flex: 1;
+  }
+}
+
+.detail-own-actions {
+  display: flex;
+  gap: $space-xl;
+  justify-content: center;
+}
+
+.detail-own-delete {
+  color: $color-danger;
+}

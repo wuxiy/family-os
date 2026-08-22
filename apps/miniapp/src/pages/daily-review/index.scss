@@ -1,0 +1,59 @@
+@use '../../styles/tokens' as *;
+
+.review-skeleton {
+  display: grid;
+  gap: $space-sm;
+}
+
+.review-generate {
+  display: grid;
+  gap: $space-sm;
+}
+
+.review-generate__pending {
+  display: grid;
+  gap: $space-xs;
+  padding: $space-lg 0;
+}
+
+.review-generate__title {
+  font-size: $text-md;
+  font-weight: 700;
+}
+
+.review-generate__copy {
+  color: $color-muted;
+  font-size: $text-sm;
+  line-height: 1.65;
+}
+
+.review-generate__error {
+  color: $color-danger;
+  font-size: $text-sm;
+  line-height: 1.6;
+}
+
+.action-draft__title {
+  max-width: 16ch;
+  font-size: $text-lg;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  line-height: 1.38;
+}
+
+.action-draft__copy {
+  color: $color-muted;
+}
+
+.reflection {
+  display: grid;
+  gap: $space-lg;
+  padding-bottom: $space-xl;
+  font-size: 17px;
+  line-height: 1.85;
+}
+
+.reflection__note {
+  color: $color-muted;
+  word-break: break-all;
+}

@@ -1,0 +1,46 @@
+@use '../../styles/tokens' as *;
+
+.memory-skeleton {
+  display: grid;
+  gap: $space-sm;
+}
+
+.memory-title {
+  font-size: $text-lg;
+}
+
+.memory-empty {
+  display: grid;
+  gap: $space-sm;
+  padding-block: $space-lg;
+}
+
+.memory-empty__title {
+  font-size: $text-md;
+  font-weight: 700;
+}
+
+.memory-error {
+  color: $color-danger;
+  font-size: $text-sm;
+  line-height: 1.6;
+}
+
+.memory-edit {
+  display: grid;
+  gap: $space-sm;
+}
+
+.memory-edit__content {
+  min-height: 96px;
+  padding-block: $space-xs;
+}
+
+.memory-edit__actions {
+  display: flex;
+  gap: $space-xs;
+
+  .memory-edit__action {
+    flex: 1;
+  }
+}

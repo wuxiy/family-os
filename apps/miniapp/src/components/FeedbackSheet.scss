@@ -1,0 +1,33 @@
+@use '../styles/tokens' as *;
+
+.feedback-sheet__label {
+  margin-bottom: $space-xs;
+  color: $color-muted;
+  font-size: $text-sm;
+}
+
+.feedback-sheet__required {
+  margin-left: $space-2xs;
+  color: $color-danger;
+  font-size: $text-xs;
+}
+
+.feedback-sheet__note {
+  width: 100%;
+  min-height: 84px;
+  margin-bottom: $space-md;
+  padding: $space-sm;
+  border: $rule-hairline solid $color-rule-strong;
+  border-radius: $radius-md;
+  background: $color-surface;
+  font-size: $text-sm;
+}
+
+.feedback-sheet__actions {
+  display: flex;
+  gap: $space-xs;
+
+  .feedback-sheet__action {
+    flex: 1;
+  }
+}

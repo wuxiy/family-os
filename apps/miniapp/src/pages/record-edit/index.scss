@@ -1,0 +1,23 @@
+@use '../../styles/tokens' as *;
+
+.screen--tab {
+  padding-bottom: $tabbar-height;
+}
+
+.record-chips {
+  display: grid;
+  gap: $space-xs;
+  padding-block: $space-sm;
+}
+
+.record-chips__label {
+  color: $color-muted;
+  font-size: $text-sm;
+  font-weight: 600;
+}
+
+.record-chips__hint {
+  color: $color-muted;
+  font-size: $text-xs;
+  line-height: 1.6;
+}

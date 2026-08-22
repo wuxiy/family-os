@@ -1,0 +1,24 @@
+@use '../../styles/tokens' as *;
+
+.settings-skeleton {
+  display: grid;
+  gap: $space-sm;
+}
+
+.settings-row__strong {
+  font-size: $text-base;
+  font-weight: 650;
+}
+
+.settings-row__small {
+  color: $color-muted;
+  font-size: $text-sm;
+}
+
+.settings-tag {
+  padding: $space-3xs $space-xs;
+  border-radius: $radius-pill;
+  background: $color-accent-soft;
+  color: $color-accent-strong;
+  font-size: $text-xs;
+}

@@ -1,0 +1,34 @@
+@use '../../styles/tokens' as *;
+
+.screen--tab {
+  padding-bottom: $tabbar-height;
+}
+
+.profile-skeleton {
+  display: grid;
+  gap: $space-sm;
+}
+
+.identity-head__name {
+  font-size: $text-lg;
+  letter-spacing: -0.025em;
+}
+
+.identity-head__meta {
+  color: $color-muted;
+  font-size: $text-sm;
+}
+
+.settings-row__strong {
+  font-size: $text-base;
+  font-weight: 650;
+}
+
+.settings-row__small {
+  color: $color-muted;
+  font-size: $text-sm;
+}
+
+.profile-logout {
+  margin-top: $space-lg;
+}

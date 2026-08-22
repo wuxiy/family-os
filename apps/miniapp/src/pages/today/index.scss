@@ -1,0 +1,43 @@
+@use '../../styles/tokens' as *;
+
+.screen--tab {
+  padding-bottom: $tabbar-height;
+}
+
+.section-block {
+  display: grid;
+  gap: $space-sm;
+  padding-block: $space-md;
+  border-top: $rule-hairline solid $color-rule;
+
+  &:first-of-type {
+    border-top: 0;
+  }
+}
+
+.skeleton-stack {
+  display: grid;
+  gap: $space-sm;
+}
+
+.focus-block__title {
+  max-width: 16ch;
+  font-size: $text-lg;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  line-height: 1.38;
+}
+
+.focus-block__copy {
+  color: $color-muted;
+}
+
+.quiet-row__strong {
+  font-size: $text-base;
+  font-weight: 650;
+}
+
+.quiet-row__small {
+  color: $color-muted;
+  font-size: $text-sm;
+}

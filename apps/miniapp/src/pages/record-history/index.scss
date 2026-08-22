@@ -1,0 +1,43 @@
+@use '../../styles/tokens' as *;
+
+.history-skeleton {
+  display: grid;
+  gap: $space-sm;
+}
+
+.journal-group__title {
+  margin: 0;
+  color: $color-muted;
+  font-size: $text-sm;
+  font-weight: 600;
+}
+
+.journal-row__time {
+  width: 52px;
+  flex: none;
+  padding-top: $space-3xs;
+  color: $color-muted;
+  font-size: $text-xs;
+  font-variant-numeric: tabular-nums;
+}
+
+.journal-row__title {
+  font-size: $text-base;
+  font-weight: 650;
+  word-break: break-all;
+}
+
+.journal-row__preview {
+  color: $color-muted;
+  font-size: $text-sm;
+  word-break: break-all;
+}
+
+.journal-row__flag {
+  justify-self: start;
+  padding: $space-3xs $space-xs;
+  border-radius: $radius-pill;
+  background: $color-paper-2;
+  color: $color-muted;
+  font-size: $text-xs;
+}

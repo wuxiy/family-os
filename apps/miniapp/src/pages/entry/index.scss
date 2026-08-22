@@ -1,0 +1,30 @@
+@use '../../styles/tokens' as *;
+
+.entry-join {
+  display: grid;
+  gap: $space-sm;
+}
+
+.entry-join__label {
+  color: $color-muted;
+  font-size: $text-sm;
+  font-weight: 600;
+}
+
+.entry-join__input {
+  font-size: 20px;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+
+.entry-join__helper {
+  color: $color-muted;
+  font-size: $text-xs;
+}
+
+.entry-join__error {
+  color: $color-danger;
+  font-size: $text-sm;
+  line-height: 1.6;
+  text-align: center;
+}

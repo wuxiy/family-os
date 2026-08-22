@@ -1,0 +1,7 @@
+{
+  "projectname": "family-os-miniapp",
+  "setting": {
+    "compileHotReLoad": true,
+    "urlCheck": false
+  }
+}

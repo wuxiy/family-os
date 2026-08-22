@@ -1,0 +1,44 @@
+// FamilyOS C 端设计 tokens —— 移植自 docs/design/c-end/v0.2/prototype/tokens.css。
+// 微信小程序渲染内核对 oklch() 支持不一致，统一换算为 sRGB hex（同一设计源）。
+$color-paper: #f4f8f4;
+$color-paper-2: #ebf1ec;
+$color-surface: #fbfefc;
+$color-surface-soft: #f5faf6;
+$color-ink: #202922;
+$color-muted: #525f54;
+$color-rule: #d1dad3;
+$color-rule-strong: #829185;
+$color-accent: #306e54;
+$color-accent-strong: #16513a;
+$color-accent-soft: #dbf1e6;
+$color-accent-ink: #f5faf6;
+$color-warm-accent: #884b2b;
+$color-warm-accent-soft: #fde1d4;
+$color-danger: #9d3c39;
+$color-danger-soft: #ffe6e3;
+$color-focus: #0b140d;
+$color-shadow: rgba(32, 41, 34, 0.08);
+
+$text-xs: 12px;
+$text-sm: 14px;
+$text-base: 16px;
+$text-md: 20px;
+$text-lg: 25px;
+$text-xl: 31px;
+
+$space-3xs: 2px;
+$space-2xs: 4px;
+$space-xs: 8px;
+$space-sm: 12px;
+$space-md: 16px;
+$space-lg: 24px;
+$space-xl: 40px;
+$space-2xl: 64px;
+
+$radius-sm: 6px;
+$radius-md: 8px;
+$radius-pill: 999px;
+
+$control-height: 44px;
+$tabbar-height: 72px;
+$rule-hairline: 1px;

@@ -1,0 +1,48 @@
+@use '../styles/tokens' as *;
+
+.nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-sm;
+  min-height: 44px;
+  padding-left: $space-xs;
+  padding-right: $space-md;
+  background: $color-paper;
+}
+
+.nav-bar__side {
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.nav-bar__back {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: $radius-md;
+}
+
+.nav-bar__back--active {
+  background: $color-paper-2;
+}
+
+.nav-bar__chevron {
+  font-size: 28px;
+  line-height: 1;
+  color: $color-ink;
+}
+
+.nav-bar__title {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: $text-base;
+  font-weight: 700;
+  color: $color-ink;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

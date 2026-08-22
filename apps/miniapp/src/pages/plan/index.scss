@@ -1,0 +1,49 @@
+@use '../../styles/tokens' as *;
+
+.screen--tab {
+  padding-bottom: $tabbar-height;
+}
+
+.plan-section {
+  display: grid;
+  gap: $space-sm;
+  padding-block: $space-md;
+  border-top: $rule-hairline solid $color-rule;
+
+  &:first-of-type {
+    border-top: 0;
+  }
+}
+
+.plan-skeleton {
+  display: grid;
+  gap: $space-sm;
+}
+
+.task-row__title {
+  font-size: $text-base;
+  font-weight: 650;
+  word-break: break-all;
+}
+
+.task-row__small {
+  color: $color-muted;
+  font-size: $text-sm;
+}
+
+.check-control {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.check-control--disabled {
+  opacity: 0.55;
+}
+
+.plan-skip {
+  min-width: 44px;
+  padding: $space-xs $space-2xs;
+  color: $color-muted;
+  font-size: $text-sm;
+  text-align: center;
+}
