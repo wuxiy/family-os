@@ -87,6 +87,12 @@
       <groupId>org.springframework.ai</groupId>
       <artifactId>spring-ai-starter-model-deepseek</artifactId>
     </dependency>
+    <!-- C 端微信小程序服务端能力（ADR 0002）；仅 com.familyos.wechat 适配层使用。 -->
+    <dependency>
+      <groupId>com.github.binarywang</groupId>
+      <artifactId>weixin-java-miniapp</artifactId>
+      <version>4.7.5.B</version>
+    </dependency>
 
     <dependency>
       <groupId>org.springframework.boot</groupId>

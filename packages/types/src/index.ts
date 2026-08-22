@@ -1002,3 +1002,87 @@ export interface TimelinePage {
   nextBefore: string | null;
   hasMore: boolean;
 }
+
+// ---- C 端小程序第一期（ADR 0002 / 2026-08-21 需求） ----
+
+export interface InviteCode {
+  id: number;
+  codeHint: string;
+  targetMemberId: number;
+  targetMemberName: string;
+  expiresAt: string;
+  usedAt: string | null;
+  disabledAt: string | null;
+  createdAt: string;
+  status: 'active' | 'used' | 'expired' | 'disabled';
+}
+
+export interface InviteCodeCreateRequest {
+  memberId: number;
+}
+
+/** 创建响应：明文 code 只出现一次。 */
+export interface CreatedInviteCode {
+  id: number;
+  code: string;
+  targetMemberId: number;
+  targetMemberName: string;
+  expiresAt: string;
+}
+
+export interface MemberAccountView {
+  accountId: number;
+  memberId: number;
+  displayName: string;
+  role: MemberRole;
+  familyId: number;
+}
+
+export interface AccountIdentityView {
+  id: number;
+  provider: string;
+  providerAppId: string;
+  createdAt: string;
+}
+
+export interface CFamilySummary {
+  id: number;
+  name: string;
+  timezone: string;
+}
+
+export interface CSessionMe {
+  member: MemberAccountView;
+  family: CFamilySummary;
+  identities: AccountIdentityView[];
+}
+
+export interface CLoginResult {
+  token: string;
+  member: MemberAccountView;
+  family: CFamilySummary;
+  joinedNow: boolean;
+}
+
+export interface CMemberAiStatus {
+  cloudAllowed: boolean;
+  provider: string;
+  providerDisplayName: string;
+  modelName: string;
+  providerConfigured: boolean;
+}
+
+export type ActivityActorType = 'owner' | 'member';
+
+export interface FamilyActivityEvent {
+  id: number;
+  familyId: number;
+  actorType: ActivityActorType;
+  actorAccountId: number | null;
+  actorMemberId: number | null;
+  eventType: string;
+  entityType: string;
+  entityId: string;
+  metadata: Record<string, unknown>;
+  occurredAt: string;
+}

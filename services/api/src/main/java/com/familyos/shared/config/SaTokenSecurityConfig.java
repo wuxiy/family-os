@@ -3,6 +3,9 @@ package com.familyos.shared.config;
 import cn.dev33.satoken.context.SaHolder;
 import cn.dev33.satoken.filter.SaServletFilter;
 import cn.dev33.satoken.stp.StpUtil;
+import com.familyos.auth.invite.InviteProperties;
+import com.familyos.wechat.CEndProperties;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -14,17 +17,23 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
 @Configuration
-@EnableConfigurationProperties(SecurityProperties.class)
+@EnableConfigurationProperties({SecurityProperties.class, CEndProperties.class, InviteProperties.class})
 public class SaTokenSecurityConfig {
 
     static final String UNAUTHORIZED_JSON =
             "{\"code\":\"UNAUTHORIZED\",\"message\":\"需要先登录\",\"retryable\":false}";
 
     @Bean
-    public SaServletFilter saServletFilter() {
+    public SaServletFilter saServletFilter(CEndProperties cEndProperties) {
+        List<String> excludes = new ArrayList<>(List.of("/api/v1/auth/login", "/actuator/health"));
+        if (cEndProperties.isEnabled()) {
+            // 只精确放行两个 C 端公开端点；/me 与 /logout 仍要求登录。
+            excludes.add("/api/v1/c/auth/wechat-login");
+            excludes.add("/api/v1/c/auth/join");
+        }
         return new SaServletFilter()
                 .addInclude("/**")
-                .addExclude("/api/v1/auth/login", "/actuator/health")
+                .addExclude(excludes.toArray(new String[0]))
                 .setAuth(obj -> StpUtil.checkLogin())
                 .setError(e -> {
                     SaHolder.getResponse()

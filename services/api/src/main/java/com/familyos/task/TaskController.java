@@ -1,5 +1,7 @@
 package com.familyos.task;
 
+import com.familyos.auth.consumer.CurrentSubject;
+import com.familyos.auth.consumer.CurrentSubjectResolver;
 import com.familyos.family.FamilyRepository;
 import java.time.LocalDate;
 import java.util.List;
@@ -18,10 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class TaskController {
     private final TaskService service;
     private final FamilyRepository families;
+    private final CurrentSubjectResolver subjects;
 
-    public TaskController(TaskService service, FamilyRepository families) {
+    public TaskController(TaskService service, FamilyRepository families, CurrentSubjectResolver subjects) {
         this.service = service;
         this.families = families;
+        this.subjects = subjects;
     }
 
     @GetMapping
@@ -39,7 +43,8 @@ public class TaskController {
 
     @PostMapping
     public FamilyTask create(@RequestBody TaskRequest req) {
-        return service.create(families.single().id(), req);
+        CurrentSubject subject = subjects.current();
+        return service.create(subject.familyId(), req, subject.actor());
     }
 
     @PatchMapping("/{id}")
@@ -49,12 +54,14 @@ public class TaskController {
 
     @PostMapping("/{id}/complete")
     public FamilyTask complete(@PathVariable Long id, @RequestBody TaskFeedbackRequest req) {
-        return service.complete(families.single().id(), id, req);
+        CurrentSubject subject = subjects.current();
+        return service.complete(subject.familyId(), id, req, subject.actor());
     }
 
     @PostMapping("/{id}/skip")
     public FamilyTask skip(@PathVariable Long id, @RequestBody TaskFeedbackRequest req) {
-        return service.skip(families.single().id(), id, req);
+        CurrentSubject subject = subjects.current();
+        return service.skip(subject.familyId(), id, req, subject.actor());
     }
 
     @PostMapping("/{id}/archive")

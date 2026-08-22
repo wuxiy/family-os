@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.familyos.auth.consumer.CurrentSubjectResolver;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import com.familyos.shared.web.BusinessException;
@@ -22,7 +23,7 @@ class JournalControllerUnitTest {
     void listDateRangeUsesInclusiveToAtApiBoundary() {
         JournalService service = mock(JournalService.class);
         FamilyRepository families = mock(FamilyRepository.class);
-        JournalController controller = new JournalController(service, families, fixedClock());
+        JournalController controller = new JournalController(service, families, mock(CurrentSubjectResolver.class), fixedClock());
         LocalDate from = LocalDate.parse("2026-06-01");
         LocalDate to = LocalDate.parse("2026-06-07");
         List<DailyJournal> expected = List.of();
@@ -38,7 +39,7 @@ class JournalControllerUnitTest {
 
     @Test
     void listRejectsIncompleteDateRange() {
-        JournalController controller = new JournalController(mock(JournalService.class), familyRepository(), fixedClock());
+        JournalController controller = new JournalController(mock(JournalService.class), familyRepository(), mock(CurrentSubjectResolver.class), fixedClock());
 
         assertThatThrownBy(() -> controller.list(null, LocalDate.parse("2026-06-01"), null, 7))
                 .isInstanceOf(BusinessException.class)
@@ -47,7 +48,7 @@ class JournalControllerUnitTest {
 
     @Test
     void listRejectsInvertedDateRange() {
-        JournalController controller = new JournalController(mock(JournalService.class), familyRepository(), fixedClock());
+        JournalController controller = new JournalController(mock(JournalService.class), familyRepository(), mock(CurrentSubjectResolver.class), fixedClock());
 
         assertThatThrownBy(() -> controller.list(null, LocalDate.parse("2026-06-07"), LocalDate.parse("2026-06-01"), 7))
                 .isInstanceOf(BusinessException.class)
@@ -58,7 +59,7 @@ class JournalControllerUnitTest {
     void listWithoutDateRangeUsesFamilyTimezoneRecentWindow() {
         JournalService service = mock(JournalService.class);
         FamilyRepository families = mock(FamilyRepository.class);
-        JournalController controller = new JournalController(service, families, fixedClock());
+        JournalController controller = new JournalController(service, families, mock(CurrentSubjectResolver.class), fixedClock());
         List<DailyJournal> expected = List.of();
 
         when(families.single()).thenReturn(family("Asia/Shanghai"));
@@ -73,7 +74,7 @@ class JournalControllerUnitTest {
 
     @Test
     void listRejectsInvalidRecentWindowDays() {
-        JournalController controller = new JournalController(mock(JournalService.class), familyRepository(), fixedClock());
+        JournalController controller = new JournalController(mock(JournalService.class), familyRepository(), mock(CurrentSubjectResolver.class), fixedClock());
 
         assertThatThrownBy(() -> controller.list(null, null, null, 0))
                 .isInstanceOf(BusinessException.class)
@@ -84,7 +85,7 @@ class JournalControllerUnitTest {
     void recentDaysUsesFamilyTimezone() {
         JournalService service = mock(JournalService.class);
         FamilyRepository families = mock(FamilyRepository.class);
-        JournalController controller = new JournalController(service, families, fixedClock());
+        JournalController controller = new JournalController(service, families, mock(CurrentSubjectResolver.class), fixedClock());
         List<JournalDayStatus> expected = List.of(new JournalDayStatus(LocalDate.parse("2026-06-19"), 1, true));
 
         when(families.single()).thenReturn(family("Asia/Shanghai"));

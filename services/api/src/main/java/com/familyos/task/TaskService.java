@@ -1,5 +1,7 @@
 package com.familyos.task;
 
+import com.familyos.activity.ActivityEventService;
+import com.familyos.activity.ActorRef;
 import com.familyos.child.ChildReviewRepository;
 import com.familyos.child.ChildRuleReview;
 import com.familyos.child.ChildDecisionService;
@@ -53,6 +55,7 @@ public class TaskService {
     private final ChildRegulationReviewRepository childRegulationReviews;
     private final ChildDecisionService childDecisions;
     private final Clock clock;
+    private final ActivityEventService events;
 
     @Autowired
     public TaskService(
@@ -64,7 +67,8 @@ public class TaskService {
             ChildWeeklyReviewRepository childWeeklyReviews,
             ChildRegulationReviewRepository childRegulationReviews,
             ChildDecisionService childDecisions,
-            Clock clock) {
+            Clock clock,
+            ActivityEventService events) {
         this.tasks = tasks;
         this.members = members;
         this.families = families;
@@ -74,6 +78,7 @@ public class TaskService {
         this.childRegulationReviews = childRegulationReviews;
         this.childDecisions = childDecisions;
         this.clock = clock;
+        this.events = events;
     }
 
     TaskService(
@@ -85,7 +90,7 @@ public class TaskService {
             ChildWeeklyReviewRepository childWeeklyReviews,
             ChildRegulationReviewRepository childRegulationReviews,
             Clock clock) {
-        this(tasks, members, families, suggestions, childReviews, childWeeklyReviews, childRegulationReviews, null, clock);
+        this(tasks, members, families, suggestions, childReviews, childWeeklyReviews, childRegulationReviews, null, clock, null);
     }
 
     // Keeps the focused service tests independent while production wiring uses the full constructor.
@@ -97,7 +102,7 @@ public class TaskService {
             ChildReviewRepository childReviews,
             ChildWeeklyReviewRepository childWeeklyReviews,
             Clock clock) {
-        this(tasks, members, families, suggestions, childReviews, childWeeklyReviews, null, null, clock);
+        this(tasks, members, families, suggestions, childReviews, childWeeklyReviews, null, null, clock, null);
     }
 
     public List<FamilyTask> list(Long familyId, String scope, String status, LocalDate date) {
@@ -119,6 +124,11 @@ public class TaskService {
 
     @Transactional
     public FamilyTask create(Long familyId, TaskRequest req) {
+        return create(familyId, req, ActorRef.owner());
+    }
+
+    @Transactional
+    public FamilyTask create(Long familyId, TaskRequest req, ActorRef actor) {
         requireRequest(req);
         String sourceType = normalizeEnum(req.sourceType(), SOURCE_TYPES, "manual", "任务来源无效");
         Long sourceId = validateSource(familyId, sourceType, req.sourceId());
@@ -174,6 +184,10 @@ public class TaskService {
         if (decisionClaim != null) {
             childDecisions.attachConfirmedTask(familyId, decisionClaim.confirmationKey(), saved.id());
         }
+        if ("ai_suggestion".equals(saved.sourceType()) && saved.sourceId() != null) {
+            recordEvent(familyId, actor, "task.created_from_suggestion", saved.id(),
+                    java.util.Map.of("sourceSuggestionId", saved.sourceId()));
+        }
         return saved;
     }
 
@@ -215,12 +229,22 @@ public class TaskService {
 
     @Transactional
     public FamilyTask complete(Long familyId, Long id, TaskFeedbackRequest req) {
-        return finish(familyId, id, "done", req);
+        return finish(familyId, id, "done", req, ActorRef.owner());
+    }
+
+    @Transactional
+    public FamilyTask complete(Long familyId, Long id, TaskFeedbackRequest req, ActorRef actor) {
+        return finish(familyId, id, "done", req, actor);
     }
 
     @Transactional
     public FamilyTask skip(Long familyId, Long id, TaskFeedbackRequest req) {
-        return finish(familyId, id, "skipped", req);
+        return finish(familyId, id, "skipped", req, ActorRef.owner());
+    }
+
+    @Transactional
+    public FamilyTask skip(Long familyId, Long id, TaskFeedbackRequest req, ActorRef actor) {
+        return finish(familyId, id, "skipped", req, actor);
     }
 
     @Transactional
@@ -258,7 +282,7 @@ public class TaskService {
         };
     }
 
-    private FamilyTask finish(Long familyId, Long id, String status, TaskFeedbackRequest req) {
+    private FamilyTask finish(Long familyId, Long id, String status, TaskFeedbackRequest req, ActorRef actor) {
         if (req == null) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "完成或跳过任务时必须选择有用度");
         }
@@ -290,7 +314,21 @@ public class TaskService {
                 existing.createdAt(),
                 now);
         syncSuggestionIfNeeded(updated, now);
-        return tasks.update(updated);
+        FamilyTask savedTask = tasks.update(updated);
+        recordEvent(familyId, actor,
+                "done".equals(status) ? "task.completed" : "task.skipped",
+                savedTask.id(),
+                feedbackScore == null
+                        ? java.util.Map.of("sourceType", String.valueOf(savedTask.sourceType()))
+                        : java.util.Map.of("feedbackScore", feedbackScore, "sourceType", String.valueOf(savedTask.sourceType())));
+        return savedTask;
+    }
+
+    private void recordEvent(Long familyId, ActorRef actor, String eventType, Long taskId, java.util.Map<String, Object> metadata) {
+        if (events == null) {
+            return;
+        }
+        events.record(familyId, actor, eventType, "task", taskId, metadata);
     }
 
     private void syncSuggestionIfNeeded(FamilyTask task, Instant now) {

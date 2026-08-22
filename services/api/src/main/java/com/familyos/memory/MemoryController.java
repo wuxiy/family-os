@@ -1,6 +1,8 @@
 package com.familyos.memory;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
+import com.familyos.auth.consumer.CurrentSubject;
+import com.familyos.auth.consumer.CurrentSubjectResolver;
 import com.familyos.family.FamilyRepository;
 import com.familyos.shared.web.BusinessException;
 import com.familyos.shared.web.ErrorCode;
@@ -26,6 +28,7 @@ public class MemoryController {
     private final MemoryRepository memories;
     private final MemoryService service;
     private final FamilyRepository families;
+    private final CurrentSubjectResolver subjects;
 
     public record ConfirmCandidateRequest(@JsonAlias("confirm_sensitive") Boolean confirmSensitive) {}
 
@@ -33,11 +36,13 @@ public class MemoryController {
             CandidateRepository candidates,
             MemoryRepository memories,
             MemoryService service,
-            FamilyRepository families) {
+            FamilyRepository families,
+            CurrentSubjectResolver subjects) {
         this.candidates = candidates;
         this.memories = memories;
         this.service = service;
         this.families = families;
+        this.subjects = subjects;
     }
 
     @GetMapping("/memory-candidates")
@@ -47,12 +52,14 @@ public class MemoryController {
 
     @PatchMapping("/memory-candidates/{id}")
     public MemoryCandidate patch(@PathVariable Long id, @RequestBody CandidatePatchRequest req) {
-        return service.patch(id, req);
+        CurrentSubject subject = subjects.current();
+        return service.patch(id, req, subject.actor());
     }
 
     @PostMapping("/memory-candidates/{id}/confirm")
     public FamilyMemory confirm(@PathVariable Long id, @RequestBody(required = false) ConfirmCandidateRequest req) {
-        return service.confirm(id, req != null && Boolean.TRUE.equals(req.confirmSensitive()));
+        CurrentSubject subject = subjects.current();
+        return service.confirm(id, req != null && Boolean.TRUE.equals(req.confirmSensitive()), subject.actor());
     }
 
     @GetMapping("/memories")

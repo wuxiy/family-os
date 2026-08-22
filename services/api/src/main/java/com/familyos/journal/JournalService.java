@@ -1,8 +1,7 @@
 package com.familyos.journal;
 
-import com.familyos.family.Family;
+import com.familyos.activity.ActorRef;
 import com.familyos.family.FamilyRepository;
-import com.familyos.family.Member;
 import com.familyos.family.MemberRepository;
 import com.familyos.shared.web.BusinessException;
 import com.familyos.shared.web.ErrorCode;
@@ -31,6 +30,7 @@ public class JournalService {
     private final FamilyRepository families;
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private final com.familyos.activity.ActivityEventService events;
 
     public JournalService(
             JournalRepository journals,
@@ -38,17 +38,38 @@ public class JournalService {
             FamilyRepository families,
             JdbcTemplate jdbc,
             Clock clock) {
+        this(journals, members, families, jdbc, clock, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public JournalService(
+            JournalRepository journals,
+            MemberRepository members,
+            FamilyRepository families,
+            JdbcTemplate jdbc,
+            Clock clock,
+            com.familyos.activity.ActivityEventService events) {
         this.journals = journals;
         this.members = members;
         this.families = families;
         this.jdbc = jdbc;
         this.clock = clock;
+        this.events = events;
     }
 
     @Transactional
     public DailyJournal create(Long familyId, JournalRequest req) {
-        requireRequest(req);
-        ValidatedJournalRequest validated = validate(req, null, familyToday(familyId));
+        return create(familyId, req, ActorRef.owner());
+    }
+
+    @Transactional
+    public DailyJournal create(Long familyId, JournalRequest req, ActorRef actor) {
+        JournalRequest effective = requireRequest(req);
+        // member 会话强制当前 memberId 为作者，忽略客户端伪造的作者值。
+        if (actor instanceof ActorRef.Member member) {
+            effective = withAuthor(effective, member.memberId());
+        }
+        ValidatedJournalRequest validated = validate(effective, null, familyToday(familyId));
         validateMemberReferences(familyId, validated.authorMemberId(), validated.involvedMemberIds());
         Instant now = Instant.now(clock);
         DailyJournal journal = new DailyJournal(null, familyId, validated.authorMemberId(), validated.journalDate(),
@@ -57,16 +78,27 @@ public class JournalService {
                 validated.sensitivityLevel(), validated.aiAllowed(), validated.memoryCandidateAllowed(),
                 now, now);
         DailyJournal saved = journals.insert(journal);
+        recordEvent(familyId, actor, "journal.created", saved.id(), saved.authorMemberId());
         markStale(familyId, validated.journalDate());
         return saved;
     }
 
     @Transactional
     public DailyJournal update(Long id, JournalRequest req) {
-        DailyJournal existing = journals.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "记录不存在"));
-        requireRequest(req);
-        ValidatedJournalRequest validated = validate(req, existing, familyToday(existing.familyId()));
+        return update(null, id, req, ActorRef.owner());
+    }
+
+    @Transactional
+    public DailyJournal update(Long familyId, Long id, JournalRequest req, ActorRef actor) {
+        DailyJournal existing = requireFamilyJournal(familyId, id);
+        JournalRequest effective = requireRequest(req);
+        if (actor instanceof ActorRef.Member member) {
+            if (existing.authorMemberId() == null || !existing.authorMemberId().equals(member.memberId())) {
+                throw new BusinessException(ErrorCode.FORBIDDEN, "只能修改本人创建的记录");
+            }
+            effective = withAuthor(effective, member.memberId());
+        }
+        ValidatedJournalRequest validated = validate(effective, existing, familyToday(existing.familyId()));
         validateMemberReferences(existing.familyId(), validated.authorMemberId(), validated.involvedMemberIds());
         DailyJournal updated = new DailyJournal(existing.id(), existing.familyId(), validated.authorMemberId(),
                 validated.journalDate(), validated.content(), validated.involvedMemberIds(), validated.tags(),
@@ -74,6 +106,7 @@ public class JournalService {
                 validated.sensitivityLevel(), validated.aiAllowed(), validated.memoryCandidateAllowed(),
                 existing.createdAt(), Instant.now(clock));
         DailyJournal saved = journals.update(updated);
+        recordEvent(existing.familyId(), actor, "journal.updated", saved.id(), saved.authorMemberId());
         markStale(existing.familyId(), existing.journalDate());
         if (!existing.journalDate().equals(validated.journalDate())) {
             markStale(existing.familyId(), validated.journalDate());
@@ -83,10 +116,57 @@ public class JournalService {
 
     @Transactional
     public void delete(Long id) {
+        delete(null, id, ActorRef.owner());
+    }
+
+    @Transactional
+    public void delete(Long familyId, Long id, ActorRef actor) {
+        DailyJournal existing = requireFamilyJournal(familyId, id);
+        if (actor instanceof ActorRef.Member member) {
+            if (existing.authorMemberId() == null || !existing.authorMemberId().equals(member.memberId())) {
+                throw new BusinessException(ErrorCode.FORBIDDEN, "只能删除本人创建的记录");
+            }
+        }
+        journals.deleteById(id);
+        recordEvent(existing.familyId(), actor, "journal.deleted", existing.id(), existing.authorMemberId());
+        markStale(existing.familyId(), existing.journalDate());
+    }
+
+    public DailyJournal findForFamily(Long familyId, Long id) {
+        return requireFamilyJournal(familyId, id);
+    }
+
+    private DailyJournal requireFamilyJournal(Long familyId, Long id) {
         DailyJournal existing = journals.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "记录不存在"));
-        journals.deleteById(id);
-        markStale(existing.familyId(), existing.journalDate());
+        if (familyId != null && !familyId.equals(existing.familyId())) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "记录不存在");
+        }
+        return existing;
+    }
+
+    private void recordEvent(Long familyId, ActorRef actor, String eventType, Long journalId, Long authorMemberId) {
+        if (events == null) {
+            return;
+        }
+        events.record(familyId, actor, eventType, "journal", journalId,
+                authorMemberId == null ? java.util.Map.of() : java.util.Map.of("authorMemberId", authorMemberId));
+    }
+
+    private static JournalRequest withAuthor(JournalRequest req, Long authorMemberId) {
+        return new JournalRequest(
+                req.journalDate(),
+                authorMemberId,
+                req.content(),
+                req.involvedMemberIds(),
+                req.tags(),
+                req.mood(),
+                req.hasConflict(),
+                req.memorableMoment(),
+                req.tomorrowAttention(),
+                req.sensitivityLevel(),
+                req.aiAllowed(),
+                req.memoryCandidateAllowed());
     }
 
     public List<DailyJournal> byDate(Long familyId, LocalDate date) {
@@ -115,7 +195,7 @@ public class JournalService {
             return;
         }
         Set<Long> familyMemberIds = members.findByFamilyId(familyId).stream()
-                .map(Member::id)
+                .map(com.familyos.family.Member::id)
                 .collect(java.util.stream.Collectors.toSet());
         if (authorMemberId != null && !familyMemberIds.contains(authorMemberId)) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "记录人不属于当前家庭");
@@ -126,7 +206,6 @@ public class JournalService {
     }
 
     private static ValidatedJournalRequest validate(JournalRequest req, DailyJournal existing, LocalDate today) {
-        requireRequest(req);
         LocalDate journalDate = req.journalDate() == null
                 ? existing == null ? null : existing.journalDate()
                 : req.journalDate();
@@ -168,7 +247,7 @@ public class JournalService {
     }
 
     private LocalDate familyToday(Long familyId) {
-        Family family = families.findById(familyId)
+        com.familyos.family.Family family = families.findById(familyId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "家庭档案不存在"));
         try {
             return LocalDate.now(clock.withZone(ZoneId.of(family.timezone())));
@@ -177,10 +256,11 @@ public class JournalService {
         }
     }
 
-    private static void requireRequest(JournalRequest req) {
+    private static JournalRequest requireRequest(JournalRequest req) {
         if (req == null) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "记录内容不能为空");
         }
+        return req;
     }
 
     private static String normalizeSensitivity(String value, DailyJournal existing) {

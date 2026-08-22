@@ -17,7 +17,7 @@
   （DeepSeek starter）。本文中的 JDK 25 / Spring Boot 4.1.x /
   Spring AI 2.x 为长期升级方向，升级前需显式的需求或 ADR。
 - Redis、MinIO、pgvector、多 Agent 编排（Spring AI Alibaba）与
-  原生移动端（Expo / React Native）均为长期方向，当前未引入；
+  C 端 Taro 小程序（ADR 0002，微信首个平台）已立项，Expo / React Native 原生移动端仍为长期方向，当前未引入；
   引入前需要显式的需求更新，不得以附带变更方式加入。
 
 ---
@@ -49,7 +49,7 @@ FamilyOS 的技术架构需要同时满足 5 个目标：
 |---|---|---|
 | 仓库组织 | monorepo | 前端、后端、文档、prompt、共享类型、设计系统统一管理 |
 | Web 端 | Next.js + React + TypeScript | 第一阶段主入口，承担 Web/PWA 家庭工作台 |
-| 多端 App | 后期新增 Expo / React Native | 不把 Next.js 直接“迁移”为 App，而是通过共享 API、类型、设计规范实现平滑扩展 |
+| 多端 App | C 端采用 Taro 4 + React（ADR 0002） | 首个平台为微信小程序；不把 Next.js 直接“迁移”为 App，而是通过共享 API、类型、设计规范实现平滑扩展 |
 | 后端 | Java + Spring Boot | 你擅长 Java，核心业务、权限、家庭数据和 AI 编排都放在后端 |
 | Java 构建与包管理 | Maven | 本地环境与开发习惯优先，`services/api/pom.xml` 是后端构建 module 的唯一外部 interface |
 | Java 版本 | JDK 25 LTS | 当前最新 LTS，适合作为主线运行时 |
@@ -192,29 +192,36 @@ family-os
 
 ---
 
-## 5. 多端策略：Next.js 能否平滑扩展到 App？
+## 5. 多端策略：Web Owner 端 + Taro C 端
+
+> 2026-08-21 起本节方向由 `docs/adr/0002-c-end-taro-wechat-adapter.md`
+> 替换：C 端不再采用 Expo / React Native，首个平台为微信小程序，
+> 客户端使用 Taro 4 + React + TypeScript（`apps/miniapp`），微信服务端
+> 能力仅通过 WxJava 接入 `com.familyos.wechat` 适配层。账号模型为平台
+> 中立身份（`member_accounts` + `account_identities`），微信只是第一个
+> 适配器。以下为更新后的策略原文。
 
 ### 5.1 结论
 
-Next.js 适合作为 FamilyOS 第一阶段的 Web/PWA 主入口，但不应该被理解为“以后可以直接迁移成原生 App”。
+Next.js 适合作为 FamilyOS 第一阶段的 Web/PWA Owner 主入口，但不应该被理解为“以后可以直接迁移成原生 App”。
 
 正确策略是：
 
 ```text
-Next.js Web/PWA 先跑通
+Next.js Web/PWA 先跑通（Owner 端）
         ↓
 抽出共享类型、API Client、Schema、Prompt、设计规范
         ↓
-后期新增 Expo / React Native App
+新增 Taro C 端（微信小程序首个平台，可扩展 H5 等）
         ↓
-Web 和 App 共用后端、协议、类型、设计语言和 AI 能力
+Web 和 C 端共用后端、协议、类型、设计语言和 AI 能力
 ```
 
 ### 5.2 可以复用的部分
 
 ```text
 packages/types
-packages/api-client
+packages/api-client（按端各有一层薄封装）
 packages/schemas
 packages/prompts
 packages/design-tokens
@@ -237,14 +244,14 @@ Next.js middleware
 
 核心原则：
 
-> Next.js 是体验层，不是业务中枢；Java API 才是 FamilyOS 的业务中枢。
+> Next.js 与 Taro 都是体验层，不是业务中枢；Java API 才是 FamilyOS 的业务中枢。
 
 因此：
 
 - 家庭成员、日志、记忆、报告、权限、AI 编排全部由 Java 后端承载；
-- Next.js 负责 Web/PWA 的体验；
-- Expo 后期负责移动端体验；
-- Web 和 App 共用 API 协议与数据模型；
+- Next.js 负责 Web Owner 端的体验；
+- Taro 负责 C 端小程序体验，平台能力只出现在适配层（`src/platform/`、`com.familyos.wechat`）；
+- Web 和 C 端共用 API 协议与数据模型；
 - 避免把核心业务逻辑写在 Next.js Server Actions 中。
 
 ---

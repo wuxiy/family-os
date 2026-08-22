@@ -9,7 +9,13 @@ public enum ErrorCode {
     NOT_FOUND(false),
     VALIDATION_ERROR(false),
     UNAUTHORIZED(false),
-    CLOUD_MODEL_DISABLED(false);
+    CLOUD_MODEL_DISABLED(false),
+    FORBIDDEN(false),
+    JOIN_REQUIRED(false),
+    INVITE_UNAVAILABLE(false),
+    IDENTITY_ALREADY_BOUND(false),
+    PROVIDER_ERROR(true),
+    RATE_LIMITED(false);
 
     public final boolean retryable;
 

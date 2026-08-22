@@ -29,6 +29,11 @@ public class DataExportService {
             "families",
             "family_settings",
             "family_members",
+            // C 端账号/身份/邀请/事件；表内只含摘要与最小引用，无明文邀请码或密钥。
+            "member_accounts",
+            "account_identities",
+            "family_invite_codes",
+            "family_activity_events",
             "daily_journals",
             "ai_summaries",
             "ai_suggestions",

@@ -20,6 +20,20 @@ spring:
 familyos:
   # No default: the API refuses to start when this is blank or a known weak value.
   owner-password: ${FAMILYOS_OWNER_PASSWORD:}
+  c-end:
+    # ADR 0002: C 端总开关。默认关闭：不注册 C 端端点，也不要求微信/邀请码配置。
+    enabled: ${FAMILYOS_C_END_ENABLED:false}
+    wechat:
+      app-id: ${FAMILYOS_WECHAT_APPID:}
+      secret: ${FAMILYOS_WECHAT_SECRET:}
+      # 假模式仅 local/test 可开启（CEndConfigValidator 强校验），且与真实身份命名空间隔离。
+      fake-enabled: ${FAMILYOS_WECHAT_FAKE_ENABLED:false}
+    invite:
+      # C 端启用后必须为强值（>=16 位非弱密钥），否则启动失败，不自动降级。
+      pepper: ${FAMILYOS_INVITE_CODE_PEPPER:}
+      ttl-hours: ${FAMILYOS_INVITE_CODE_TTL_HOURS:24}
+      max-join-failures: ${FAMILYOS_INVITE_MAX_FAILURES:5}
+      join-window-minutes: ${FAMILYOS_INVITE_WINDOW_MINUTES:10}
   security:
     cors:
       allowed-origins: ${FAMILYOS_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
@@ -52,8 +66,8 @@ familyos:
 server:
   port: 8080
 
-# Sa-Token (docs: https://sa-token.cc). Cookie-only reading keeps the CSRF
-# surface to SameSite=Lax; header/body token reading stays disabled.
+# Sa-Token (docs: https://sa-token.cc). Owner Web 会话继续使用 HttpOnly Cookie
+# （SameSite=Lax）；C 端小程序令牌通过 familyos_token 请求头读取。
 sa-token:
   token-name: familyos_token
   timeout: 2592000
@@ -62,7 +76,9 @@ sa-token:
   is-share: false
   token-style: random-128
   is-log: false
-  is-read-header: false
+  # C 端小程序通过 familyos_token 请求头携带令牌；Owner Web 继续使用
+  # HttpOnly Cookie（ADR 0002）。header 令牌非浏览器 ambient 凭证，不扩大 CSRF 面。
+  is-read-header: true
   is-read-body: false
   cookie:
     http-only: true

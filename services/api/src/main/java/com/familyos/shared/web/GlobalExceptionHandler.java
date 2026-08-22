@@ -28,14 +28,20 @@ public class GlobalExceptionHandler {
         ErrorCode code = ex.code();
         HttpStatus status = switch (code) {
             case UNAUTHORIZED -> HttpStatus.UNAUTHORIZED;
+            case FORBIDDEN -> HttpStatus.FORBIDDEN;
+            case JOIN_REQUIRED, IDENTITY_ALREADY_BOUND -> HttpStatus.CONFLICT;
+            case RATE_LIMITED -> HttpStatus.TOO_MANY_REQUESTS;
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case AI_CALL_FAILED, AI_PARSE_FAILED -> HttpStatus.BAD_GATEWAY;
+            case AI_CALL_FAILED, AI_PARSE_FAILED, PROVIDER_ERROR -> HttpStatus.BAD_GATEWAY;
             case VALIDATION_ERROR, NO_JOURNALS_FOR_DATE, NO_AI_ELIGIBLE_JOURNALS,
-                    CLOUD_MODEL_DISABLED, AI_PROVIDER_NOT_CONFIGURED ->
+                    CLOUD_MODEL_DISABLED, AI_PROVIDER_NOT_CONFIGURED, INVITE_UNAVAILABLE ->
                     HttpStatus.BAD_REQUEST;
         };
-        return ResponseEntity.status(status)
-                .body(new ApiError(code.name(), ex.getMessage(), code.retryable));
+        ResponseEntity.BodyBuilder body = ResponseEntity.status(status);
+        if (ex instanceof RateLimitedException limited) {
+            body.header("Retry-After", String.valueOf(limited.retryAfterSeconds()));
+        }
+        return body.body(new ApiError(code.name(), ex.getMessage(), code.retryable));
     }
 
     @ExceptionHandler({

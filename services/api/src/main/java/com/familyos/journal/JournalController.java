@@ -1,5 +1,7 @@
 package com.familyos.journal;
 
+import com.familyos.auth.consumer.CurrentSubject;
+import com.familyos.auth.consumer.CurrentSubjectResolver;
 import com.familyos.family.FamilyRepository;
 import com.familyos.shared.web.BusinessException;
 import com.familyos.shared.web.ErrorCode;
@@ -24,11 +26,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class JournalController {
     private final JournalService service;
     private final FamilyRepository families;
+    private final CurrentSubjectResolver subjects;
     private final Clock clock;
 
-    public JournalController(JournalService service, FamilyRepository families, Clock clock) {
+    public JournalController(JournalService service, FamilyRepository families, CurrentSubjectResolver subjects,
+            Clock clock) {
         this.service = service;
         this.families = families;
+        this.subjects = subjects;
         this.clock = clock;
     }
 
@@ -64,19 +69,28 @@ public class JournalController {
         return service.recentDays(family.id(), today, days);
     }
 
+    @GetMapping("/{id}")
+    public DailyJournal get(@PathVariable Long id) {
+        CurrentSubject subject = subjects.current();
+        return service.findForFamily(subject.familyId(), id);
+    }
+
     @PostMapping
     public DailyJournal create(@RequestBody JournalRequest req) {
-        return service.create(families.single().id(), req);
+        CurrentSubject subject = subjects.current();
+        return service.create(subject.familyId(), req, subject.actor());
     }
 
     @PutMapping("/{id}")
     public DailyJournal update(@PathVariable Long id, @RequestBody JournalRequest req) {
-        return service.update(id, req);
+        CurrentSubject subject = subjects.current();
+        return service.update(subject.familyId(), id, req, subject.actor());
     }
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
-        service.delete(id);
+        CurrentSubject subject = subjects.current();
+        service.delete(subject.familyId(), id, subject.actor());
     }
 
     private static ZoneId familyZone(String timezone) {

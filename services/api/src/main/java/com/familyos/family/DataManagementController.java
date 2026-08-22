@@ -31,6 +31,11 @@ public class DataManagementController {
      * child_rule_reviews and child_rule_experiments are nulled first.
      */
     private static final String[] DELETE_ORDER = {
+            // C 端账号/身份/邀请/事件（引用 family_members，需先删除）。
+            "family_activity_events",
+            "family_invite_codes",
+            "account_identities",
+            "member_accounts",
             "child_weekly_rule_reviews",
             "child_regulation_reviews",
             "child_regulation_episodes",

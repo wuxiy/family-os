@@ -1,5 +1,7 @@
 package com.familyos.memory;
 
+import com.familyos.activity.ActivityEventService;
+import com.familyos.activity.ActorRef;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import com.familyos.shared.web.BusinessException;
@@ -10,6 +12,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,12 +28,20 @@ public class MemoryService {
     private final MemoryRepository memories;
     private final FamilyRepository families;
     private final Clock clock;
+    private final ActivityEventService events;
 
     public MemoryService(CandidateRepository candidates, MemoryRepository memories, FamilyRepository families, Clock clock) {
+        this(candidates, memories, families, clock, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public MemoryService(CandidateRepository candidates, MemoryRepository memories, FamilyRepository families,
+            Clock clock, ActivityEventService events) {
         this.candidates = candidates;
         this.memories = memories;
         this.families = families;
         this.clock = clock;
+        this.events = events;
     }
 
     @Transactional
@@ -40,6 +51,11 @@ public class MemoryService {
 
     @Transactional
     public FamilyMemory confirm(Long candidateId, boolean sensitiveConfirmed) {
+        return confirm(candidateId, sensitiveConfirmed, ActorRef.owner());
+    }
+
+    @Transactional
+    public FamilyMemory confirm(Long candidateId, boolean sensitiveConfirmed, ActorRef actor) {
         MemoryCandidate candidate = candidates.findById(candidateId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "候选不存在"));
         if ("confirmed".equals(candidate.status())) {
@@ -61,11 +77,18 @@ public class MemoryService {
                 candidate.sourceType(), candidate.sourceId(),
                 candidate.journalDate(), candidate.sourceJournalIds(), candidate.title(), candidate.content(),
                 candidate.reason(), candidate.sensitivityLevel(), "confirmed", candidate.createdAt(), now));
+        recordCandidateEvent(candidate.familyId(), actor, "memory_candidate.confirmed", candidate.id(),
+                candidate.sensitivityLevel());
         return memory;
     }
 
     @Transactional
     public MemoryCandidate patch(Long id, CandidatePatchRequest req) {
+        return patch(id, req, ActorRef.owner());
+    }
+
+    @Transactional
+    public MemoryCandidate patch(Long id, CandidatePatchRequest req, ActorRef actor) {
         if (req == null) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "候选更新内容不能为空");
         }
@@ -81,13 +104,27 @@ public class MemoryService {
         String content = req.content() == null
                 ? candidate.content()
                 : requiredText(req.content(), "候选内容不能为空", CONTENT_MAX_LENGTH, "候选内容最多 2000 字");
-        return candidates.save(new MemoryCandidate(candidate.id(), candidate.familyId(), candidate.sourceSummaryId(),
+        MemoryCandidate saved = candidates.save(new MemoryCandidate(candidate.id(), candidate.familyId(), candidate.sourceSummaryId(),
                 candidate.sourceType(), candidate.sourceId(),
                 candidate.journalDate(), candidate.sourceJournalIds(),
                 title,
                 content,
                 candidate.reason(), candidate.sensitivityLevel(), status,
                 candidate.createdAt(), Instant.now(clock)));
+        if ("rejected".equals(status)) {
+            recordCandidateEvent(candidate.familyId(), actor, "memory_candidate.rejected", candidate.id(),
+                    candidate.sensitivityLevel());
+        }
+        return saved;
+    }
+
+    private void recordCandidateEvent(Long familyId, ActorRef actor, String eventType, Long candidateId,
+            String sensitivityLevel) {
+        if (events == null) {
+            return;
+        }
+        events.record(familyId, actor, eventType, "memory_candidate", candidateId,
+                sensitivityLevel == null ? Map.of() : Map.of("sensitivityLevel", sensitivityLevel));
     }
 
     @Transactional

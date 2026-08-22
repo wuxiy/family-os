@@ -6,6 +6,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.familyos.activity.ActorRef;
+import com.familyos.auth.consumer.CurrentSubject;
+import com.familyos.auth.consumer.CurrentSubjectResolver;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import com.familyos.shared.web.BusinessException;
@@ -22,7 +25,7 @@ class MemoryControllerUnitTest {
         MemoryRepository memories = mock(MemoryRepository.class);
         MemoryService service = mock(MemoryService.class);
         FamilyRepository families = mock(FamilyRepository.class);
-        MemoryController controller = new MemoryController(candidates, memories, service, families);
+        MemoryController controller = new MemoryController(candidates, memories, service, families, ownerSubjectResolver());
 
         when(families.single()).thenReturn(family());
         when(candidates.findByFamilyIdAndStatus(1L, "pending")).thenReturn(List.of());
@@ -41,7 +44,7 @@ class MemoryControllerUnitTest {
         MemoryRepository memories = mock(MemoryRepository.class);
         MemoryService service = mock(MemoryService.class);
         FamilyRepository families = mock(FamilyRepository.class);
-        MemoryController controller = new MemoryController(candidates, memories, service, families);
+        MemoryController controller = new MemoryController(candidates, memories, service, families, ownerSubjectResolver());
 
         when(families.single()).thenReturn(family());
         when(memories.findByFamilyIdOrderByOccurredDateDesc(1L)).thenReturn(List.of(
@@ -61,13 +64,19 @@ class MemoryControllerUnitTest {
         MemoryRepository memories = mock(MemoryRepository.class);
         MemoryService service = mock(MemoryService.class);
         FamilyRepository families = mock(FamilyRepository.class);
-        MemoryController controller = new MemoryController(candidates, memories, service, families);
+        MemoryController controller = new MemoryController(candidates, memories, service, families, ownerSubjectResolver());
 
         controller.confirm(20L, new MemoryController.ConfirmCandidateRequest(true));
         controller.confirm(21L, null);
 
-        verify(service).confirm(20L, true);
-        verify(service).confirm(21L, false);
+        verify(service).confirm(20L, true, ActorRef.owner());
+        verify(service).confirm(21L, false, ActorRef.owner());
+    }
+
+    private static CurrentSubjectResolver ownerSubjectResolver() {
+        CurrentSubjectResolver subjects = mock(CurrentSubjectResolver.class);
+        when(subjects.current()).thenReturn(new CurrentSubject.OwnerSubject(1L));
+        return subjects;
     }
 
     private static Family family() {

@@ -7,6 +7,9 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.familyos.activity.ActorRef;
+import com.familyos.auth.consumer.CurrentSubject;
+import com.familyos.auth.consumer.CurrentSubjectResolver;
 import com.familyos.family.Family;
 import com.familyos.family.FamilyRepository;
 import java.time.Instant;
@@ -21,7 +24,7 @@ class TaskControllerUnitTest {
     void listDelegatesWithCurrentFamily() {
         TaskService service = mock(TaskService.class);
         FamilyRepository families = families();
-        TaskController controller = new TaskController(service, families);
+        TaskController controller = new TaskController(service, families, ownerSubjectResolver());
 
         when(service.list(1L, "today", null, null)).thenReturn(List.of());
 
@@ -33,29 +36,29 @@ class TaskControllerUnitTest {
     @Test
     void createDelegatesWithCurrentFamily() {
         TaskService service = mock(TaskService.class);
-        TaskController controller = new TaskController(service, families());
+        TaskController controller = new TaskController(service, families(), ownerSubjectResolver());
         TaskRequest request = new TaskRequest("任务", null, null, null, null, "manual", null, "normal");
         FamilyTask expected = task();
 
-        when(service.create(1L, request)).thenReturn(expected);
+        when(service.create(1L, request, ActorRef.owner())).thenReturn(expected);
 
         assertThat(controller.create(request)).isEqualTo(expected);
 
-        verify(service).create(1L, request);
+        verify(service).create(1L, request, ActorRef.owner());
     }
 
     @Test
     void completeDelegatesWithCurrentFamily() {
         TaskService service = mock(TaskService.class);
-        TaskController controller = new TaskController(service, families());
+        TaskController controller = new TaskController(service, families(), ownerSubjectResolver());
         TaskFeedbackRequest request = new TaskFeedbackRequest(5, "有用");
         FamilyTask expected = task();
 
-        when(service.complete(1L, 10L, request)).thenReturn(expected);
+        when(service.complete(1L, 10L, request, ActorRef.owner())).thenReturn(expected);
 
         assertThat(controller.complete(10L, request)).isEqualTo(expected);
 
-        verify(service).complete(1L, 10L, request);
+        verify(service).complete(1L, 10L, request, ActorRef.owner());
     }
 
     @Test
@@ -80,6 +83,12 @@ class TaskControllerUnitTest {
         assertThat(request.sourceType()).isEqualTo("ai_suggestion");
         assertThat(request.sourceId()).isEqualTo(30L);
         assertThat(request.sensitivityLevel()).isEqualTo("private");
+    }
+
+    private static CurrentSubjectResolver ownerSubjectResolver() {
+        CurrentSubjectResolver subjects = mock(CurrentSubjectResolver.class);
+        when(subjects.current()).thenReturn(new CurrentSubject.OwnerSubject(1L));
+        return subjects;
     }
 
     private static FamilyRepository families() {

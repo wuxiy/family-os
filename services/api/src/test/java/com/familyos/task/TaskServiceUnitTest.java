@@ -230,7 +230,7 @@ class TaskServiceUnitTest {
         ChildDecisionService childDecisions = mock(ChildDecisionService.class);
         TaskService service = new TaskService(
                 tasks, members(), familyRepository(), mock(SuggestionRepository.class), mock(ChildReviewRepository.class),
-                mock(ChildWeeklyReviewRepository.class), mock(ChildRegulationReviewRepository.class), childDecisions, fixedClock());
+                mock(ChildWeeklyReviewRepository.class), mock(ChildRegulationReviewRepository.class), childDecisions, fixedClock(), null);
         String key = "b74f69a9-6d9d-41fc-a23f-1c0b6f66996b";
         TaskDecisionContext context = new TaskDecisionContext(key, 2L, "收玩具", "continue", null, null, null);
         FamilyTask existing = task("pending", "ai_inbox", null);
