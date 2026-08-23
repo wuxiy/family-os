@@ -143,9 +143,14 @@ member 白名单（方法 + 精确路径 + 归属规则）：
 | `FAMILYOS_WECHAT_FAKE_ENABLED` | `false` | 仅 `local/test` 可开启 |
 | `FAMILYOS_INVITE_CODE_PEPPER` | 无 | 邀请码 HMAC 密钥；C 端启用后必须为强值 |
 | `FAMILYOS_INVITE_CODE_TTL_HOURS` | `24` | 邀请码有效期 |
+| `FAMILYOS_TRUSTED_PROXIES` | 空 | 可信反向代理列表（精确 IP 或 IPv4 CIDR，逗号分隔）。只有来自这些地址的请求才解析 `X-Forwarded-For` 计算加入限流来源；为空时一律使用直连地址，直连伪造 header 无法绕过限流 |
 
 C 端启用后：假模式开启但环境不允许、或真实模式缺 AppID/Secret、或
 pepper 缺失/弱值时，启动失败，不自动降级。
+
+部署边界：API 直接暴露（无反向代理）时保持 `FAMILYOS_TRUSTED_PROXIES`
+为空；经 Nginx 等反代转发时必须将其内网地址加入该列表，否则所有请求
+会按代理 IP 共享一个限流桶。
 
 ## 8. AI 与隐私约束（不回退）
 

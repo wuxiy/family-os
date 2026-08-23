@@ -3,6 +3,8 @@ package com.familyos.wechat;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.api.impl.WxMaServiceImpl;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
+import com.familyos.auth.consumer.ClientIpResolver;
+import com.familyos.shared.config.SecurityProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -19,6 +21,11 @@ import org.springframework.context.annotation.Configuration;
 public class CEndConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(CEndConfiguration.class);
+
+    @Bean
+    public ClientIpResolver clientIpResolver(SecurityProperties properties) {
+        return new ClientIpResolver(properties);
+    }
 
     @Bean
     @ConditionalOnProperty(prefix = "familyos.c-end.wechat", name = "fake-enabled", havingValue = "true")

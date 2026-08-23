@@ -37,6 +37,11 @@ familyos:
   security:
     cors:
       allowed-origins: ${FAMILYOS_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+    # 仅当请求直连地址命中该列表（精确 IP 或 IPv4 CIDR，逗号分隔）时才信任
+    # X-Forwarded-For；默认为空 = 不信任任何代理，直连伪造 header 无法绕过
+    # 加入失败限流（CEND-AUD-006）。反向代理部署必须配置，例如
+    # FAMILYOS_TRUSTED_PROXIES=172.18.0.0/16
+    trusted-proxies: ${FAMILYOS_TRUSTED_PROXIES:}
   ai:
     # Do not infer this from Spring AI's fallback key: only an explicitly supplied key enables the real provider.
     # Docker may provide a startup-only fallback key for Fake mode, so the

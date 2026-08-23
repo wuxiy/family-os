@@ -25,10 +25,12 @@ public class ConsumerAuthController {
 
     private final ConsumerAuthService service;
     private final CurrentSubjectResolver subjects;
+    private final ClientIpResolver clientIps;
 
-    public ConsumerAuthController(ConsumerAuthService service, CurrentSubjectResolver subjects) {
+    public ConsumerAuthController(ConsumerAuthService service, CurrentSubjectResolver subjects, ClientIpResolver clientIps) {
         this.service = service;
         this.subjects = subjects;
+        this.clientIps = clientIps;
     }
 
     public record WechatLoginRequest(@NotBlank String code) {}
@@ -42,7 +44,7 @@ public class ConsumerAuthController {
 
     @PostMapping("/join")
     public ConsumerAuthService.LoginResult join(@Valid @RequestBody JoinRequest req, HttpServletRequest request) {
-        return service.join(req.inviteCode(), req.wechatCode(), clientIp(request));
+        return service.join(req.inviteCode(), req.wechatCode(), clientIps.clientIp(request));
     }
 
     @GetMapping("/me")
@@ -64,13 +66,5 @@ public class ConsumerAuthController {
             throw new BusinessException(ErrorCode.FORBIDDEN, "请使用家庭成员账号访问");
         }
         return (CurrentSubject.MemberSubject) subject;
-    }
-
-    static String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 }
