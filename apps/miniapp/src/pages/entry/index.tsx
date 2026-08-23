@@ -6,6 +6,7 @@ import type { CLoginResult } from '@family-os/types';
 import { api, ApiException } from '../../lib/api-client';
 import { clearToken, saveToken } from '../../lib/session';
 import { isCompleteInviteCode, normalizeInviteCode } from '../../lib/invite';
+import { useCooldown } from '../../hooks/useCooldown';
 import { platformLogin } from '../../platform';
 import './index.scss';
 
@@ -16,6 +17,8 @@ export default function EntryPage() {
   const [inviteCode, setInviteCode] = useState('');
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState('');
+  // ERR-04：429 冷却倒计时，期间禁止重复提交。
+  const cooldown = useCooldown();
 
   async function enter(result: CLoginResult) {
     saveToken(result.token);
@@ -50,7 +53,7 @@ export default function EntryPage() {
   }
 
   async function join() {
-    if (joining || !isCompleteInviteCode(inviteCode)) {
+    if (joining || cooldown.remainingSeconds > 0 || !isCompleteInviteCode(inviteCode)) {
       return;
     }
     setJoining(true);
@@ -68,7 +71,9 @@ export default function EntryPage() {
           return; // api-client 已清理令牌并跳转。
         }
         if (exception.retryAfterSeconds !== null && exception.retryAfterSeconds > 0) {
-          setError(`尝试次数过多，请 ${exception.retryAfterSeconds} 秒后再试。`);
+          // 进入冷却：剩余等待时间由倒计时持续展示，期间按钮禁用。
+          setError('');
+          cooldown.start(exception.retryAfterSeconds);
         } else {
           setError(exception.message);
         }
@@ -115,14 +120,20 @@ export default function EntryPage() {
                 <Text className="entry-join__helper">邀请码 24 小时内有效，只能使用一次</Text>
               </View>
               <Text
-                className={`button button--secondary button--wide${joining || inviteCode.length !== 8 ? ' button--disabled' : ''}`}
+                className={`button button--secondary button--wide${
+                  joining || cooldown.remainingSeconds > 0 || inviteCode.length !== 8 ? ' button--disabled' : ''
+                }`}
                 onClick={join}
               >
                 {joining ? '加入中' : '绑定家庭'}
               </Text>
             </View>
           )}
-          {error !== '' && <Text className="entry-join__error">{error}</Text>}
+          {cooldown.remainingSeconds > 0 ? (
+            <Text className="entry-join__error">尝试次数过多，请 {cooldown.remainingSeconds} 秒后再试。</Text>
+          ) : (
+            error !== '' && <Text className="entry-join__error">{error}</Text>
+          )}
           <Text
             className="text-link text-link--center"
             onClick={() => {
