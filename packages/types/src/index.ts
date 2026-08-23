@@ -1005,6 +1005,11 @@ export interface TimelinePage {
 
 // ---- C 端小程序第一期（ADR 0002 / 2026-08-21 需求） ----
 
+/** 功能可用性（GET /features）：Web 据此决定是否展示/请求 C 端相关区块。 */
+export interface Features {
+  cEndEnabled: boolean;
+}
+
 export interface InviteCode {
   id: number;
   codeHint: string;
