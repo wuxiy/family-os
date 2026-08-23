@@ -2,7 +2,7 @@
 
 > 日期：2026-08-21
 >
-> 状态：已审核，待实施
+> 状态：整改中，待验收（2026-08-24 审计 `docs/audits/2026-08-24-c-end-phase1-implementation-audit.md` 后按 CEND-AUD-001~009 整改；整改完成并重新执行全部 Gate 前不得宣称 M1–M5 完成）
 >
 > 输入：`docs/design/c-end/v0.2` 设计归档（功能设计 v0.1 + UI v0.2 已确认）
 >

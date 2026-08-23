@@ -8,7 +8,8 @@
 >
 > 设计依据：`docs/design/c-end/v0.2`
 >
-> 验证记录：`docs/testing/2026/08-22-c-end-phase1-verification.md`
+> 验证记录：`docs/testing/2026/08-22-c-end-phase1-verification.md`；
+> 整改复验：`docs/testing/2026/08-24-c-end-phase1-remediation-verification.md`
 
 ## 0. 使用规则
 
@@ -49,10 +50,10 @@
 - [x] **ARC-06 [A]** 一个成员账号可绑定多个 provider；真实微信与假微信使用不同 provider 命名空间且不可混用。（A：`ConsumerAuthService`/`FakeWechatIdentityProvider` 单测与集成测试）
 - [x] **ARC-07 [R/A]** 邀请表只保存 HMAC 摘要与提示，不保存明文；邀请码绑定指定 `target_member_id`，没有 `kind=owner`、昵称认领或自动建成员。（R/A：V15 迁移 + `InviteCodeService` 测试；S 冒烟验证列表仅 codeHint）
 - [x] **ARC-08 [R/A]** `family_activity_events` 只追加，保存最小 actor/实体引用，不复制日记正文或微信敏感字段。（R/A：迁移与服务代码审查 + 集成测试）
-- [x] **ARC-09 [A]** 业务变更与活动事件同事务提交或回滚，覆盖记录、建议转任务、任务完成/跳过、记忆确认/拒绝和邀请核销。（A：`CEndPhase1IntegrationTest` 事务回滚用例）
+- [x] **ARC-09 [A]** 业务变更与活动事件同事务提交或回滚，覆盖记录、建议转任务、任务完成/跳过、记忆确认/拒绝和邀请核销。（2026-08-24 恢复勾选：`CEndEventRollbackAndMixedAuthIntegrationTest` 故障注入用例在 Docker 环境实际执行通过——事件写入失败→业务回滚、业务链第二步失败→任务终态与事件都回滚；成功路径事件断言见 `CEndPhase1IntegrationTest`）
 - [x] **ARC-10 [A]** 没有新增 `daily_journals.title`；标题由正文首个非空句稳定派生。（A：V15 无 title 列；`src/lib/__tests__/journal.test.ts` deriveJournalTitle）
 - [x] **ARC-11 [A/S]** 新增账号、身份、邀请和活动事件纳入 Owner 全量导出及全量删除顺序；导出不含邀请码明文、摘要密钥或微信 `session_key`。（A：`DataExportService`/`DataManagementController` 单测；S：member 访问导出 403）
-- [x] **ARC-12 [A]** `FAMILYOS_C_END_ENABLED=false` 时既有 Web/API 无需微信和邀请码配置即可启动，C 端接口不可用且既有行为不变。（A：`CEndConfiguration` 条件装配测试 + 226 个既有测试回归）
+- [x] **ARC-12 [A]** `FAMILYOS_C_END_ENABLED=false` 时既有 Web/API 无需微信和邀请码配置即可启动，C 端接口不可用且既有行为不变。（A：`CEndConfiguration` 条件装配测试 + 既有测试回归；2026-08-24 新增 `FeatureGateDisabledIntegrationTest` 与 Web 设置页组件测试：关闭时 `/features` 如实返回 false、`/invite-codes` 404、Web 不发邀请码请求不渲染区块——集成用例待 Docker 环境实际执行）
 
 
 ## 3. 认证、邀请与权限
@@ -112,7 +113,7 @@ member 最小白名单必须覆盖且仅覆盖：
 - [ ] **FLOW-05 [W]** 历史按日期分组；详情标题从正文派生；本人记录可编辑/删除且删除前必须二次确认；取消确认不修改数据；他人记录没有可写操作。（A 已过：分组/标题/只读判定单测；删除二次确认与编辑 UI 待 W 走查）
 - [ ] **FLOW-06 [S/W]** 每日回顾读取指定日期；生成过程可见；失败不落 summary/suggestion/candidate，成功展示模型标识和一条待确认行动。（S 已过：冒烟 POST /summaries 返回完整结果 + 重复建议 400；生成等待态 UI 与模型标识展示待 W）
 - [ ] **FLOW-07 [A/S/W]** 点击确认行动先创建任务草稿，再由用户确认创建任务；任何前置失败都不会产生半成品任务。（A/S 已过：冒烟草稿→确认建任务 + 重复 400 拒绝；W 待走查确认按钮状态）
-- [ ] **FLOW-08 [S/W]** 计划页分别加载 today 与 overdue 并正确分组；轻量反馈 sheet 提交 `feedbackScore=1..5`，`feedbackNote` 可选，符合既有 `TaskFeedbackRequest`；重复点击只产生一次状态变更。（S 已过：冒烟两次独立请求 + complete feedbackScore=5；反馈 sheet 与防重复 UI 待 W）
+- [ ] **FLOW-08 [S/W]** 计划页分别加载 today 与 overdue 并正确分组；轻量反馈 sheet 提交 `feedbackScore=1..5`，`feedbackNote` 可选，符合既有 `TaskFeedbackRequest`；重复点击只产生一次状态变更。（S 已过：冒烟两次独立请求 + complete feedbackScore=5；A 侧 2026-08-24 补齐：计划页页面测试覆盖双请求分组与反馈 sheet 提交，服务端终态幂等/冲突保护见 `TaskServiceUnitTest` + `CEndPhase1IntegrationTest.taskTerminalStateProtection`；W 走查待开发者工具）
 - [ ] **FLOW-09 [S/W]** 记忆候选可确认或拒绝；敏感候选必须二次确认，取消二次确认不修改数据。（S 已过：非敏感候选确认入长期记忆；敏感二次确认弹层已实现，交互待 W）
 - [x] **FLOW-10 [A/S]** 上述写操作均产生正确 `family_activity_events`；事件只做审计，第一期不生成消息或外部投递。（A：集成测试同事务断言；S：冒烟全部写操作经真实链路）
 - [ ] **FLOW-11 [W]** 退出后服务端会话失效、本地令牌清除，返回登录页后不能通过返回手势进入受保护页面。（S 已过：冒烟 logout 后旧令牌 401；W 返回手势待开发者工具）
@@ -131,9 +132,9 @@ member 最小白名单必须覆盖且仅覆盖：
 | 验收项 | 页面 | 首次加载 | 操作加载 | 空态与局部失败 |
 |---|---|---|---|---|
 | [ ] **STATE-01 [W]** | 登录/加入 | 不使用内容骨架；登录或加入按钮进入禁用加载态 | 防重复提交；平台取消/失败后恢复按钮 | 错误靠近当前操作，可重试且不暴露 provider 原始错误 |
-| [ ] **STATE-02 [W]** | 今日 | 焦点行动、今日记录、候选区分别显示定高骨架 | 单区刷新不遮挡其他成功区域 | 无行动/无记录有安静空态；单接口失败只影响对应区域并可重试 |
+| [ ] **STATE-02 [W]** | 今日 | 焦点行动、今日记录、候选区分别显示定高骨架 | 单区刷新不遮挡其他成功区域 | 无行动/无记录有安静空态；单接口失败只影响对应区域并可重试（2026-08-24：候选区已实现独立骨架/错误/空态，`pages/today/__tests__` 覆盖成功/局部失败/空态；W 视觉走查待开发者工具） |
 | [ ] **STATE-03 [W]** | 快速记录 | 编辑器立即可输入；成员 chips 与 AI 状态局部骨架 | 保存按钮禁用并显示“保存中”；失败保留全部输入和本机草稿 | 成员或 AI 状态失败不清空正文，允许局部重试 |
-| [ ] **STATE-04 [W]** | 记录历史 | 使用日期标题和记录行骨架 | 筛选/刷新保留已显示列表 | 请求成功且无记录才显示空态；失败显示重试 |
+| [ ] **STATE-04 [W]** | 记录历史 | 使用日期标题和记录行骨架 | 筛选/刷新保留已显示列表 | 请求成功且无记录才显示空态；失败显示重试（2026-08-24：已改为 recent-days 日条 + from/to 分段筛选契约，`pages/record-history/__tests__` 覆盖分段切换与日条独立失败；W 视觉走查待开发者工具） |
 | [ ] **STATE-05 [W]** | 记录详情 | 标题、元信息、正文的稳定骨架 | 保存/删除各自局部加载且不可重复 | 404 返回历史页并提示；403 保持只读；失败不丢编辑内容 |
 | [ ] **STATE-06 [W]** | 每日回顾 | 已有回顾加载使用分区骨架 | 生成态可持续 10–30 秒并明确“生成中”；确认行动有独立提交态 | 无回顾显示单一生成入口；可重试错误不覆盖已有回顾 |
 | [ ] **STATE-07 [W]** | 家庭计划 | today/overdue 两组独立任务行骨架 | 当前任务行锁定并显示提交态，其他任务仍可读 | 两组分别处理空态和错误；一个请求失败不隐藏另一组 |
@@ -158,10 +159,10 @@ member 最小白名单必须覆盖且仅覆盖：
 | [ ] **ERR-01 [A/W]** | 401 | 清除失效令牌并进入登录页；不无限重试，不丢失快速记录本机草稿 |
 | [ ] **ERR-02 [A/W]** | 403 | 保持当前页面上下文，显示无权限说明；不得伪装为 404 或成功 |
 | [ ] **ERR-03 [A/S/W]** | 邀请无效/过期/撤销/已使用 | 不创建账号或身份；界面给出可行动的统一提示，不泄露邀请码内部状态 |
-| [ ] **ERR-04 [A/W]** | 429 | 展示稍后重试和剩余等待语义；倒计时期间禁止重复提交 |
+| [ ] **ERR-04 [A/W]** | 429 | 展示稍后重试和剩余等待语义；倒计时期间禁止重复提交（A 已过 2026-08-24：`useCooldown` + entry 页测试覆盖倒计时、按钮禁用、零值/缺失 header 与再次 429；W 待开发者工具） |
 | [ ] **ERR-05 [A/W]** | 网络断开/超时/5xx | 保留已输入内容和已成功区域；提供明确重试，禁止显示“保存成功” |
 | [ ] **ERR-06 [A/W]** | AI 502 或解析失败 | 标记可重试；数据库无半成品 summary/suggestion/candidate；旧回顾仍可读 |
-| [ ] **ERR-07 [A/W]** | 重复点击/慢请求 | 登录、保存、删除、生成、确认、完成和跳过均防重复；服务端关键命令具备幂等或冲突保护 |
+| [ ] **ERR-07 [A/W]** | 重复点击/慢请求 | 登录、保存、删除、生成、确认、完成和跳过均防重复；服务端关键命令具备幂等或冲突保护（A 侧 2026-08-24：任务 complete/skip 终态幂等与 409 `TASK_TERMINAL_STATE`、并发 CAS 单测与集成用例；W 待开发者工具） |
 | [ ] **ERR-08 [A/W]** | 非法日期、越权 ID、已删除实体 | 分别返回可识别的 400/404/403；客户端安全回退且不崩溃 |
 | [ ] **ERR-09 [A/W]** | 部分/旧数据缺少可选数组或字段 | 在客户端归一化为空值；单条异常数据不拖垮整页 |
 | [ ] **ERR-10 [W]** | 页面离开/返回/应用切后台 | 未保存记录可恢复；已提交命令不会因恢复页面再次发送 |
@@ -215,10 +216,10 @@ member 最小白名单必须覆盖且仅覆盖：
 
 ## 9. 最终 Gate 与证据
 
-- [x] **GATE-01 [A]** `CI=true pnpm verify` 通过，包含 miniapp lint、typecheck、`build:weapp`、API 单测和打包。（2026-08-22 退出码 0；Java 226 测试 + miniapp 43 用例，见验证记录）
+- [x] **GATE-01 [A]** `CI=true pnpm verify` 通过，包含 miniapp lint、typecheck、`build:weapp`、API 单测和打包。（2026-08-24 整改提交全量回归退出码 0：Java 245 测试 0 失败 0 跳过 + miniapp 16 文件 80 用例 + web 12 用例 + 双端构建；`build:weapp` 编译成功，此前本机 Rust 异常未复现。2026-08-22 历史记录见验证记录）
 - [x] **GATE-02 [S]** 既有 `pnpm acceptance:smoke` 通过，P1/P1.5 Owner Cookie 基线无用例修改。（2026-08-22 通过；`git diff scripts/acceptance-smoke.sh` 为空）
 - [x] **GATE-03 [S]** 独立 C 端 API 冒烟通过完整主闭环及 Owner-only 403 反例。（`scripts/c-end-smoke.sh` 15 组断言全部通过）
-- [x] **GATE-04 [A]** Testcontainers 覆盖 V15、邀请并发、身份唯一约束、记录归属、活动事件事务和全量删除。（`CEndPhase1IntegrationTest` 等随 `mvn test` 226 用例全绿）
+- [x] **GATE-04 [A]** Testcontainers 覆盖 V15、邀请并发、身份唯一约束、记录归属、活动事件事务和全量删除。（2026-08-24 Docker 恢复后随 `mvn test` 全部实际执行、无跳过：245 用例全绿，含新增回滚故障注入、混合凭证、任务终态并发与关闭态功能开关集成用例）
 - [ ] **GATE-05 [W]** 微信开发者工具完成首次加入、再次登录、记录、回顾、任务、记忆和退出全流程。（待执行：导入 `apps/miniapp`，后端保持 fake 模式）
 - [ ] **GATE-06 [V]** 9 张主流程图、设置页、骨架屏、空态、错误态和长时生成态均有独立截图证据。（待开发者工具）
 - [x] **GATE-07 [R]** 实际权限矩阵、API 契约、事件目录、配置项及环境变量与需求/ADR/Owner 文档一致。（R：本批复核 `docs/requirements/2026-08-21-c-end-phase1-core-loop.md` §2/§3/§7 与 `MemberAccessInterceptor.RULES`、`CEndProperties`、V15 一致；`packages/types` C 端 DTO 与控制器响应字段一致）

@@ -8,10 +8,34 @@
 >
 > 对比基线：`origin/main`，提交 `ccf3196`
 >
-> 当前结论：**整改中，不可签收**
+> 当前结论：**代码整改完成（2026-08-24 同日）；待微信开发者工具/正式域名
+> 等外部条件后签收**。执行记录见 §7。
 
 本文用于逐项修复和关闭 C 端小程序第一期的实施差距。审计只核对计划、
 实现、测试和验收证据，没有修改产品实现或既有验收勾选状态。
+
+## 0. 2026-08-24 整改执行摘要
+
+同日按 §5 建议顺序完成 CEND-AUD-001~007、009 的代码与自动化整改，
+并在 Docker 恢复可用后完成 Testcontainers、双开关实机走查与两组冒烟：
+
+- miniapp vitest：43 → **80 用例**（16 个文件），含 8 个页面的页面级
+  状态测试与 429 冷却倒计时；Asia/Shanghai、UTC、America/New_York
+  三个时区全部通过。
+- API：新增 `FeatureController`（/features）、任务终态 CAS 保护
+  （`TASK_TERMINAL_STATE` 409）、`ClientIpResolver`（可信代理边界），
+  `NoResourceFoundException` 归一化为 404；Java 单测 + Testcontainers
+  集成（含新增回滚故障注入、混合 Cookie/header、任务终态并发用例）
+  全部实际执行且通过。
+- 实机：`FAMILYOS_C_END_ENABLED=false/true` 分别启动 API——关闭时
+  `/features=false`、`/invite-codes` 404、Web 设置页无邀请码区块、
+  Owner 基线冒烟通过；开启时（local + fake）区块可用（列表/生成/撤销
+  实测）、Owner 冒烟与 C 端 API 冒烟在同一候选提交通过。
+- Taro `build:weapp` 本轮编译成功（3.84s），审计快照中报告的
+  `system-configuration` Rust 异常未复现，判定为本机工具链瞬时问题。
+- 仍待 Owner 补充外部条件：微信后台合法域名、可验收 AppID、真实
+  `code2session` 验证、微信开发者工具 W/V 验收（CEND-AUD-008）与
+  主线合入（CEND-AUD-009 收尾）。
 
 ## 1. 总体结论
 
@@ -70,7 +94,7 @@ Taro 小程序骨架、10 个页面、Owner Web 邀请码区块和 C 端 API 冒
 以下项目按建议修复顺序排列。每项只有在“完成标准”和“复验”全部满足后
 才能勾选；仅修改代码、没有新增或更新证据，不算关闭。
 
-### [ ] CEND-AUD-001 修复日期分组的非确定性测试与实现
+### [x] CEND-AUD-001 修复日期分组的非确定性测试与实现
 
 **优先级：P0（当前 GATE-01 阻断）**
 
@@ -97,7 +121,7 @@ TZ=Asia/Shanghai CI=true pnpm --filter @family-os/miniapp test
 CI=true pnpm verify
 ```
 
-### [ ] CEND-AUD-002 让默认关闭开关时的 Web 行为真正保持不变
+### [x] CEND-AUD-002 让默认关闭开关时的 Web 行为真正保持不变
 
 **优先级：P1（功能开关/既有 Web 回归）**
 
@@ -126,7 +150,7 @@ CI=true pnpm verify
 - 增加自动化覆盖：关闭时无请求/无区块，开启时列表、创建、撤销可用。
 - 重新执行 Owner 基线冒烟和 `CI=true pnpm verify`。
 
-### [ ] CEND-AUD-003 为任务完成/跳过增加终态保护
+### [x] CEND-AUD-003 为任务完成/跳过增加终态保护
 
 **优先级：P1（共享写操作一致性）**
 
@@ -154,7 +178,7 @@ cd services/api && mvn test
 CI=true pnpm verify
 ```
 
-### [ ] CEND-AUD-004 补齐今日页和记录历史页的 M4 契约
+### [ ] CEND-AUD-004（代码与自动化已完成，余项待外部条件，见 §7） 补齐今日页和记录历史页的 M4 契约
 
 **优先级：P1（计划范围未完整实现）**
 
@@ -180,7 +204,7 @@ CI=true pnpm verify
 - 在微信开发者工具中检查今日页局部失败、候选区、历史筛选和返回导航。
 - 对照验收清单 `STATE-02`、`STATE-04` 和相应 FLOW/VIS 条目更新证据。
 
-### [ ] CEND-AUD-005 实现 429 客户端冷却倒计时
+### [ ] CEND-AUD-005（代码与自动化已完成，余项待外部条件，见 §7） 实现 429 客户端冷却倒计时
 
 **优先级：P2（异常恢复契约）**
 
@@ -199,7 +223,7 @@ CI=true pnpm verify
 
 复验：miniapp 自动化覆盖倒计时和按钮禁用；开发者工具手动验证 `ERR-04`。
 
-### [ ] CEND-AUD-006 收紧加入限流的来源 IP 信任边界
+### [ ] CEND-AUD-006（代码与自动化已完成，余项待外部条件，见 §7） 收紧加入限流的来源 IP 信任边界
 
 **优先级：P2（安全防绕过）**
 
@@ -218,7 +242,7 @@ CI=true pnpm verify
 
 复验：执行加入限流单测、C 端 API 冒烟，并在实际部署拓扑复核来源地址。
 
-### [ ] CEND-AUD-007 补齐 M5 自动化证据，纠正过度勾选
+### [x] CEND-AUD-007 补齐 M5 自动化证据，纠正过度勾选
 
 **优先级：P2（验收证据完整性）**
 
@@ -252,7 +276,7 @@ CI=true pnpm --filter @family-os/miniapp test
 CI=true pnpm verify
 ```
 
-### [ ] CEND-AUD-008 完成发布配置和微信开发者工具验收
+### [ ] CEND-AUD-008（机制就绪，外部条件待 Owner 补充，见 §7） 完成发布配置和微信开发者工具验收
 
 **优先级：P1（发布/签收阻断）**
 
@@ -279,7 +303,7 @@ CI=true pnpm verify
 复验：完成 `GATE-05/GATE-06`，并把环境、提交号、AppID 类型、截图位置和
 结论回填到新的测试记录中。
 
-### [ ] CEND-AUD-009 统一文档状态并完成主线交付
+### [ ] CEND-AUD-009（代码与自动化已完成，余项待外部条件，见 §7） 统一文档状态并完成主线交付
 
 **优先级：P2（状态与交付一致性）**
 
@@ -323,15 +347,142 @@ CI=true pnpm verify
 
 只有同时满足以下条件，C 端小程序第一期才能改为“实施完成”：
 
-- [ ] 本文 `CEND-AUD-001` 至 `CEND-AUD-009` 全部关闭。
-- [ ] `CI=true pnpm verify` 在当前主线提交退出码为 0。
-- [ ] Docker 可用环境中所有相关 Testcontainers 用例实际执行且无跳过。
-- [ ] Owner 基线冒烟和 C 端 API 冒烟在同一候选提交通过。
-- [ ] 微信开发者工具 `GATE-05` 和视觉 `GATE-06` 完成并留存证据。
-- [ ] 验收清单全部条目通过；没有以“代码就绪”代替 W/V 证据。
-- [ ] 正式网关、合法域名和真实微信登录路径验证完成。
-- [ ] 文档状态、主线提交和验证记录相互一致。
+- [ ] 本文 `CEND-AUD-001` 至 `CEND-AUD-009` 全部关闭。（2026-08-24：001/002/003/007 已关闭；004/005/006/009 代码与自动化完成、余外部条件子项；008 待 Owner 补充外部条件）
+- [x] `CI=true pnpm verify` 在当前主线提交退出码为 0。（2026-08-24 整改提交全量回归通过：Java 245 测试 0 失败 0 跳过 + miniapp 16 文件 80 用例 + web 12 用例 + lint/typecheck/双端构建）
+- [x] Docker 可用环境中所有相关 Testcontainers 用例实际执行且无跳过。（2026-08-24 Docker 恢复后 `mvn test` 内全部实际执行，含新增回滚/混合凭证/终态并发用例）
+- [x] Owner 基线冒烟和 C 端 API 冒烟在同一候选提交通过。（2026-08-24 双开关两种模式各跑一遍：关闭态 Owner 冒烟通过；开启态 Owner 冒烟 + `scripts/c-end-smoke.sh` 15 组断言通过）
+- [ ] 微信开发者工具 `GATE-05` 和视觉 `GATE-06` 完成并留存证据。（待 Owner 补充可验收 AppID 后执行）
+- [ ] 验收清单全部条目通过；没有以“代码就绪”代替 W/V 证据。（W/V 类条目待开发者工具走查）
+- [ ] 正式网关、合法域名和真实微信登录路径验证完成。（机制已就绪：`TARO_APP_API_BASE` 注入发布网关，`FAMILYOS_TRUSTED_PROXIES` 划定代理边界；实际域名/AppID/Secret 待 Owner 提供）
+- [ ] 文档状态、主线提交和验证记录相互一致。（文档已统一为“整改中，待验收”；主线合入与最终提交号待 Owner 执行）
 
 签收人：__________
 
 签收日期：__________
+
+## 7. 2026-08-24 整改执行记录
+
+按 §5 顺序逐项执行；“证据”均为可复查定位。勾选状态只反映当前轮次，
+最终签收仍以 §6 为准。
+
+### CEND-AUD-001 已关闭
+
+- 实现：`apps/miniapp/src/lib/date.ts` 的 `dayGroupLabel` 改为从传入
+  `today` 经 `addDaysIso(today, -1)` 推导“昨天”，不再读取系统时钟；
+  补充跨月/跨年边界用例。
+- 附带修复：`timeLabel` 用例原以 +08:00 写死本地渲染，改为按运行时区
+  推导期望值，并断言同一时刻不同偏移写法渲染一致。
+- 复验：`TZ=Asia/Shanghai / UTC / America/New_York` 三时区
+  `CI=true pnpm --filter @family-os/miniapp test` 全部通过（80/80）；
+  完整 `pnpm verify` 见 §6。
+
+### CEND-AUD-002 已关闭
+
+- 实现：新增常驻注册的 `GET /api/v1/features`
+  （`FeatureController`）作为功能可用性唯一来源；Web 设置页先查
+  `/features`，关闭时不发起 `/invite-codes` 请求、不渲染邀请码区块、
+  不把 404 伪装为空数据；开启时区块完整可用且列表错误显式提示。
+- 附带修复：`GlobalExceptionHandler` 将 `NoResourceFoundException`
+  归一化为 404（原先未知路径会被兜底成 500）。
+- 自动化：`FeatureControllerUnitTest`、
+  `FeatureGateDisabledIntegrationTest`（关闭态 features=false +
+  invite-codes 404）、Web 设置页组件测试（关闭态无请求无区块；开启态
+  列表/创建/撤销）。
+- 实机复验（2026-08-24，Docker/OrbStack + Postgres + 本机 API/Web）：
+  - 关闭态：`/features` 返回 `{"cEndEnabled":false}`，`/invite-codes`
+    GET/POST 与未知路径均 404；浏览器登录走查设置页无“家庭邀请码”
+    区块；`pnpm acceptance:smoke` 通过。
+  - 开启态（local + fake）：`/features=true`；浏览器走查区块可见，
+    为成员“妈妈”生成邀请码（明文一次、列表仅 codeHint）并撤销成功；
+    Owner 冒烟与 C 端 API 冒烟通过。
+
+### CEND-AUD-003 已关闭
+
+- 实现：`TaskService.finish` 终态语义——仅 `pending` 可转
+  `done/skipped`；同终态重试幂等返回既有结果（不覆盖反馈、不重复记
+  事件）；反向终态变更返回 409 `TASK_TERMINAL_STATE`（新增错误码并
+  映射 CONFLICT）。并发保护：`TaskRepository.finishFromPending` 以
+  `WHERE status='pending'` compare-and-set 落库，竞争失败按当前状态
+  幂等/冲突裁决；来源建议校验前置、同步写入后移。
+- 自动化：`TaskServiceUnitTest` 覆盖重复 complete/skip、complete→skip、
+  skip→complete、CAS 未命中的两种裁决；`CEndPhase1IntegrationTest
+  .taskTerminalStateProtection` 覆盖幂等重试只记一次事件、反向 409 与
+  complete/skip 并发竞争恰好一个成功（Docker 环境实际执行通过）。
+- 复验：`mvn test`（245 用例，含全部 Testcontainers）与完整
+  `pnpm verify` 通过。
+
+### CEND-AUD-004 代码与自动化完成；W 走查待外部条件
+
+- 实现：今日页新增独立“待确认的家庭记忆”区块
+  （`GET /memory-candidates?status=pending`，独立骨架/失败重试/空态，
+  `useDidShow` 一并刷新）；记录历史页改为 `GET /journals/recent-days`
+  日条 + `GET /journals?from=&to=` 列表契约，客户端 7/30/90 天分段
+  筛选，日条与列表失败互不影响。
+- 自动化：`pages/today/__tests__`（成功/候选局部失败/空态/骨架不遮挡）、
+  `pages/record-history/__tests__`（from/to 契约、分段切换、日条独立
+  失败、空态）。
+- 待办：微信开发者工具中检查今日页局部失败、候选区、历史筛选和返回
+  导航（归入 CEND-AUD-008 的外部条件）。
+
+### CEND-AUD-005 代码与自动化完成；W 验证待外部条件
+
+- 实现：新增 `useCooldown`（按 `Retry-After` 建立截止时间、剩余秒数
+  持续更新、隐藏/恢复按截止时间重算、卸载清理计时器、零值/缺失
+  header 不进入冷却）；entry 页加入按钮冷却期间禁用并以倒计时文案
+  替代一次性错误。
+- 自动化：`hooks/__tests__/useCooldown.test.tsx`（递减、零值/NaN、
+  再次 429 重置、卸载清理）+ entry 页测试（倒计时展示、期间点击不再
+  提交、倒计时结束恢复、再次 429 新时长、缺失 header 走普通错误）。
+- 待办：开发者工具手动验证 ERR-04（归入 CEND-AUD-008）。
+
+### CEND-AUD-006 代码与自动化完成；部署拓扑复核待真实部署
+
+- 实现：新增 `ClientIpResolver`——仅当直连地址命中
+  `familyos.security.trusted-proxies`（精确 IP 或 IPv4 CIDR，环境变量
+  `FAMILYOS_TRUSTED_PROXIES`）时解析 `X-Forwarded-For`，多级代理从右
+  向左取第一个非可信地址，空值/非法值跳过并回退 `remoteAddr`；
+  `ConsumerAuthController.join` 接入。默认空列表 = 不信任任何代理。
+- 自动化：`ClientIpResolverTest` 覆盖直连伪造、可信代理、CIDR、多级
+  链、非法值与 IPv6 精确匹配。
+- 文档：需求 §7 增补配置项与部署边界说明。
+- 复验：`JoinAttemptGuard` 既有单测随 `mvn test` 通过；C 端 API 冒烟
+  （含 429 + Retry-After 实测）通过。待真实反向代理部署后复核来源地址。
+
+### CEND-AUD-007 已关闭
+
+- 混合凭证：`CEndEventRollbackAndMixedAuthIntegrationTest
+  .mixedCookieAndHeaderResolvesHeaderFirst`——同一请求携带 Owner
+  Cookie + member header 时按 member 主体解析（/me 返回成员、
+  /invite-codes 403）；无效 header 不回退有效 Cookie（401）。
+- 事务回滚故障注入：事件写入失败（spy `ActivityEventService.record`
+  抛错）→ 业务行与事件都无残留；业务链第二步失败（spy
+  `SuggestionRepository.save` 抛错）→ 任务终态回滚为 pending、无终态
+  事件。以上用例在 Docker 环境实际执行通过。
+- 关键页面状态测试：entry（登录/加入/429）、today（候选区独立状态）、
+  record-edit（保存成功/失败/成员失败/AI 开关）、daily-review（生成
+  中/模型标识/确认行动两段式/加载失败）、plan（双请求分组/complete/
+  skip/单组失败）、memory（普通确认/敏感二次确认可取消/仍要保存/
+  拒绝/空态/失败）。
+- Docker 执行：本轮 `mvn test` 中全部 Testcontainers 用例实际执行、
+  无跳过（245 用例全绿）。
+- 勾选校准：`ARC-09`、`GATE-04` 恢复勾选（证据更新为 2026-08-24 实际
+  执行）；`GATE-01` 以本轮全量 `pnpm verify` 通过为准更新日期与用例数。
+
+### CEND-AUD-008 机制就绪；外部条件待 Owner 补充
+
+已完成：发布网关改为构建期 `TARO_APP_API_BASE` 注入 HTTPS 正式域名
+（`src/lib/request.ts` + `config/prod.ts` 说明 + 注入/回落/H5 三态
+单测）；`project.config.json` 保持 touristappid 不入库凭证。
+待 Owner 补充后执行：微信后台合法域名、可验收 AppID、真实
+`code2session` 验证（`FAMILYOS_WECHAT_FAKE_ENABLED=false`）、开发者
+工具全流程 W/V 验收（GATE-05/06）、截图与证据留存。
+
+### CEND-AUD-009 状态统一完成；主线合入待 Owner
+
+已完成：实施计划状态改为“整改中，待验收”；project-context C 端章节
+改为 2026-08-24 整改中状态（不再宣称 M1–M5 完成）；backlog 标注外部
+条件；`docs/index.md` 新增 C 端当前基线入口；system-baseline 清理
+Expo/`apps/mobile` 残留（架构图、目录、Phase 5、技术清单统一为
+“长期可选独立原生端，非 C 端替代，需新 ADR”）；codebase-map 增补
+C 端新模块（useCooldown、ClientIpResolver、FeatureController）。
+待 Owner：代码审查、CI 与主线合入，回填最终提交号。

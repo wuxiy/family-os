@@ -215,7 +215,7 @@ P1.15 增加了家庭时间线：
 - 已交付的需求为
   `docs/requirements/2026-08-07-p1-15-family-timeline.md`。
 
-## C 端小程序第一期（2026-08-21 立项，2026-08-22 实施完成）
+## C 端小程序第一期（2026-08-21 立项；2026-08-24 审计后整改中）
 
 - 面向家庭成员的微信小程序 C 端（`apps/miniapp`，Taro 4 + React +
   TypeScript），后端新增平台中立账号身份、成员授权白名单、一次性
@@ -224,16 +224,20 @@ P1.15 增加了家庭时间线：
 - 第一期只交付认证、身份与核心闭环（记录、回顾、计划、记忆候选、我的）；
   提醒编辑、消息中心、订阅授权与渠道投递归第二期。
 - C 端功能由 `FAMILYOS_C_END_ENABLED`（默认 `false`）隔离，关闭时既有
-  Web/API 部署行为不变。
+  Web/API 部署行为不变；Web 通过常驻的 `GET /api/v1/features` 获取
+  可用性，关闭时不请求、不渲染邀请码区块。
 - Web 端唯一计划内可见变化是 Owner 设置页新增“家庭邀请码”区块。
-- 2026-08-22 状态：M1–M5 全部实施完毕。`apps/miniapp` 10 页
-  （entry/today/record-edit/record-history/record-detail/daily-review/
-  plan/memory/profile/settings，tabBar 为今日/记录/计划/我的）；
-  miniapp lint/typecheck/`build:weapp`/43 个 vitest 用例接入
-  `CI=true pnpm verify`；新增 `scripts/c-end-smoke.sh`（C 端 API 冒烟，
-  `pnpm c-end:smoke`）；Web 设置页邀请码区块上线。
-  验证记录见 `docs/testing/2026/08-22-c-end-phase1-verification.md`；
-  验收清单 A/S/R 类条目已勾选，微信开发者工具 W/V 类走查待执行后签收。
+- 2026-08-24 状态：**整改中，不可签收**。同日审计
+  （`docs/audits/2026-08-24-c-end-phase1-implementation-audit.md`）
+  判定 M2/M3 主体完成、M1/M4 部分完成、M5 未完成，并给出
+  CEND-AUD-001~009 整改清单。代码侧整改（日期确定性、功能开关、
+  任务终态保护、今日页候选区、历史筛选、429 冷却、转发头信任边界、
+  网关配置机制与页面级测试）已完成；等待 Owner 补充外部条件后继续：
+  Docker 环境执行 Testcontainers 与双开关走查、正式网关域名/合法域名/
+  可验收 AppID、微信开发者工具 W/V 验收与真实 `code2session` 验证。
+- miniapp 自动化现为 16 个测试文件 80 个 vitest 用例（含关键页面状态
+  测试），接入 `CI=true pnpm verify`；`scripts/c-end-smoke.sh`（C 端
+  API 冒烟，`pnpm c-end:smoke`）待同一候选提交重新执行。
 - 阶段性实现差异（已记入验证记录）：tabBar 为 text-only（无 PNG 图标）；
   计划页仅显示待执行任务（member 白名单不含 completed 查询）；
   记录标签使用服务端枚举（育儿/伴侣/老人/冲突/记忆/健康/其他）。

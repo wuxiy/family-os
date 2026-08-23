@@ -2,9 +2,11 @@
 
 ## 进行中
 
-1. C 端小程序第一期（核心闭环）实施：按
-   `docs/plans/2026-08-21-c-end-phase1-implementation-plan.md` 执行，
-   验收清单见同目录 acceptance-checklist。
+1. C 端小程序第一期（核心闭环）：代码整改已完成，待外部条件后收口
+   （Docker 复验、正式网关/AppID/合法域名、微信开发者工具 W/V 验收）。
+   见 `docs/plans/2026-08-21-c-end-phase1-implementation-plan.md`、
+   审计 `docs/audits/2026-08-24-c-end-phase1-implementation-audit.md`
+   与验收清单 acceptance-checklist。
 2. 在远程 PostgreSQL 基线上完成 P1.8 决策回放业务闭环：首次决策确认 -> 结构化反馈 -> 相似查询
    回放 -> 幂等再次确认。
 3. 运行 7 天的 P1.6A/P1.7/P1.8/P1.9/P1.10/P1.11 自用试用，并记录决策

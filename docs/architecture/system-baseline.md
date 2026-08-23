@@ -77,11 +77,13 @@ FamilyOS 的技术架构需要同时满足 5 个目标：
                        ┌────────────────────┐
                        │ apps/web            │
                        │ Next.js / PWA       │
+                       │ （Owner 端）         │
                        └─────────┬──────────┘
                                  │
                        ┌─────────▼──────────┐
-                       │ apps/mobile         │
-                       │ Expo，后期新增      │
+                       │ apps/miniapp        │
+                       │ Taro 4 微信小程序   │
+                       │ （C 端，ADR 0002）   │
                        └─────────┬──────────┘
                                  │
                           Shared API Client
@@ -130,8 +132,11 @@ family-os
 │   │   ├── styles
 │   │   └── package.json
 │   │
-│   └── mobile
-│       └── README.md              # Phase 5 再正式初始化 Expo
+│   └── miniapp                     # C 端微信小程序（Taro 4 + React，ADR 0002）
+│       ├── src/pages
+│       ├── src/lib
+│       ├── src/platform            # Taro 平台适配器（微信能力唯一入口）
+│       └── package.json
 │
 ├── services
 │   └── api
@@ -336,9 +341,14 @@ FamilyOS 的 UI 气质：
 
 ## 7. 移动端架构
 
+> 2026-08-24 更新：C 端移动入口已经由 Taro 微信小程序（`apps/miniapp`，
+> ADR 0002）承担，不再走 Expo/React Native 路线。本节描述的
+> Phase 5 独立原生 App 是**长期可选项，不是 C 端小程序的替代路线**；
+> 是否立项需要新的显式需求与 ADR。
+
 ### 7.1 何时做移动端
 
-第一阶段不建议直接做移动端。
+第一阶段不建议直接做独立原生移动端。
 
 建议顺序：
 
@@ -346,11 +356,11 @@ FamilyOS 的 UI 气质：
 Phase 1：Next.js Web/PWA
 Phase 2：Web 适配移动端浏览器
 Phase 3：PWA 安装体验
-Phase 4：验证家庭成员持续使用
-Phase 5：新增 Expo / React Native App
+Phase 4：验证家庭成员持续使用（已由 Taro 微信小程序承接 C 端）
+Phase 5（可选）：独立原生 App（Expo / React Native；非 C 端替代，见 ADR 0002）
 ```
 
-### 7.2 移动端技术栈
+### 7.2 独立原生端技术栈（长期可选，与 C 端小程序无关）
 
 ```text
 Expo
@@ -574,7 +584,7 @@ Java OpenAPI
       ↓
 packages/api-client 生成 TypeScript Client
       ↓
-apps/web / apps/mobile 共用
+apps/web / apps/miniapp 共用
 ```
 
 ---
@@ -1317,7 +1327,10 @@ AI 总结
 - 奶奶故事采集；
 - 家族记忆整理。
 
-### Phase 5：移动端和语音输入
+### Phase 5：独立原生端和语音输入（长期可选）
+
+> C 端移动入口已由 Taro 微信小程序承接（ADR 0002）；本阶段不是
+> C 端的替代路线，是否立项需新的显式需求。
 
 目标：
 
@@ -1325,7 +1338,7 @@ AI 总结
 
 交付：
 
-- Expo App；
+- 独立原生 App（Expo / React Native，可选）；
 - 语音输入；
 - 照片上传；
 - 自动转写；
@@ -1483,8 +1496,11 @@ Web:
 - shadcn/ui
 - Impeccable
 
-Mobile:
-- Expo / React Native，后期新增
+C 端小程序:
+- Taro 4 + React + TypeScript（apps/miniapp，ADR 0002 已交付路线）
+
+独立原生端（长期可选，非 C 端替代）:
+- Expo / React Native，需新 ADR 立项
 
 Backend:
 - JDK 25 LTS
