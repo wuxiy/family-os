@@ -14,6 +14,7 @@ public enum ErrorCode {
     JOIN_REQUIRED(false),
     INVITE_UNAVAILABLE(false),
     IDENTITY_ALREADY_BOUND(false),
+    TASK_TERMINAL_STATE(false),
     PROVIDER_ERROR(true),
     RATE_LIMITED(false);
 

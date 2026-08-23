@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -29,7 +30,7 @@ public class GlobalExceptionHandler {
         HttpStatus status = switch (code) {
             case UNAUTHORIZED -> HttpStatus.UNAUTHORIZED;
             case FORBIDDEN -> HttpStatus.FORBIDDEN;
-            case JOIN_REQUIRED, IDENTITY_ALREADY_BOUND -> HttpStatus.CONFLICT;
+            case JOIN_REQUIRED, IDENTITY_ALREADY_BOUND, TASK_TERMINAL_STATE -> HttpStatus.CONFLICT;
             case RATE_LIMITED -> HttpStatus.TOO_MANY_REQUESTS;
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case AI_CALL_FAILED, AI_PARSE_FAILED, PROVIDER_ERROR -> HttpStatus.BAD_GATEWAY;
@@ -56,6 +57,17 @@ public class GlobalExceptionHandler {
                         ErrorCode.VALIDATION_ERROR.name(),
                         validationMessage(ex),
                         ErrorCode.VALIDATION_ERROR.retryable));
+    }
+
+    /**
+     * 未注册的路径（含 C 端关闭时的 /invite-codes）走静态资源兜底后抛出
+     * NoResourceFoundException；必须保持 404，不能落入兜底 500
+     * （CEND-AUD-002/ERR-08 契约）。
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiError> handleNoResource(NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiError(ErrorCode.NOT_FOUND.name(), "接口不存在", ErrorCode.NOT_FOUND.retryable));
     }
 
     @ExceptionHandler(Exception.class)
