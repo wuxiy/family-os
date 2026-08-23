@@ -37,7 +37,7 @@ export function dayGroupLabel(iso: string, today = todayIso()): string {
   if (iso === today) {
     return '今天';
   }
-  const yesterday = localDateIso(new Date(Date.now() - 24 * 60 * 60 * 1000));
+  const yesterday = addDaysIso(today, -1);
   if (iso === yesterday) {
     return '昨天';
   }
