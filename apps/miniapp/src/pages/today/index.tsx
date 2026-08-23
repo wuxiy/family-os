@@ -1,7 +1,7 @@
 import Taro, { useDidShow } from '@tarojs/taro';
 import { Text, View } from '@tarojs/components';
 import { useQuery } from '@tanstack/react-query';
-import type { AiSuggestion, DailyJournal, FamilyTask } from '@family-os/types';
+import type { AiSuggestion, DailyJournal, FamilyTask, MemoryCandidate } from '@family-os/types';
 import { api } from '../../lib/api-client';
 import { formatChineseDate, todayIso } from '../../lib/date';
 import { useRequireSession } from '../../hooks/useAuth';
@@ -26,11 +26,17 @@ export default function TodayPage() {
     queryKey: ['tasks', 'today'],
     queryFn: () => api.get<FamilyTask[]>('/tasks?scope=today'),
   });
+  // CEND-AUD-004：待确认记忆候选独立区块；失败只影响本区块。
+  const memoryCandidates = useQuery<MemoryCandidate[]>({
+    queryKey: ['memory-candidates', 'pending'],
+    queryFn: () => api.get<MemoryCandidate[]>('/memory-candidates?status=pending'),
+  });
 
   useDidShow(() => {
     void journals.refetch();
     void suggestion.refetch();
     void tasks.refetch();
+    void memoryCandidates.refetch();
   });
 
   const focus = suggestion.data !== undefined && suggestion.data !== null && suggestion.data.status === 'pending'
@@ -103,6 +109,36 @@ export default function TodayPage() {
               <Text>去记录 ›</Text>
             </View>
           </View>
+        </View>
+
+        <View className="section-block">
+          <Text className="section-title">待确认的家庭记忆</Text>
+          {memoryCandidates.isLoading && memoryCandidates.data === undefined ? (
+            <View className="skeleton-stack">
+              <Skeleton height={44} />
+              <Skeleton height={44} />
+            </View>
+          ) : memoryCandidates.isError ? (
+            <ErrorBlock error={memoryCandidates.error} onRetry={() => void memoryCandidates.refetch()} />
+          ) : (memoryCandidates.data ?? []).length === 0 ? (
+            <View className="empty-note">暂无待确认的家庭记忆候选。</View>
+          ) : (
+            (memoryCandidates.data ?? []).slice(0, 3).map((candidate) => (
+              <View
+                key={candidate.id}
+                className="quiet-row"
+                onClick={() => Taro.navigateTo({ url: '/pages/memory/index' })}
+              >
+                <View className="quiet-row__main">
+                  <Text className="quiet-row__strong">{candidate.title}</Text>
+                  <Text className="quiet-row__small">{candidate.reason ?? '来自每日回顾'}</Text>
+                </View>
+                <View className="quiet-row__aside">
+                  <Text>去确认 ›</Text>
+                </View>
+              </View>
+            ))
+          )}
         </View>
 
         <View className="section-block">
