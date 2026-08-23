@@ -1,8 +1,19 @@
 import Taro from '@tarojs/taro';
 import type { Transport, TransportRequest, TransportResponse } from './transport';
 
-/** 开发者工具默认连本机 API；发布包通过该常量切换网关。 */
-export const API_BASE = process.env.TARO_ENV === 'h5' ? '/api/v1' : 'http://localhost:8080/api/v1';
+/**
+ * API 网关按环境配置（CEND-AUD-008）：发布包通过 TARO_APP_API_BASE 注入
+ * HTTPS 正式域名（微信后台需同步配置 request 合法域名）；未注入时回落
+ * 本机地址，仅供开发者工具本地调试。
+ */
+const CONFIGURED_BASE = process.env.TARO_APP_API_BASE ?? '';
+
+export const API_BASE =
+  process.env.TARO_ENV === 'h5'
+    ? '/api/v1'
+    : CONFIGURED_BASE !== ''
+      ? CONFIGURED_BASE
+      : 'http://localhost:8080/api/v1';
 
 const HEADER_RETRY_AFTER_KEYS = ['Retry-After', 'retry-after'];
 
