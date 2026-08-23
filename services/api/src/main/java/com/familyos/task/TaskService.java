@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -295,6 +296,15 @@ public class TaskService {
         if ("archived".equals(existing.status())) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "已归档任务不能更新状态");
         }
+        if ("done".equals(existing.status()) || "skipped".equals(existing.status())) {
+            // CEND-AUD-003 终态保护：只有 pending 可转入终态。同一终态重试幂等
+            // 返回既有结果（不覆盖反馈、不重复记事件）；反向终态变更是冲突。
+            if (existing.status().equals(status)) {
+                return existing;
+            }
+            throw new BusinessException(ErrorCode.TASK_TERMINAL_STATE,
+                    "done".equals(existing.status()) ? "任务已完成，不能改为跳过" : "任务已跳过，不能改为完成");
+        }
         Instant now = Instant.now(clock);
         FamilyTask updated = new FamilyTask(
                 existing.id(),
@@ -313,8 +323,18 @@ public class TaskService {
                 outcomeFeedback,
                 existing.createdAt(),
                 now);
-        syncSuggestionIfNeeded(updated, now);
-        FamilyTask savedTask = tasks.update(updated);
+        AiSuggestion suggestionSync = requireSuggestionForSync(updated);
+        Optional<FamilyTask> transitioned = tasks.finishFromPending(updated);
+        if (transitioned.isEmpty()) {
+            // 并发竞争下 CAS 未命中：按落库的当前状态裁决，同样幂等/冲突。
+            FamilyTask current = requireTask(familyId, id);
+            if (current.status().equals(status)) {
+                return current;
+            }
+            throw new BusinessException(ErrorCode.TASK_TERMINAL_STATE, "任务状态已被并发修改，请刷新后重试");
+        }
+        FamilyTask savedTask = transitioned.get();
+        syncSuggestion(suggestionSync, savedTask, now);
         recordEvent(familyId, actor,
                 "done".equals(status) ? "task.completed" : "task.skipped",
                 savedTask.id(),
@@ -331,11 +351,18 @@ public class TaskService {
         events.record(familyId, actor, eventType, "task", taskId, metadata);
     }
 
-    private void syncSuggestionIfNeeded(FamilyTask task, Instant now) {
+    /** CAS 前只校验来源建议存在；写入推迟到终态转换成功之后。 */
+    private AiSuggestion requireSuggestionForSync(FamilyTask task) {
         if (!"ai_suggestion".equals(task.sourceType()) || task.sourceId() == null) {
+            return null;
+        }
+        return requireSuggestion(task.familyId(), task.sourceId());
+    }
+
+    private void syncSuggestion(AiSuggestion source, FamilyTask task, Instant now) {
+        if (source == null) {
             return;
         }
-        AiSuggestion source = requireSuggestion(task.familyId(), task.sourceId());
         suggestions.save(new AiSuggestion(
                 source.id(),
                 source.familyId(),

@@ -110,6 +110,10 @@ class CEndPhase1IntegrationTest {
     @Test
     void joinLoginLoopAndMemberWhitelist() throws Exception {
         jakarta.servlet.http.Cookie ownerCookie = ownerLogin();
+        // CEND-AUD-002：可用性来源端点常驻注册，开启时返回 true。
+        mvc.perform(get("/api/v1/features").cookie(ownerCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cEndEnabled").value(true));
         Long memberId = createMember(ownerCookie, "白名单妈妈", "mother");
         String code = createInviteCode(ownerCookie, memberId);
 
@@ -328,6 +332,92 @@ class CEndPhase1IntegrationTest {
                 "SELECT EXISTS (SELECT 1 FROM family_activity_events WHERE metadata::text LIKE '%带娃%')",
                 Boolean.class);
         assertThat(hasContent).isFalse();
+    }
+
+    @Test
+    void taskTerminalStateProtection() throws Exception {
+        jakarta.servlet.http.Cookie ownerCookie = ownerLogin();
+        Long memberId = createMember(ownerCookie, "终态妈妈", "mother");
+        String token = joinMember(memberId, "terminal-mama");
+        MvcResult createResult = mvc.perform(post("/api/v1/tasks").header("familyos_token", token)
+                        .contentType("application/json")
+                        .content("{\"title\":\"带娃终态任务\",\"sourceType\":\"manual\"}"))
+                .andExpect(status().isOk()).andReturn();
+        long taskId = JSON.readTree(createResult.getResponse().getContentAsString()).get("id").asLong();
+
+        // 重复 complete：第二次幂等返回 200，且只有一次 task.completed 事件、反馈不被覆盖
+        mvc.perform(post("/api/v1/tasks/" + taskId + "/complete").header("familyos_token", token)
+                        .contentType("application/json")
+                        .content("{\"feedbackScore\":5,\"feedbackNote\":\"第一次\"}"))
+                .andExpect(status().isOk());
+        MvcResult repeat = mvc.perform(post("/api/v1/tasks/" + taskId + "/complete").header("familyos_token", token)
+                        .contentType("application/json")
+                        .content("{\"feedbackScore\":1,\"feedbackNote\":\"重试覆盖\"}"))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(JSON.readTree(repeat.getResponse().getContentAsString()).get("feedbackNote").asText())
+                .isEqualTo("第一次");
+        Integer completedEvents = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM family_activity_events WHERE entity_type = 'task' AND entity_id = '"
+                        + taskId + "' AND event_type = 'task.completed'",
+                Integer.class);
+        assertThat(completedEvents).isEqualTo(1);
+
+        // done → skip 是冲突，不再追加事件
+        mvc.perform(post("/api/v1/tasks/" + taskId + "/skip").header("familyos_token", token)
+                        .contentType("application/json")
+                        .content("{\"feedbackScore\":1}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("TASK_TERMINAL_STATE"));
+
+        // skip → complete 同样冲突
+        Long skipTaskId = JSON.readTree(mvc.perform(post("/api/v1/tasks").header("familyos_token", token)
+                        .contentType("application/json")
+                        .content("{\"title\":\"带娃跳过任务\",\"sourceType\":\"manual\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(post("/api/v1/tasks/" + skipTaskId + "/skip").header("familyos_token", token)
+                        .contentType("application/json").content("{\"feedbackScore\":2}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/tasks/" + skipTaskId + "/complete").header("familyos_token", token)
+                        .contentType("application/json").content("{\"feedbackScore\":4}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("TASK_TERMINAL_STATE"));
+
+        // 并发终态：complete 与 skip 同时竞争，恰好一个成功
+        Long raceTaskId = JSON.readTree(mvc.perform(post("/api/v1/tasks").header("familyos_token", token)
+                        .contentType("application/json")
+                        .content("{\"title\":\"带娃并发任务\",\"sourceType\":\"manual\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asLong();
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch start = new CountDownLatch(1);
+        Future<Integer> completeSide = pool.submit(() -> finishStatusLater(raceTaskId, "complete", token, start));
+        Future<Integer> skipSide = pool.submit(() -> finishStatusLater(raceTaskId, "skip", token, start));
+        start.countDown();
+        int completeStatus = completeSide.get(60, TimeUnit.SECONDS);
+        int skipStatus = skipSide.get(60, TimeUnit.SECONDS);
+        pool.shutdown();
+        assertThat(completeStatus == 200 ^ skipStatus == 200).isTrue();
+        Integer terminalEvents = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM family_activity_events WHERE entity_type = 'task' AND entity_id = '"
+                        + raceTaskId + "' AND event_type IN ('task.completed', 'task.skipped')",
+                Integer.class);
+        assertThat(terminalEvents).isEqualTo(1);
+    }
+
+    private int finishStatusLater(long taskId, String action, String token, CountDownLatch start) {
+        try {
+            start.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        try {
+            MvcResult result = mvc.perform(post("/api/v1/tasks/" + taskId + "/" + action)
+                            .header("familyos_token", token)
+                            .contentType("application/json").content("{\"feedbackScore\":3}"))
+                    .andReturn();
+            return result.getResponse().getStatus();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Test

@@ -113,7 +113,7 @@ class TaskServiceUnitTest {
         ArgumentCaptor<AiSuggestion> suggestionCaptor = ArgumentCaptor.forClass(AiSuggestion.class);
 
         when(tasks.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(existing));
-        when(tasks.update(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(tasks.finishFromPending(any())).thenAnswer(invocation -> Optional.of(invocation.getArgument(0)));
         when(suggestions.findById(30L)).thenReturn(Optional.of(source));
         when(suggestions.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -139,7 +139,7 @@ class TaskServiceUnitTest {
         ArgumentCaptor<AiSuggestion> suggestionCaptor = ArgumentCaptor.forClass(AiSuggestion.class);
 
         when(tasks.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(task("pending", "ai_suggestion", 30L)));
-        when(tasks.update(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(tasks.finishFromPending(any())).thenAnswer(invocation -> Optional.of(invocation.getArgument(0)));
         when(suggestions.findById(30L)).thenReturn(Optional.of(suggestion(30L)));
         when(suggestions.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -274,7 +274,7 @@ class TaskServiceUnitTest {
         TaskRepository tasks = mock(TaskRepository.class);
         TaskService service = service(tasks, members(), familyRepository(), mock(SuggestionRepository.class));
         when(tasks.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(task("pending", "manual", null)));
-        when(tasks.update(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(tasks.finishFromPending(any())).thenAnswer(invocation -> Optional.of(invocation.getArgument(0)));
         TaskOutcomeFeedback outcome = new TaskOutcomeFeedback(
                 "partly_helpful", "mixed", "needs_adjustment", "timing", "恢复快了一点");
 
@@ -291,7 +291,7 @@ class TaskServiceUnitTest {
         TaskRepository tasks = mock(TaskRepository.class);
         TaskService service = service(tasks, members(), familyRepository(), mock(SuggestionRepository.class));
         when(tasks.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(task("pending", "manual", null)));
-        when(tasks.update(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(tasks.finishFromPending(any())).thenAnswer(invocation -> Optional.of(invocation.getArgument(0)));
         TaskOutcomeFeedback outcome = new TaskOutcomeFeedback(null, null, null, "not_executed", "回家太晚");
 
         FamilyTask result = service.skip(1L, 10L, new TaskFeedbackRequest(null, "回家太晚", outcome));
@@ -300,6 +300,89 @@ class TaskServiceUnitTest {
         assertThat(result.feedbackScore()).isNull();
         assertThat(result.outcomeFeedback().helpfulness()).isNull();
         assertThat(result.outcomeFeedback().adjustmentReason()).isEqualTo("not_executed");
+    }
+
+    @Test
+    void repeatedCompleteIsIdempotentAndKeepsOriginalFeedback() {
+        TaskRepository tasks = mock(TaskRepository.class);
+        TaskService service = service(tasks, members(), familyRepository(), mock(SuggestionRepository.class));
+        FamilyTask done = finishedTask("done", 4, "第一次的反馈");
+        when(tasks.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(done));
+
+        FamilyTask result = service.complete(1L, 10L, new TaskFeedbackRequest(2, "第二次的反馈"));
+
+        assertThat(result).isSameAs(done);
+        assertThat(result.feedbackScore()).isEqualTo(4);
+        assertThat(result.feedbackNote()).isEqualTo("第一次的反馈");
+        verify(tasks, never()).finishFromPending(any());
+        verify(tasks, never()).update(any());
+    }
+
+    @Test
+    void repeatedSkipIsIdempotent() {
+        TaskRepository tasks = mock(TaskRepository.class);
+        TaskService service = service(tasks, members(), familyRepository(), mock(SuggestionRepository.class));
+        FamilyTask skipped = finishedTask("skipped", null, null);
+        when(tasks.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(skipped));
+
+        FamilyTask result = service.skip(1L, 10L, new TaskFeedbackRequest(1, "再跳一次"));
+
+        assertThat(result).isSameAs(skipped);
+        verify(tasks, never()).finishFromPending(any());
+    }
+
+    @Test
+    void completeAfterSkipConflicts() {
+        TaskRepository tasks = mock(TaskRepository.class);
+        TaskService service = service(tasks, members(), familyRepository(), mock(SuggestionRepository.class));
+        when(tasks.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(finishedTask("skipped", null, null)));
+
+        assertThatThrownBy(() -> service.complete(1L, 10L, new TaskFeedbackRequest(4, null)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("任务已跳过，不能改为完成");
+        verify(tasks, never()).finishFromPending(any());
+    }
+
+    @Test
+    void skipAfterDoneConflicts() {
+        TaskRepository tasks = mock(TaskRepository.class);
+        TaskService service = service(tasks, members(), familyRepository(), mock(SuggestionRepository.class));
+        when(tasks.findByIdAndFamilyId(10L, 1L)).thenReturn(Optional.of(finishedTask("done", 5, null)));
+
+        assertThatThrownBy(() -> service.skip(1L, 10L, new TaskFeedbackRequest(1, null)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("任务已完成，不能改为跳过");
+        verify(tasks, never()).finishFromPending(any());
+    }
+
+    @Test
+    void concurrentTerminalMissFallsBackToCurrentState() {
+        TaskRepository tasks = mock(TaskRepository.class);
+        TaskService service = service(tasks, members(), familyRepository(), mock(SuggestionRepository.class));
+        // CAS 未命中 + 当前已是同终态 → 幂等返回，不覆盖、不重复记事件
+        when(tasks.findByIdAndFamilyId(10L, 1L))
+                .thenReturn(Optional.of(task("pending", "manual", null)))
+                .thenReturn(Optional.of(finishedTask("done", 4, "赢家反馈")));
+        when(tasks.finishFromPending(any())).thenReturn(Optional.empty());
+
+        FamilyTask result = service.complete(1L, 10L, new TaskFeedbackRequest(2, "输家的反馈"));
+
+        assertThat(result.feedbackScore()).isEqualTo(4);
+        assertThat(result.feedbackNote()).isEqualTo("赢家反馈");
+    }
+
+    @Test
+    void concurrentTerminalMissWithOppositeStateConflicts() {
+        TaskRepository tasks = mock(TaskRepository.class);
+        TaskService service = service(tasks, members(), familyRepository(), mock(SuggestionRepository.class));
+        when(tasks.findByIdAndFamilyId(10L, 1L))
+                .thenReturn(Optional.of(task("pending", "manual", null)))
+                .thenReturn(Optional.of(finishedTask("skipped", null, null)));
+        when(tasks.finishFromPending(any())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.complete(1L, 10L, new TaskFeedbackRequest(4, null)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("任务状态已被并发修改，请刷新后重试");
     }
 
     private static TaskService service(
@@ -355,6 +438,27 @@ class TaskServiceUnitTest {
                 null,
                 createdAt,
                 createdAt);
+    }
+
+    private static FamilyTask finishedTask(String status, Integer feedbackScore, String feedbackNote) {
+        FamilyTask pending = task(status, "manual", null);
+        return new FamilyTask(
+                pending.id(),
+                pending.familyId(),
+                pending.title(),
+                pending.description(),
+                pending.assignedMemberId(),
+                pending.dueDate(),
+                pending.dueTime(),
+                status,
+                pending.sourceType(),
+                pending.sourceId(),
+                pending.sensitivityLevel(),
+                feedbackScore,
+                feedbackNote,
+                pending.outcomeFeedback(),
+                pending.createdAt(),
+                pending.createdAt());
     }
 
     private static AiSuggestion suggestion(Long id) {

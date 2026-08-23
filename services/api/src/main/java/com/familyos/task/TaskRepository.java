@@ -109,6 +109,37 @@ public class TaskRepository {
         return findById(task.id()).orElseThrow();
     }
 
+    /**
+     * 终态转换专用 compare-and-set：只有仍处于 pending 的行才会被更新。
+     * 返回 empty 表示并发竞争中未抢到（或行已被并发改变状态），调用方
+     * 需按当前状态裁决（CEND-AUD-003）。
+     */
+    public Optional<FamilyTask> finishFromPending(FamilyTask task) {
+        String sql = """
+                UPDATE family_tasks SET
+                  family_id = ?, title = ?, description = ?, assigned_member_id = ?,
+                  due_date = ?, due_time = ?, status = ?, source_type = ?, source_id = ?,
+                  sensitivity_level = ?, feedback_score = ?, feedback_note = ?, outcome_feedback = ?,
+                  created_at = ?, updated_at = ?
+                WHERE id = ? AND status = 'pending'
+                """;
+        int rows;
+        try {
+            rows = jdbc.update(con -> {
+                PreparedStatement ps = con.prepareStatement(sql);
+                bindMutableFields(ps, task);
+                ps.setLong(16, task.id());
+                return ps;
+            });
+        } catch (DuplicateKeyException e) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "这条建议已转为任务");
+        }
+        if (rows == 0) {
+            return Optional.empty();
+        }
+        return findById(task.id());
+    }
+
     public Optional<FamilyTask> findById(Long id) {
         return jdbc.query("SELECT * FROM family_tasks WHERE id = ?", rowMapper, id)
                 .stream()
