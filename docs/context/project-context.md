@@ -232,9 +232,11 @@ P1.15 增加了家庭时间线：
   判定 M2/M3 主体完成、M1/M4 部分完成、M5 未完成，并给出
   CEND-AUD-001~009 整改清单。代码侧整改（日期确定性、功能开关、
   任务终态保护、今日页候选区、历史筛选、429 冷却、转发头信任边界、
-  网关配置机制与页面级测试）已完成；等待 Owner 补充外部条件后继续：
-  Docker 环境执行 Testcontainers 与双开关走查、正式网关域名/合法域名/
-  可验收 AppID、微信开发者工具 W/V 验收与真实 `code2session` 验证。
+  网关配置机制与页面级测试）已完成；Docker 恢复后 Testcontainers、双开关
+  实机走查与 Owner/C 端冒烟已于 2026-08-24 通过，整改提交已合入
+  `main`（`e403df9`）。等待 Owner 补充外部条件后继续：正式网关域名/
+  合法域名/可验收 AppID、微信开发者工具 W/V 验收与真实
+  `code2session` 验证。
 - miniapp 自动化现为 16 个测试文件 80 个 vitest 用例（含关键页面状态
   测试），接入 `CI=true pnpm verify`；`scripts/c-end-smoke.sh`（C 端
   API 冒烟，`pnpm c-end:smoke`）待同一候选提交重新执行。

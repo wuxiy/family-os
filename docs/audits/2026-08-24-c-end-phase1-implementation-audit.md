@@ -33,9 +33,9 @@
   实测）、Owner 冒烟与 C 端 API 冒烟在同一候选提交通过。
 - Taro `build:weapp` 本轮编译成功（3.84s），审计快照中报告的
   `system-configuration` Rust 异常未复现，判定为本机工具链瞬时问题。
-- 仍待 Owner 补充外部条件：微信后台合法域名、可验收 AppID、真实
-  `code2session` 验证、微信开发者工具 W/V 验收（CEND-AUD-008）与
-  主线合入（CEND-AUD-009 收尾）。
+- 整改提交已合入主线（`main` 快进至 `e403df9`，2026-08-24）。仍待
+  Owner 补充外部条件：微信后台合法域名、可验收 AppID、真实
+  `code2session` 验证与微信开发者工具 W/V 验收（CEND-AUD-008）。
 
 ## 1. 总体结论
 
@@ -354,7 +354,7 @@ CI=true pnpm verify
 - [ ] 微信开发者工具 `GATE-05` 和视觉 `GATE-06` 完成并留存证据。（待 Owner 补充可验收 AppID 后执行）
 - [ ] 验收清单全部条目通过；没有以“代码就绪”代替 W/V 证据。（W/V 类条目待开发者工具走查）
 - [ ] 正式网关、合法域名和真实微信登录路径验证完成。（机制已就绪：`TARO_APP_API_BASE` 注入发布网关，`FAMILYOS_TRUSTED_PROXIES` 划定代理边界；实际域名/AppID/Secret 待 Owner 提供）
-- [ ] 文档状态、主线提交和验证记录相互一致。（文档已统一为“整改中，待验收”；主线合入与最终提交号待 Owner 执行）
+- [ ] 文档状态、主线提交和验证记录相互一致。（文档已统一为“整改中，待验收”；整改提交已合入 `main`（快进至 `e403df9`）；完整一致性以签收时的最终核对为准）
 
 签收人：__________
 
@@ -485,4 +485,6 @@ CI=true pnpm verify
 Expo/`apps/mobile` 残留（架构图、目录、Phase 5、技术清单统一为
 “长期可选独立原生端，非 C 端替代，需新 ADR”）；codebase-map 增补
 C 端新模块（useCooldown、ClientIpResolver、FeatureController）。
-待 Owner：代码审查、CI 与主线合入，回填最终提交号。
+主线合入：2026-08-24 `main` 快进至 `e403df9`（即通过全量
+`pnpm verify` 的提交）。后续验证记录以 `main` 为基线；签收时的最终
+提交号以届时 `main` HEAD 为准。

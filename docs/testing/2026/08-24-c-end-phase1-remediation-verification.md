@@ -3,8 +3,8 @@
 > 对象：`docs/audits/2026-08-24-c-end-phase1-implementation-audit.md`
 > 整改清单 CEND-AUD-001~009 的同日复验。
 >
-> 提交基线：`codex/release-gates-ai-reliability` 工作区（整改提交未合入
-> 主线，合入后需回填最终提交号）。
+> 提交基线：`e403df9`（`codex/release-gates-ai-reliability`，同日已快进
+> 合入 `origin/main`）。
 >
 > 环境：macOS（darwin 25.6.0 arm64）、OrbStack Docker（本轮已恢复）、
 > Postgres 17（docker compose）、JDK 21、Node 24 + pnpm 11。
