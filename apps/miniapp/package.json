@@ -16,7 +16,7 @@
   "browserslist": [
     "last 3 versions",
     "Android >= 4.1",
-    "ios >= 8"
+    "ios >= 14.5"
   ],
   "dependencies": {
     "@family-os/types": "workspace:*",
