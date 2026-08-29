@@ -919,3 +919,28 @@ textarea {
   font-size: $text-sm;
   line-height: 1.6;
 }
+
+// 适老字号缩放（CEND-UI-013）：app-root 注入 --font-scale（用户微信
+// 字体设置，默认 1，上限 1.25），仅放大标题与长文阅读类字号；其余
+// 维持设计 token 定值，保证版式稳定。
+.app-root {
+  .page-title {
+    font-size: calc(clamp(28px, 7vw, 34px) * var(--font-scale, 1));
+  }
+
+  .focus-block__title,
+  .focus-block h2,
+  .action-draft h2,
+  .action-draft__title {
+    font-size: calc(#{$text-lg} * var(--font-scale, 1));
+  }
+
+  .reading-copy,
+  .reflection,
+  .memory-copy,
+  .textarea--writing {
+    // 行高为无单位倍数，随字号自动缩放。
+    font-size: calc(17px * var(--font-scale, 1));
+  }
+}
+
