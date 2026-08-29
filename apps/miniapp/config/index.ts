@@ -29,7 +29,19 @@ export default defineConfig(async (merge) => {
         ignoreOrder: true,
       },
     },
-    h5: {},
+    h5: {
+      // CEND-UI-008：H5 默认 terser output.quote_keys=true 会把类私有字段
+      // 压成非法的 #"x" 语法（weapp 配置无此项）。关闭引号化即修复产物，
+      // 无需升级 Taro/SWC。
+      terser: {
+        config: {
+          output: {
+            quote_keys: false,
+            keep_quoted_props: false,
+          },
+        },
+      },
+    },
     alias: {
       '@': 'src',
     },
