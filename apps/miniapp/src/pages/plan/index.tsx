@@ -9,10 +9,10 @@ import { mergeTaskGroups, taskRowCaption } from '../../lib/tasks';
 import { useRequireSession } from '../../hooks/useAuth';
 import { SafeTop } from '../../components/NavBar';
 import Skeleton from '../../components/Skeleton';
-import FeedbackSheet from '../../components/FeedbackSheet';
+import FeedbackSheet, { type FeedbackAction } from '../../components/FeedbackSheet';
 import './index.scss';
 
-type PendingAction = { task: FamilyTask; action: 'complete' | 'skip' };
+type PendingAction = { task: FamilyTask };
 
 export default function PlanPage() {
   useRequireSession();
@@ -46,21 +46,22 @@ export default function PlanPage() {
     (task) => task.dueDate === null || task.dueDate >= today,
   );
 
-  async function submitFeedback(feedback: { feedbackScore: number; feedbackNote: string | null }) {
+  // FLOW-08 + CEND-UI-011：完成与跳过共用同一份反馈输入，动作在
+  // sheet 内决定；列表行不再常驻「跳过」。
+  async function submitFeedback(
+    feedback: { feedbackScore: number; feedbackNote: string | null },
+    action: FeedbackAction,
+  ) {
     if (pendingAction === null || submitting) {
       return;
     }
     setSubmitting(true);
     setBusyTaskId(pendingAction.task.id);
     try {
-      const path =
-        pendingAction.action === 'complete'
-          ? `/tasks/${pendingAction.task.id}/complete`
-          : `/tasks/${pendingAction.task.id}/skip`;
-      await api.post<FamilyTask>(path, feedback);
+      await api.post<FamilyTask>(`/tasks/${pendingAction.task.id}/${action}`, feedback);
       setPendingAction(null);
       await Taro.showToast({
-        title: pendingAction.action === 'complete' ? '已完成' : '已跳过',
+        title: action === 'complete' ? '已完成' : '已跳过',
         icon: 'none',
       });
       await queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -83,11 +84,14 @@ export default function PlanPage() {
       <View key={task.id} className="task-row-lite">
         <Text
           className={`check-control${busy ? ' check-control--disabled' : ''}`}
+          aria-role="button"
+          aria-label={`完成任务：${task.title}`}
+          aria-disabled={busy}
           onClick={() => {
             if (busy) {
               return;
             }
-            setPendingAction({ task, action: 'complete' });
+            setPendingAction({ task });
           }}
         >
           ○
@@ -96,17 +100,6 @@ export default function PlanPage() {
           <Text className="task-row__title">{task.title}</Text>
           <Text className="task-row__small">{taskRowCaption(task, today)}</Text>
         </View>
-        <Text
-          className="plan-skip"
-          onClick={() => {
-            if (busy) {
-              return;
-            }
-            setPendingAction({ task, action: 'skip' });
-          }}
-        >
-          跳过
-        </Text>
       </View>
     );
   }
@@ -131,7 +124,7 @@ export default function PlanPage() {
           ) : overdueTasks.isError ? (
             <View className="error-block">
               <Text className="error-block__message">逾期任务加载失败。</Text>
-              <Text className="text-link" onClick={() => void overdueTasks.refetch()}>
+              <Text className="text-link" aria-role="button" onClick={() => void overdueTasks.refetch()}>
                 重试
               </Text>
             </View>
@@ -153,7 +146,7 @@ export default function PlanPage() {
           ) : todayTasks.isError ? (
             <View className="error-block">
               <Text className="error-block__message">今日任务加载失败。</Text>
-              <Text className="text-link" onClick={() => void todayTasks.refetch()}>
+              <Text className="text-link" aria-role="button" onClick={() => void todayTasks.refetch()}>
                 重试
               </Text>
             </View>
@@ -167,9 +160,10 @@ export default function PlanPage() {
 
       {pendingAction !== null && (
         <FeedbackSheet
-          title={pendingAction.action === 'complete' ? '完成这项任务' : '跳过这项任务'}
+          title="这项行动完成得如何？"
           taskTitle={pendingAction.task.title}
-          submitLabel={pendingAction.action === 'complete' ? '确认完成' : '确认跳过'}
+          primaryLabel="完成任务"
+          secondaryLabel="跳过任务"
           submitting={submitting}
           onSubmit={submitFeedback}
           onCancel={() => setPendingAction(null)}

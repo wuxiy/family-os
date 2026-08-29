@@ -26,8 +26,13 @@
 .feedback-sheet__actions {
   display: flex;
   gap: $space-xs;
+  margin-bottom: $space-xs;
 
   .feedback-sheet__action {
     flex: 1;
   }
+}
+
+.feedback-sheet__cancel {
+  min-height: 40px;
 }

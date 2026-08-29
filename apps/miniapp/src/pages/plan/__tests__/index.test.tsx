@@ -109,6 +109,15 @@ describe('家庭计划页（CEND-AUD-007 关键页面状态）', () => {
     expect(screen.getByText('昨天的绘本')).toBeTruthy();
     expect(apiGet).toHaveBeenCalledWith('/tasks?scope=today');
     expect(apiGet).toHaveBeenCalledWith('/tasks?scope=overdue');
+
+    // CEND-UI-002：勾选控件对读屏播报完整操作对象；CEND-UI-011 后
+    // 行内不再有常驻「跳过」，跳过动作只出现在反馈 sheet 内。
+    // 页面先渲染逾期区再渲染今日区，因此第一行属于逾期的「昨天的绘本」。
+    const checks = screen.getAllByText('○');
+    expect(checks).toHaveLength(2);
+    expect(checks[0].getAttribute('aria-role')).toBe('button');
+    expect(checks[0].getAttribute('aria-label')).toBe('完成任务：昨天的绘本');
+    expect(checks[1].getAttribute('aria-label')).toBe('完成任务：晚饭后散步');
   });
 
   it('完成任务：反馈 sheet 收集 feedbackScore 后提交 complete', async () => {
@@ -123,15 +132,16 @@ describe('家庭计划页（CEND-AUD-007 关键页面状态）', () => {
     await screen.findByText('晚饭后散步');
 
     fireEvent.click(screen.getAllByText('○')[0]);
-    expect(await screen.findByText('完成这项任务')).toBeTruthy();
+    expect(await screen.findByText('这项行动完成得如何？')).toBeTruthy();
+    expect(screen.getByText('这项行动完成得如何？').closest('[aria-role="dialog"]')).not.toBeNull();
 
     fireEvent.click(screen.getByText('5'));
-    fireEvent.click(screen.getByText('确认完成'));
+    fireEvent.click(screen.getByText('完成任务'));
 
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/tasks/1/complete', { feedbackScore: 5, feedbackNote: null }));
   });
 
-  it('跳过任务：提交 skip 命令', async () => {
+  it('跳过任务：sheet 内提交 skip 命令（CEND-UI-011）', async () => {
     apiGet.mockImplementation((path: string) => {
       if (path === '/tasks?scope=today') {
         return Promise.resolve([task(3, '去公园', today)]);
@@ -142,11 +152,15 @@ describe('家庭计划页（CEND-AUD-007 关键页面状态）', () => {
     renderPage();
     await screen.findByText('去公园');
 
-    fireEvent.click(screen.getByText('跳过'));
-    expect(await screen.findByText('跳过这项任务')).toBeTruthy();
+    // 行内没有跳过入口，必须先打开反馈 sheet。
+    expect(screen.queryByText('跳过任务')).toBeNull();
+    fireEvent.click(screen.getByText('○'));
+    expect(await screen.findByText('这项行动完成得如何？')).toBeTruthy();
 
     fireEvent.click(screen.getByText('2'));
-    fireEvent.click(screen.getByText('确认跳过'));
+    const skip = screen.getByText('跳过任务');
+    expect(skip.getAttribute('aria-role')).toBe('button');
+    fireEvent.click(skip);
 
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/tasks/3/skip', { feedbackScore: 2, feedbackNote: null }));
   });
