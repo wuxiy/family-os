@@ -243,3 +243,26 @@ P1.15 增加了家庭时间线：
 - 阶段性实现差异（已记入验证记录）：tabBar 为 text-only（无 PNG 图标）；
   计划页仅显示待执行任务（member 白名单不含 completed 查询）；
   记录标签使用服务端枚举（育儿/伴侣/老人/冲突/记忆/健康/其他）。
+- 2026-08-26 UI 还原度审计归档于
+  `docs/audits/2026-08-26-c-end-phase1-ui-design-fidelity-audit.md`
+  （CEND-UI-001~013）。同日 PRODUCT.md 升级为 impeccable 新版产品记录。
+  整改于 2026-08-27 全部完成（除 CEND-UI-009 待 Owner 决策）：
+  - P1：001 分段/日条带回归原型白色滑块；002 全量读屏语义
+    （aria-role/label/checked/disabled、dialog/alertdialog 弹层）。
+  - P2：003 今日页分组标签安静化；004 时段问候+称呼；
+    005 记录页渐进展开摘要行（修复静态"已选择"文案）；
+    006 详情页中文日期；007 移除死文本"详情›"。
+  - P3 与工具链：008 H5 构建损坏根因为 Taro H5 默认
+    terser `output.quote_keys=true`，经项目配置覆盖修复并新增
+    `scripts/dist-syntax-gate.sh` 产物语法门槛（H5 13 / weapp 16 个 JS
+    全部通过）；010 重置登录态改长按页脚彩蛋；011 跳过并入反馈 sheet
+    双动作（行内常驻跳过移除，`FeedbackSheet` 契约改为
+    `onSubmit(feedback, action)`）；012 NavBar 不再渲染重复居中标题
+    （title 仅保留给读屏返回名）；013 新增 `--font-scale` 字号缩放
+    （微信 fontSizeSetting，上限 1.25），覆盖标题与长文阅读字号。
+  - vitest 80 → **83 用例**；lint/typecheck/test、双目标构建与
+    Impeccable 检测全部通过。CEND-UI-009 已于 2026-08-27 经 Owner
+    决策关闭：家内无 iOS ≤ 14 旧设备，支持底线 iOS ≥ 14.5
+    （browserslist 同步更新），真机验收矩阵见 CEND-AUD-008（至少一台
+    iOS ≥ 14.5 与一台 Android XWeb 真机，含读屏播报抽测）。UI 侧
+    审计项全部关闭，签收阻塞仅剩 CEND-AUD-008 外部条件。

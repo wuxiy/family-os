@@ -476,6 +476,10 @@ CI=true pnpm verify
 待 Owner 补充后执行：微信后台合法域名、可验收 AppID、真实
 `code2session` 验证（`FAMILYOS_WECHAT_FAKE_ENABLED=false`）、开发者
 工具全流程 W/V 验收（GATE-05/06）、截图与证据留存。
+真机验收矩阵（2026-08-27 Owner 确认，CEND-UI-009 关闭条件）：家内
+无 iOS ≤ 14 旧设备，支持底线 iOS ≥ 14.5（React Query v5 类私有字段
+要求）；真机抽测至少覆盖一台 iOS ≥ 14.5 设备与一台 Android XWeb
+设备，含读屏播报抽测（CEND-UI-002 整改项）。
 
 ### CEND-AUD-009 状态统一完成；主线合入待 Owner
 
