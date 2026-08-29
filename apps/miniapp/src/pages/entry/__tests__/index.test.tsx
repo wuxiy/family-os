@@ -122,6 +122,9 @@ describe('加入流程 429 冷却（CEND-AUD-005 / ERR-04）', () => {
 
     expect(screen.getByText('尝试次数过多，请 5 秒后再试。')).toBeTruthy();
     expect(screen.getByText('绑定家庭').className).toContain('button--disabled');
+    // CEND-UI-002：视觉禁用态同时向读屏播报。
+    expect(screen.getByText('绑定家庭').getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('微信登录').getAttribute('aria-role')).toBe('button');
 
     fireEvent.click(screen.getByText('绑定家庭'));
     await flush();
@@ -144,6 +147,7 @@ describe('加入流程 429 冷却（CEND-AUD-005 / ERR-04）', () => {
     });
     expect(screen.queryByText(/秒后再试/)).toBeNull();
     expect(screen.getByText('绑定家庭').className).not.toContain('button--disabled');
+    expect(screen.getByText('绑定家庭').getAttribute('aria-disabled')).toBe('false');
 
     fireEvent.click(screen.getByText('绑定家庭'));
     await flush();

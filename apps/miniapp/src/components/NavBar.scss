@@ -34,15 +34,3 @@
   line-height: 1;
   color: $color-ink;
 }
-
-.nav-bar__title {
-  flex: 1;
-  min-width: 0;
-  text-align: center;
-  font-size: $text-base;
-  font-weight: 700;
-  color: $color-ink;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}

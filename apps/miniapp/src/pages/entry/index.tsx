@@ -97,12 +97,14 @@ export default function EntryPage() {
         <View className="entry-screen__body">
           <Text
             className={`button button--primary button--wide${loginState === 'loading' ? ' button--disabled' : ''}`}
+            aria-role="button"
+            aria-disabled={loginState === 'loading'}
             onClick={loginState === 'loading' ? undefined : wechatLogin}
           >
             {loginState === 'loading' ? '登录中' : '微信登录'}
           </Text>
           {!joinOpen && (
-            <Text className="text-link text-link--center" onClick={() => setJoinOpen(true)}>
+            <Text className="text-link text-link--center" aria-role="button" onClick={() => setJoinOpen(true)}>
               使用家庭邀请码加入
             </Text>
           )}
@@ -115,6 +117,7 @@ export default function EntryPage() {
                   value={inviteCode}
                   maxlength={8}
                   placeholder="由家庭 Owner 在 Web 端生成"
+                  aria-label="家庭邀请码"
                   onInput={(event) => setInviteCode(normalizeInviteCode(event.detail.value))}
                 />
                 <Text className="entry-join__helper">邀请码 24 小时内有效，只能使用一次</Text>
@@ -123,6 +126,8 @@ export default function EntryPage() {
                 className={`button button--secondary button--wide${
                   joining || cooldown.remainingSeconds > 0 || inviteCode.length !== 8 ? ' button--disabled' : ''
                 }`}
+                aria-role="button"
+                aria-disabled={joining || cooldown.remainingSeconds > 0 || inviteCode.length !== 8}
                 onClick={join}
               >
                 {joining ? '加入中' : '绑定家庭'}
@@ -134,17 +139,17 @@ export default function EntryPage() {
           ) : (
             error !== '' && <Text className="entry-join__error">{error}</Text>
           )}
-          <Text
-            className="text-link text-link--center"
-            onClick={() => {
-              clearToken();
-              setError('');
-            }}
-          >
-            重置本地登录状态
-          </Text>
         </View>
-        <Text className="entry-screen__foot">家庭数据保持私密；云端 AI 由你决定是否开启。</Text>
+        {/* CEND-UI-010：本地登录态重置降为长按彩蛋，调试能力不再常驻首屏。 */}
+        <Text
+          className="entry-screen__foot"
+          onLongPress={() => {
+            clearToken();
+            setError('');
+          }}
+        >
+          家庭数据保持私密；云端 AI 由你决定是否开启。
+        </Text>
       </View>
     </View>
   );
