@@ -105,7 +105,7 @@ export default function DailyReviewPage() {
         ) : view.isError ? (
           <View className="error-block">
             <Text className="error-block__message">回顾加载失败，请稍后重试。</Text>
-            <Text className="text-link" onClick={() => void view.refetch()}>
+            <Text className="text-link" aria-role="button" onClick={() => void view.refetch()}>
               重试
             </Text>
           </View>
@@ -122,7 +122,12 @@ export default function DailyReviewPage() {
               <>
                 <Text className="review-generate__copy">今天还没有生成回顾。</Text>
                 {generateError !== '' && <Text className="review-generate__error">{generateError}</Text>}
-                <Text className="button button--primary button--wide" onClick={generate}>
+                <Text
+                  className="button button--primary button--wide"
+                  aria-role="button"
+                  aria-disabled={generating}
+                  onClick={generate}
+                >
                   生成今日回顾
                 </Text>
               </>
@@ -146,6 +151,11 @@ export default function DailyReviewPage() {
                 )}
                 <Text
                   className={`button button--primary button--wide${confirming ? ' button--disabled' : ''}`}
+                  aria-role="button"
+                  aria-label={suggestion.suggestedWords !== null && suggestion.suggestedWords !== ''
+                    ? `确认行动：${suggestion.title}`
+                    : undefined}
+                  aria-disabled={confirming}
                   onClick={confirmAction}
                 >
                   {confirming ? '确认中' : '确认行动'}
@@ -161,6 +171,7 @@ export default function DailyReviewPage() {
 
             <View
               className="summary-row"
+              aria-role="button"
               onClick={() => Taro.navigateTo({ url: '/pages/memory/index' })}
             >
               <Text>{pendingCandidates.length > 0 ? `${pendingCandidates.length} 条记忆候选` : '记忆候选'}</Text>

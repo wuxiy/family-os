@@ -4,7 +4,7 @@ import { Text, Textarea, View } from '@tarojs/components';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DailyJournal, FamilyMember } from '@family-os/types';
 import { api, ApiException } from '../../lib/api-client';
-import { timeLabel } from '../../lib/date';
+import { formatChineseDate, timeLabel } from '../../lib/date';
 import { canModifyJournal, deriveJournalTitle } from '../../lib/journal';
 import { useRequireSession, useSessionMe } from '../../hooks/useAuth';
 import NavBar from '../../components/NavBar';
@@ -115,7 +115,7 @@ export default function RecordDetailPage() {
         <NavBar title="记录详情" />
         <View className="page-pad">
           <View className="empty-note">记录不存在或已被删除。</View>
-          <Text className="text-link" onClick={() => void Taro.navigateBack({ delta: 1 })}>
+          <Text className="text-link" aria-role="button" onClick={() => void Taro.navigateBack({ delta: 1 })}>
             返回记录列表
           </Text>
         </View>
@@ -140,7 +140,7 @@ export default function RecordDetailPage() {
                 ? '当前家庭成员身份无权查看该记录。'
                 : '记录加载失败，请稍后重试。'}
             </Text>
-            <Text className="text-link" onClick={() => void journal.refetch()}>
+            <Text className="text-link" aria-role="button" onClick={() => void journal.refetch()}>
               重试
             </Text>
           </View>
@@ -148,7 +148,7 @@ export default function RecordDetailPage() {
           <>
             <View className="page-head">
               <Text className="page-head__eyeline">
-                {data.journalDate} · {timeLabel(data.createdAt)}
+                {formatChineseDate(data.journalDate)} · {timeLabel(data.createdAt)}
               </Text>
               <Text className="page-title detail-title">{deriveJournalTitle(data.content)}</Text>
               <Text className="detail-meta">
@@ -166,14 +166,20 @@ export default function RecordDetailPage() {
                   onInput={(event) => setEditContent(event.detail.value)}
                 />
                 <View className="detail-edit__actions">
-                  <Text className="button button--secondary detail-edit__action" onClick={() => {
-                    setEditContent(data.content);
-                    setEditing(false);
-                  }}>
+                  <Text
+                    className="button button--secondary detail-edit__action"
+                    aria-role="button"
+                    onClick={() => {
+                      setEditContent(data.content);
+                      setEditing(false);
+                    }}
+                  >
                     取消
                   </Text>
                   <Text
                     className={`button button--primary detail-edit__action${saving || editContent.trim() === '' ? ' button--disabled' : ''}`}
+                    aria-role="button"
+                    aria-disabled={saving || editContent.trim() === ''}
                     onClick={saveEdit}
                   >
                     {saving ? '保存中' : '保存修改'}
@@ -195,22 +201,22 @@ export default function RecordDetailPage() {
                     {(data.involvedMemberIds ?? []).map(memberName).filter((name) => name !== '').join('、') || '未选择成员'} ·{' '}
                     {(data.tags ?? []).join(' · ') || '无标签'} · 家庭可见
                   </Text>
-                  <Text className="summary-row__value">详情</Text>
                 </View>
 
                 <View className="single-action">
                   <Text
                     className="button button--primary button--wide"
+                    aria-role="button"
                     onClick={() => Taro.navigateTo({ url: `/pages/daily-review/index?date=${data.journalDate}` })}
                   >
                     查看今日回顾
                   </Text>
                   {mine && (
                     <View className="detail-own-actions">
-                      <Text className="text-link" onClick={() => setEditing(true)}>
+                      <Text className="text-link" aria-role="button" onClick={() => setEditing(true)}>
                         编辑记录
                       </Text>
-                      <Text className="text-link detail-own-delete" onClick={() => setConfirmDelete(true)}>
+                      <Text className="text-link detail-own-delete" aria-role="button" onClick={() => setConfirmDelete(true)}>
                         删除
                       </Text>
                     </View>

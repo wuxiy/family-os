@@ -18,6 +18,18 @@ export function formatChineseDate(iso: string): string {
   return `${month} 月 ${day} 日 · 星期${weekday}`;
 }
 
+/** 今日页问候语（设计 02「晚上好，爸爸」）：按时段选择称呼前缀。 */
+export function daypartGreeting(now = new Date()): string {
+  const hour = now.getHours();
+  if (hour < 12) {
+    return '早上好';
+  }
+  if (hour < 18) {
+    return '下午好';
+  }
+  return '晚上好';
+}
+
 /** 时刻标签：ISO 时间字符串 → HH:mm；解析失败返回空串。 */
 export function timeLabel(isoDateTime: string | null | undefined): string {
   if (!isoDateTime) {

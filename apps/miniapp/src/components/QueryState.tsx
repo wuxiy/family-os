@@ -55,7 +55,7 @@ export function ErrorBlock({ error, onRetry }: { error: unknown; onRetry: () => 
         {forbidden ? '当前家庭成员身份无权查看该内容。' : message}
       </Text>
       {!forbidden && (
-        <Text className="text-link" onClick={onRetry}>
+        <Text className="text-link" aria-role="button" onClick={onRetry}>
           重试
         </Text>
       )}

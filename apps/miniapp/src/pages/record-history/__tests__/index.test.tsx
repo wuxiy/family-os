@@ -124,11 +124,14 @@ describe('记录历史页（CEND-AUD-004）', () => {
     renderPage();
     await screen.findByText('孩子主动收拾了积木');
 
+    // CEND-UI-002：分段作为单选控件播报选中状态。
+    expect(screen.getByText('30 天').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(screen.getByText('7 天'));
 
     await waitFor(() =>
       expect(apiGet).toHaveBeenCalledWith(`/journals?from=${addDaysIso(today, -6)}&to=${today}`));
     expect(await screen.findByText('孩子主动收拾了积木')).toBeTruthy();
+    expect(screen.getByText('7 天').getAttribute('aria-checked')).toBe('true');
   });
 
   it('recent-days 失败只影响日条，列表照常渲染', async () => {

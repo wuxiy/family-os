@@ -97,6 +97,9 @@ describe('记忆候选页（CEND-AUD-007 关键页面状态）', () => {
 
     expect(await screen.findByText('孩子第一次自己睡整夜')).toBeTruthy();
     expect(screen.getByText(/普通候选/).textContent).toContain('家庭可见');
+    // CEND-UI-002：决策双钮向读屏播报角色与可用状态。
+    expect(screen.getByText('确认保存').getAttribute('aria-role')).toBe('button');
+    expect(screen.getByText('暂不保存').getAttribute('aria-disabled')).toBe('false');
 
     fireEvent.click(screen.getByText('确认保存'));
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/memory-candidates/9/confirm', { confirmSensitive: false }));
@@ -109,6 +112,7 @@ describe('记忆候选页（CEND-AUD-007 关键页面状态）', () => {
 
     fireEvent.click(screen.getByText('确认保存'));
     expect(await screen.findByText('确认保存敏感记忆？')).toBeTruthy();
+    expect(screen.getByText('确认保存敏感记忆？').closest('[aria-role="alertdialog"]')).not.toBeNull();
 
     fireEvent.click(screen.getByText('取消'));
     expect(apiPost).not.toHaveBeenCalled();

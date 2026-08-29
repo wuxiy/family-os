@@ -182,11 +182,38 @@ describe('快速记录页（CEND-AUD-007 关键页面状态）', () => {
     await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1));
   });
 
+  it('次要选择默认折叠为摘要行，点开可编辑并可收起（CEND-UI-005）', async () => {
+    apiPost.mockResolvedValue({} as DailyJournal);
+    renderPage();
+
+    // 成员查询已就绪但 chips 保持折叠。
+    await screen.findByText('调整 ›');
+    expect(screen.queryByText('涉及成员')).toBeNull();
+    expect(screen.queryByText('标签与情绪')).toBeNull();
+    const toggleRow = screen.getByText('调整 ›').closest('[aria-role="button"]');
+    expect(toggleRow?.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText('未选择成员')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('调整 ›'));
+    expect(screen.getByText('涉及成员')).toBeTruthy();
+    expect(screen.getByText('标签与情绪')).toBeTruthy();
+    expect(screen.getByText('收起').closest('[aria-role="button"]')?.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(screen.getByText('收起'));
+    expect(screen.queryByText('标签与情绪')).toBeNull();
+  });
+
   it('单条 AI 开关切换并随保存提交', async () => {
     apiPost.mockResolvedValue({} as DailyJournal);
     renderPage();
 
+    // CEND-UI-002：开关与选择 chips 播报角色、状态和动作语义。
+    const toggle = screen.getByText('关闭');
+    expect(toggle.getAttribute('aria-role')).toBe('button');
+    expect(toggle.getAttribute('aria-label')).toBe('关闭本条记录的 AI 分析');
+
     fireEvent.click(screen.getByText('关闭'));
+    expect(screen.getByText('开启').getAttribute('aria-label')).toBe('开启本条记录的 AI 分析');
     typeContent('关闭 AI 的记录');
     fireEvent.click(screen.getByText('保存记录'));
 

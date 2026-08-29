@@ -54,7 +54,7 @@ export default function ProfilePage() {
         ) : me.isError ? (
           <View className="error-block">
             <Text className="error-block__message">身份信息加载失败，请稍后重试。</Text>
-            <Text className="text-link" onClick={() => void me.refetch()}>
+            <Text className="text-link" aria-role="button" onClick={() => void me.refetch()}>
               重试
             </Text>
           </View>
@@ -71,21 +71,33 @@ export default function ProfilePage() {
             </View>
 
             <View className="settings-list">
-              <View className="settings-row" onClick={() => Taro.navigateTo({ url: '/pages/settings/index?section=home' })}>
+              <View
+                className="settings-row"
+                aria-role="button"
+                onClick={() => Taro.navigateTo({ url: '/pages/settings/index?section=home' })}
+              >
                 <View className="settings-row__main">
                   <Text className="settings-row__strong">家庭</Text>
                   <Text className="settings-row__small">成员与家庭档案（只读）</Text>
                 </View>
                 <Text className="settings-row__aside">›</Text>
               </View>
-              <View className="settings-row" onClick={() => Taro.navigateTo({ url: '/pages/settings/index?section=privacy' })}>
+              <View
+                className="settings-row"
+                aria-role="button"
+                onClick={() => Taro.navigateTo({ url: '/pages/settings/index?section=privacy' })}
+              >
                 <View className="settings-row__main">
                   <Text className="settings-row__strong">隐私与 AI</Text>
                   <Text className="settings-row__small">云端 AI 状态 · 单条记录可关闭</Text>
                 </View>
                 <Text className="settings-row__aside">›</Text>
               </View>
-              <View className="settings-row" onClick={() => Taro.navigateTo({ url: '/pages/settings/index?section=account' })}>
+              <View
+                className="settings-row"
+                aria-role="button"
+                onClick={() => Taro.navigateTo({ url: '/pages/settings/index?section=account' })}
+              >
                 <View className="settings-row__main">
                   <Text className="settings-row__strong">数据与账户</Text>
                   <Text className="settings-row__small">登录身份与退出</Text>
@@ -95,7 +107,11 @@ export default function ProfilePage() {
             </View>
 
             <View className="profile-logout">
-              <Text className="button button--secondary button--wide" onClick={() => setLogoutOpen(true)}>
+              <Text
+                className="button button--secondary button--wide"
+                aria-role="button"
+                onClick={() => setLogoutOpen(true)}
+              >
                 退出登录
               </Text>
             </View>

@@ -147,6 +147,12 @@ describe('每日回顾页（CEND-AUD-007 关键页面状态）', () => {
     expect(screen.getByText('睡前节奏偏晚')).toBeTruthy();
     expect(screen.getByText(/DeepSeek · deepseek-chat/)).toBeTruthy();
     expect(screen.getByText('确认行动')).toBeTruthy();
+
+    // CEND-UI-002：行动草稿的确认按钮向读屏播报操作对象。
+    const confirm = screen.getByText('确认行动');
+    expect(confirm.getAttribute('aria-role')).toBe('button');
+    const suggestionTitle = populatedView.suggestion?.title ?? '';
+    expect(confirm.getAttribute('aria-label')).toContain(suggestionTitle);
   });
 
   it('确认行动：先建任务草稿再建任务', async () => {

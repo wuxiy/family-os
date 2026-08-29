@@ -5,26 +5,34 @@
   gap: $space-sm;
 }
 
+// 分段控件回归 v0.2 原型 .segment：纸面轨道 + 白色浮起滑块，
+// 不用墨色填充（CEND-UI-001）。
 .segment-row {
   display: flex;
-  gap: $space-2xs;
+  gap: $space-3xs;
+  padding: $space-2xs;
+  border-radius: $radius-md;
+  background: $color-paper-2;
   margin-bottom: $space-sm;
 }
 
 .segment-row__item {
   flex: 1;
-  padding: $space-3xs 0;
-  border-radius: $radius-pill;
-  background: $color-paper-2;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  background: transparent;
   color: $color-muted;
   font-size: $text-sm;
-  text-align: center;
+  font-weight: 650;
 }
 
 .segment-row__item--active {
-  background: $color-ink;
-  color: #ffffff;
-  font-weight: 600;
+  background: $color-surface;
+  color: $color-ink;
+  box-shadow: 0 1px 3px $color-shadow;
 }
 
 .day-strip {
@@ -46,9 +54,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+// 有记录的日子用品牌绿的柔和态做状态标（设计结论 #4：绿色只用于少量状态）。
 .day-strip__cell--on {
-  background: $color-ink;
-  color: #ffffff;
+  background: $color-accent-soft;
+  color: $color-accent-strong;
+  font-weight: 600;
 }
 
 .error-inline {

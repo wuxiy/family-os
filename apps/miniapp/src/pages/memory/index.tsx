@@ -120,7 +120,7 @@ export default function MemoryPage() {
         ) : candidates.isError ? (
           <View className="error-block">
             <Text className="error-block__message">记忆候选加载失败，请稍后重试。</Text>
-            <Text className="text-link" onClick={() => void candidates.refetch()}>
+            <Text className="text-link" aria-role="button" onClick={() => void candidates.refetch()}>
               重试
             </Text>
           </View>
@@ -150,6 +150,7 @@ export default function MemoryPage() {
                 <View className="memory-edit__actions">
                   <Text
                     className="button button--secondary memory-edit__action"
+                    aria-role="button"
                     onClick={() => {
                       setEditTitle(current.title);
                       setEditContent(current.content);
@@ -160,6 +161,8 @@ export default function MemoryPage() {
                   </Text>
                   <Text
                     className={`button button--primary memory-edit__action${confirmDisabled ? ' button--disabled' : ''}`}
+                    aria-role="button"
+                    aria-disabled={confirmDisabled}
                     onClick={saveEdit}
                   >
                     保存修改
@@ -175,19 +178,23 @@ export default function MemoryPage() {
                   {sensitive ? '敏感候选 · 需要二次确认' : '普通候选 · 家庭可见'}
                   {current.reason !== null ? ` · ${current.reason}` : ''}
                 </Text>
-                <Text className="text-link" onClick={startEdit}>
+                <Text className="text-link" aria-role="button" onClick={startEdit}>
                   编辑内容
                 </Text>
                 {error !== '' && <Text className="memory-error">{error}</Text>}
                 <View className="decision-dock">
                   <Text
                     className={`button button--secondary${busyId !== null ? ' button--disabled' : ''}`}
+                    aria-role="button"
+                    aria-disabled={busyId !== null}
                     onClick={() => reject(current)}
                   >
                     暂不保存
                   </Text>
                   <Text
                     className={`button button--primary${busyId !== null ? ' button--disabled' : ''}`}
+                    aria-role="button"
+                    aria-disabled={busyId !== null}
                     onClick={() => {
                       if (sensitive) {
                         setSensitiveConfirm(current);

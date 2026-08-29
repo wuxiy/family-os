@@ -63,7 +63,7 @@ export default function SettingsPage() {
             ) : members.isError ? (
               <View className="error-block">
                 <Text className="error-block__message">成员列表加载失败。</Text>
-                <Text className="text-link" onClick={() => void members.refetch()}>
+                <Text className="text-link" aria-role="button" onClick={() => void members.refetch()}>
                   重试
                 </Text>
               </View>
@@ -93,7 +93,7 @@ export default function SettingsPage() {
             ) : aiStatus.isError ? (
               <View className="error-block">
                 <Text className="error-block__message">AI 状态暂不可用，无法确认当前配置。</Text>
-                <Text className="text-link" onClick={() => void aiStatus.refetch()}>
+                <Text className="text-link" aria-role="button" onClick={() => void aiStatus.refetch()}>
                   重试
                 </Text>
               </View>
@@ -148,6 +148,7 @@ export default function SettingsPage() {
             <Text className="privacy-copy">完整数据导出和全量删除由 Owner 在 Web 管理端操作。</Text>
             <Text
               className="text-link"
+              aria-role="button"
               onClick={() => Taro.switchTab({ url: '/pages/profile/index' })}
             >
               返回我的页进行退出

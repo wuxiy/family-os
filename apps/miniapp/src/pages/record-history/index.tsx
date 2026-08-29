@@ -47,11 +47,13 @@ export default function RecordHistoryPage() {
           <Text className="page-lead">按日回看家庭里真实发生的事。</Text>
         </View>
 
-        <View className="segment-row">
+        <View className="segment-row" aria-role="radiogroup">
           {SEGMENTS.map((segment) => (
             <Text
               key={segment.days}
               className={`segment-row__item${segment.days === days ? ' segment-row__item--active' : ''}`}
+              aria-role="radio"
+              aria-checked={segment.days === days}
               onClick={() => setDays(segment.days)}
             >
               {segment.label}
@@ -65,7 +67,7 @@ export default function RecordHistoryPage() {
           ) : dayStatuses.isError ? (
             <View className="error-inline">
               <Text className="error-inline__message">最近记录日历加载失败。</Text>
-              <Text className="text-link" onClick={() => void dayStatuses.refetch()}>
+              <Text className="text-link" aria-role="button" onClick={() => void dayStatuses.refetch()}>
                 重试
               </Text>
             </View>
@@ -91,7 +93,7 @@ export default function RecordHistoryPage() {
         ) : journals.isError ? (
           <View className="error-block">
             <Text className="error-block__message">记录加载失败，请稍后重试。</Text>
-            <Text className="text-link" onClick={() => void journals.refetch()}>
+            <Text className="text-link" aria-role="button" onClick={() => void journals.refetch()}>
               重试
             </Text>
           </View>
@@ -105,6 +107,7 @@ export default function RecordHistoryPage() {
                 <View
                   key={journal.id}
                   className="journal-row"
+                  aria-role="button"
                   onClick={() => Taro.navigateTo({ url: `/pages/record-detail/index?id=${journal.id}` })}
                 >
                   <Text className="journal-row__time">{timeLabel(journal.createdAt)}</Text>

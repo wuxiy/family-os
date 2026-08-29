@@ -3,8 +3,8 @@ import { Text, View } from '@tarojs/components';
 import { useQuery } from '@tanstack/react-query';
 import type { AiSuggestion, DailyJournal, FamilyTask, MemoryCandidate } from '@family-os/types';
 import { api } from '../../lib/api-client';
-import { formatChineseDate, todayIso } from '../../lib/date';
-import { useRequireSession } from '../../hooks/useAuth';
+import { daypartGreeting, formatChineseDate, todayIso } from '../../lib/date';
+import { useRequireSession, useSessionMe } from '../../hooks/useAuth';
 import { SafeTop } from '../../components/NavBar';
 import Skeleton from '../../components/Skeleton';
 import { ErrorBlock } from '../../components/QueryState';
@@ -13,6 +13,7 @@ import './index.scss';
 export default function TodayPage() {
   useRequireSession();
   const today = todayIso();
+  const me = useSessionMe();
 
   const journals = useQuery<DailyJournal[]>({
     queryKey: ['journals', today],
@@ -50,7 +51,10 @@ export default function TodayPage() {
       <View className="page-pad">
         <View className="page-head">
           <Text className="page-head__eyeline">{formatChineseDate(today)}</Text>
-          <Text className="page-title">今日</Text>
+          {/* 设计 02：时段问候 + 称呼（「晚上好，爸爸」）；身份未就绪时先不称呼。 */}
+          <Text className="page-title">
+            {me.data !== undefined ? `${daypartGreeting()}，${me.data.member.displayName}` : daypartGreeting()}
+          </Text>
         </View>
 
         <View className="section-block">
@@ -69,7 +73,12 @@ export default function TodayPage() {
               {focus.suggestedWords !== null && focus.suggestedWords !== '' && (
                 <Text className="focus-block__copy">{focus.suggestedWords}</Text>
               )}
-              <Text className="button button--primary" onClick={() => Taro.switchTab({ url: '/pages/plan/index' })}>
+              <Text
+                className="button button--primary"
+                aria-role="button"
+                aria-label={`完成后反馈：${focus.title}`}
+                onClick={() => Taro.switchTab({ url: '/pages/plan/index' })}
+              >
                 完成后反馈
               </Text>
             </View>
@@ -89,6 +98,8 @@ export default function TodayPage() {
           ) : (
             <View
               className="quiet-row"
+              aria-role="button"
+              aria-label={`查看记录，今天 ${(journals.data ?? []).length} 条家庭记录`}
               onClick={() => Taro.navigateTo({ url: '/pages/record-history/index' })}
             >
               <View className="quiet-row__main">
@@ -100,7 +111,11 @@ export default function TodayPage() {
               </View>
             </View>
           )}
-          <View className="quiet-row" onClick={() => Taro.switchTab({ url: '/pages/record-edit/index' })}>
+          <View
+            className="quiet-row"
+            aria-role="button"
+            onClick={() => Taro.switchTab({ url: '/pages/record-edit/index' })}
+          >
             <View className="quiet-row__main">
               <Text className="quiet-row__strong">继续记录</Text>
               <Text className="quiet-row__small">写下今天发生的另一件事</Text>
@@ -112,7 +127,7 @@ export default function TodayPage() {
         </View>
 
         <View className="section-block">
-          <Text className="section-title">待确认的家庭记忆</Text>
+          <Text className="block-label">待确认的家庭记忆</Text>
           {memoryCandidates.isLoading && memoryCandidates.data === undefined ? (
             <View className="skeleton-stack">
               <Skeleton height={44} />
@@ -127,6 +142,8 @@ export default function TodayPage() {
               <View
                 key={candidate.id}
                 className="quiet-row"
+                aria-role="button"
+                aria-label={`确认记忆候选：${candidate.title}`}
                 onClick={() => Taro.navigateTo({ url: '/pages/memory/index' })}
               >
                 <View className="quiet-row__main">
@@ -142,7 +159,7 @@ export default function TodayPage() {
         </View>
 
         <View className="section-block">
-          <Text className="section-title">接下来 · {pendingTasks.length} 项</Text>
+          <Text className="block-label">接下来 · {pendingTasks.length} 项</Text>
           {tasks.isLoading && tasks.data === undefined ? (
             <View className="skeleton-stack">
               <Skeleton height={44} />
@@ -157,6 +174,7 @@ export default function TodayPage() {
               <View
                 key={task.id}
                 className="quiet-row"
+                aria-role="button"
                 onClick={() => Taro.switchTab({ url: '/pages/plan/index' })}
               >
                 <View className="quiet-row__main">

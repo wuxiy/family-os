@@ -20,6 +20,14 @@
   gap: $space-sm;
 }
 
+// 分组标签：与记录历史的 journal-group__title 同语言（muted 小字），
+// 不用加粗 section-title，维持「留白分层」的设计结论 #3（CEND-UI-003）。
+.block-label {
+  color: $color-muted;
+  font-size: $text-sm;
+  font-weight: 600;
+}
+
 .focus-block__title {
   max-width: 16ch;
   font-size: $text-lg;

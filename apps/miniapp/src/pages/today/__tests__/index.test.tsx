@@ -40,7 +40,15 @@ vi.mock('../../../lib/api-client', () => ({
   },
 }));
 
-vi.mock('../../../hooks/useAuth', () => ({ useRequireSession: () => undefined }));
+vi.mock('../../../hooks/useAuth', async () => {
+  const { useQuery } = await import('@tanstack/react-query');
+  return {
+    useRequireSession: () => undefined,
+    // 今日页问候需要身份（CEND-UI-004）；与真实 hook 同一 queryKey。
+    useSessionMe: () =>
+      useQuery({ queryKey: ['c-me'], queryFn: () => apiGet('/c/auth/me') }),
+  };
+});
 
 import TodayPage from '../index';
 
@@ -107,6 +115,13 @@ function respondWith(overrides: Record<string, () => Promise<unknown>> = {}) {
     if (path.startsWith('/journals')) {
       return Promise.resolve([] as DailyJournal[]);
     }
+    if (path.startsWith('/c/auth/me')) {
+      return Promise.resolve({
+        member: { accountId: 1, memberId: 1, displayName: '爸爸', role: 'father', familyId: 1 },
+        family: { id: 1, name: '我们的家', timezone: 'Asia/Shanghai' },
+        identities: [],
+      });
+    }
     if (path.startsWith('/memory-candidates')) {
       const handler = overrides['/memory-candidates'];
       if (handler) {
@@ -145,6 +160,33 @@ describe('今日页（CEND-AUD-004）', () => {
     expect(await screen.findByText('晚饭后散步')).toBeTruthy();
     expect(await screen.findByText('孩子第一次自己睡整夜')).toBeTruthy();
     expect(screen.getByText('去确认 ›')).toBeTruthy();
+  });
+
+  it('读屏语义：主操作与行按钮带角色与完整操作标签（CEND-UI-002）', async () => {
+    respondWith();
+
+    renderPage();
+
+    const cta = await screen.findByText('完成后反馈');
+    expect(cta.getAttribute('aria-role')).toBe('button');
+    expect(cta.getAttribute('aria-label')).toContain('睡前收玩具');
+
+    const candidateRow = screen.getByText('去确认 ›').closest('[aria-role="button"]');
+    expect(candidateRow?.getAttribute('aria-label')).toContain('孩子第一次自己睡整夜');
+
+    const historyRow = screen.getByText('查看记录 ›').closest('[aria-role="button"]');
+    expect(historyRow?.getAttribute('aria-role')).toBe('button');
+  });
+
+  it('标题按时段问候并带上称呼（CEND-UI-004）', async () => {
+    respondWith();
+
+    renderPage();
+
+    expect(await screen.findByText(/(早上好|下午好|晚上好)，爸爸/)).toBeTruthy();
+    // 分组标签是安静的 muted 小字而非加粗标题（CEND-UI-003）。
+    const label = screen.getByText('待确认的家庭记忆');
+    expect(label.className).toBe('block-label');
   });
 
   it('记忆候选加载失败只影响本区块，其他内容照常展示', async () => {

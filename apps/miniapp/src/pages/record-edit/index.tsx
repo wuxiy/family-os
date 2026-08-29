@@ -50,6 +50,13 @@ export default function RecordEditPage() {
   const queryClient = useQueryClient();
   const today = todayIso();
   const [form, setForm] = useState<FormState>(initialForm);
+  // 设计结论 #2：次要选择默认折叠为摘要行（「调整 ›」），
+  // 草稿里已有选择时直接展开，不强迫二次操作（CEND-UI-005）。
+  const initialSelectionCount = () => {
+    const draftForm = initialForm();
+    return draftForm.involvedMemberIds.length + draftForm.tags.length + (draftForm.mood !== null ? 1 : 0);
+  };
+  const [detailOpen, setDetailOpen] = useState(initialSelectionCount() > 0);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState('');
 
@@ -182,57 +189,85 @@ export default function RecordEditPage() {
           <Text className="draft-note">{form.content.trim() === '' ? '内容会在本机自动保存草稿' : '草稿已自动保存'}</Text>
         </View>
 
-        <View className="record-chips">
-          <Text className="record-chips__label">涉及成员</Text>
-          {members.isLoading && members.data === undefined ? (
-            <Skeleton height={44} width="60%" />
-          ) : members.isError ? (
-            <Text className="record-chips__hint">成员加载失败，可下拉本页重试；不影响保存。</Text>
-          ) : (
-            <View className="chip-row">
-              {(members.data ?? []).map((member) => (
-                <Text
-                  key={member.id}
-                  className="chip"
-                  data-active={form.involvedMemberIds.includes(member.id)}
-                  onClick={() => toggleMember(member.id)}
-                >
-                  {member.displayName}
-                </Text>
-              ))}
-            </View>
-          )}
-        </View>
-
-        <View className="record-chips">
-          <Text className="record-chips__label">标签与情绪</Text>
-          <View className="chip-row">
-            {TAG_PRESETS.map((tag) => (
-              <Text key={tag} className="chip" data-active={form.tags.includes(tag)} onClick={() => toggleTag(tag)}>
-                {tag}
-              </Text>
-            ))}
-            {MOOD_OPTIONS.map((option) => (
-              <Text
-                key={option.value}
-                className="chip"
-                data-active={form.mood === option.value}
-                onClick={() => updateForm({ mood: form.mood === option.value ? null : option.value })}
-              >
-                {option.label}
-              </Text>
-            ))}
-          </View>
-        </View>
-
-        <View className="summary-row">
+        {/* 设计 03：次要选择折叠为摘要行（「调整 ›」），点开展开。 */}
+        <View
+          className="summary-row"
+          aria-role="button"
+          aria-expanded={detailOpen}
+          onClick={() => setDetailOpen(!detailOpen)}
+        >
           <Text>{summaryText}</Text>
-          <Text className="summary-row__value">已选择</Text>
+          <Text className="summary-row__value">{detailOpen ? '收起' : '调整 ›'}</Text>
         </View>
+
+        {members.isError && (
+          <Text className="record-chips__hint">成员加载失败，可下拉本页重试；不影响保存。</Text>
+        )}
+
+        {detailOpen && (
+          <>
+            <View className="record-chips">
+              <Text className="record-chips__label">涉及成员</Text>
+              {members.isLoading && members.data === undefined ? (
+                <Skeleton height={44} width="60%" />
+              ) : members.data !== undefined ? (
+                <View className="chip-row">
+                  {(members.data ?? []).map((member) => (
+                    <Text
+                      key={member.id}
+                      className="chip"
+                      data-active={form.involvedMemberIds.includes(member.id)}
+                      aria-role="button"
+                      aria-checked={form.involvedMemberIds.includes(member.id)}
+                      onClick={() => toggleMember(member.id)}
+                    >
+                      {member.displayName}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+
+            <View className="record-chips">
+              <Text className="record-chips__label">标签与情绪</Text>
+              <View className="chip-row">
+                {TAG_PRESETS.map((tag) => (
+                  <Text
+                    key={tag}
+                    className="chip"
+                    data-active={form.tags.includes(tag)}
+                    aria-role="button"
+                    aria-checked={form.tags.includes(tag)}
+                    onClick={() => toggleTag(tag)}
+                  >
+                    {tag}
+                  </Text>
+                ))}
+                {MOOD_OPTIONS.map((option) => (
+                  <Text
+                    key={option.value}
+                    className="chip"
+                    data-active={form.mood === option.value}
+                    aria-role="button"
+                    aria-checked={form.mood === option.value}
+                    onClick={() => updateForm({ mood: form.mood === option.value ? null : option.value })}
+                  >
+                    {option.label}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          </>
+        )}
 
         <View className="consent-line">
           <Text>允许 AI 分析此记录</Text>
-          <Text className="text-link" onClick={() => updateForm({ aiAllowed: !form.aiAllowed })}>
+          <Text
+            className="text-link"
+            aria-role="button"
+            aria-label={form.aiAllowed ? '关闭本条记录的 AI 分析' : '开启本条记录的 AI 分析'}
+            onClick={() => updateForm({ aiAllowed: !form.aiAllowed })}
+          >
             {form.aiAllowed ? '关闭' : '开启'}
           </Text>
         </View>
@@ -246,6 +281,8 @@ export default function RecordEditPage() {
         <View className="primary-dock">
           <Text
             className={`button button--primary button--wide${saving || form.content.trim() === '' ? ' button--disabled' : ''}`}
+            aria-role="button"
+            aria-disabled={saving || form.content.trim() === ''}
             onClick={save}
           >
             {saving ? '保存中' : '保存记录'}

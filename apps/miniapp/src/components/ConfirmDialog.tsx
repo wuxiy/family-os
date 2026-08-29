@@ -23,15 +23,17 @@ export default function ConfirmDialog({
 }) {
   return (
     <View className="modal-mask" catchMove onClick={onCancel}>
-      <View className="modal" onClick={(event) => event.stopPropagation()}>
+      <View className="modal" aria-role="alertdialog" aria-modal={true} onClick={(event) => event.stopPropagation()}>
         <Text className="modal__title">{title}</Text>
         <Text className="modal__body">{body}</Text>
         <View className="modal__actions">
-          <Text className="button button--secondary" onClick={onCancel}>
+          <Text className="button button--secondary" aria-role="button" onClick={onCancel}>
             取消
           </Text>
           <Text
             className={`button ${danger === true ? 'button--danger' : 'button--primary'}${submitting === true ? ' button--disabled' : ''}`}
+            aria-role="button"
+            aria-disabled={submitting === true}
             onClick={submitting === true ? undefined : onConfirm}
           >
             {submitting === true ? '处理中' : confirmLabel}
