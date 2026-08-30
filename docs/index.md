@@ -64,10 +64,12 @@ FamilyOS 采用 Attractor-Guided Engineering 风格的文档布局：稳定的 O
   行程、周报与儿童规则复盘，支持游标分页与类型过滤。
   自动化验证、远程 PostgreSQL V11 -> V12/API 检查以及桌面/375px 浏览器
   检查均已通过。
-- C 端小程序第一期（Taro 4 微信小程序，ADR 0002）处于**审计后整改中，
-  待验收**：后端身份/授权/邀请码/事件与 10 页核心闭环已落地，代码侧
-  整改完成；等待 Docker 复验（Testcontainers 与双开关走查）、正式
-  网关域名/合法域名/可验收 AppID 与微信开发者工具 W/V 验收后签收。
+- C 端小程序第一期（Taro 4 微信小程序，ADR 0002）处于**整改完成、
+  待外部条件验收**：后端身份/授权/邀请码/事件与 10 页核心闭环已落地，
+  代码侧整改完成（2026-08-24 实施审计整改同日复验通过，含
+  Testcontainers 与双开关走查；2026-08-26 UI 还原度审计
+  CEND-UI-001~013 已全部关闭）；等待正式网关域名/合法域名/可验收
+  AppID、微信开发者工具 W/V 验收与真实 `code2session` 验证后签收。
   入口：`docs/context/project-context.md` C 端章节、审计
   `docs/audits/2026-08-24-c-end-phase1-implementation-audit.md`、
   验收清单 `docs/plans/2026-08-21-c-end-phase1-acceptance-checklist.md`。

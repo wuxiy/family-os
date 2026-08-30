@@ -80,12 +80,12 @@ com.familyos.action      未来的事件与例行事项
 com.familyos.preference  家庭偏好
 ```
 
-## C 端小程序（2026-08-21 第一期；2026-08-24 审计后整改中，待验收）
+## C 端小程序（2026-08-21 第一期；整改完成，待外部条件验收）
 
 ```text
 apps/miniapp                 Taro 4 + React + TypeScript 微信小程序（@family-os/miniapp）
   src/platform               平台登录适配（微信与 H5 mock 实现同一接口）
-  src/lib                    API client（familyos_token 头/401/403/429 映射）、会话、草稿、日期/标题/任务工具
+  src/lib                    API client（familyos_token 头/401/403/429 映射）、会话、草稿、邀请码、日期/标题/任务工具与字号缩放（font-scale）
   src/hooks                  useCooldown（429 冷却倒计时）、useAuth
   src/components             NavBar、Skeleton、QueryState、FeedbackSheet、ConfirmDialog
   src/pages                  entry、today、record-edit、record-history、record-detail、
@@ -99,8 +99,10 @@ com.familyos.shared.web      FeatureController：GET /api/v1/features 功能可�
 ```
 
 小程序命令（`apps/miniapp`）：`pnpm build:weapp` / `build:h5` /
-`dev:weapp` / `lint` / `typecheck` / `test`；均接入根 `pnpm verify`。
-发布网关经 `TARO_APP_API_BASE` 注入（见 `apps/miniapp/config/prod.ts`）。
+`dev:weapp` / `lint` / `typecheck` / `test`；其中 lint、typecheck、
+weapp 构建与单测接入根 `pnpm verify`，`build:h5` 与 `dev:weapp` 需
+单独运行。发布网关经 `TARO_APP_API_BASE` 注入（见
+`apps/miniapp/config/prod.ts`）。
 
 数据库：V15 新增 `member_accounts`、`account_identities`、
 `family_invite_codes`、`family_activity_events`。

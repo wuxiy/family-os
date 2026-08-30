@@ -2,7 +2,7 @@
 
 > 日期：2026-08-21
 >
-> 状态：执行中（2026-08-22 自动化批次完成；微信开发者工具 W/V 类条目待执行）
+> 状态：执行中（2026-08-22 自动化批次完成；2026-08-24 整改复验通过；微信开发者工具 W/V 类条目待执行）
 >
 > 实施依据：`docs/plans/2026-08-21-c-end-phase1-implementation-plan.md`
 >
@@ -229,7 +229,7 @@ member 最小白名单必须覆盖且仅覆盖：
 
 | 项目 | 结果 |
 |---|---|
-| 自动化与构建 | 通过（`CI=true pnpm verify`：web+miniapp lint/typecheck/build、`build:weapp`、`build:h5`、Java 226 测试、miniapp 43 用例） |
+| 自动化与构建 | 通过（2026-08-24 复验 `CI=true pnpm verify`：web+miniapp lint/typecheck/build、`build:weapp`、Java 245 测试、miniapp 80 用例；2026-08-27 UI 整改后 miniapp 83 用例，见 project-context） |
 | Owner 基线冒烟 | 通过（2026-08-22，无用例修改） |
 | C 端 API 冒烟 | 通过（`scripts/c-end-smoke.sh` 15 组断言） |
 | 微信开发者工具 | 待执行（W/V 类条目：STATE/ERR/ADP-04~06/FLOW-01/03/05/06/07/08/09/11、AUTH-14、VIS-01~18、GATE-05/06） |

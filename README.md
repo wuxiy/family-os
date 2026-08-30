@@ -72,7 +72,7 @@ pnpm dev:web
 pnpm dev:api
 ```
 
-`pnpm lint` 使用前端专用 `tsconfig.lint.json`，不依赖 `.next` 生成物；完整 Next.js 构建与类型检查由 `pnpm build` 覆盖。`pnpm build:api` 通过 Maven 打包 Spring Boot API。`pnpm verify` 会执行非 Docker 验证：lint、前端构建、后端测试、后端打包和 smoke 脚本语法检查。
+`pnpm lint` 使用前端专用 `tsconfig.lint.json`，不依赖 `.next` 生成物；完整 Next.js 构建与类型检查由 `pnpm build` 覆盖。`pnpm build:api` 通过 Maven 打包 Spring Boot API。`pnpm verify` 会执行非 Docker 验证：lint、类型检查、Web 与小程序构建、后端测试、后端打包、小程序单测和 smoke 脚本语法检查。
 
 后端测试：
 

@@ -19,7 +19,8 @@
 - `2026-07-25-p1-9-ai-inbox-family-checklists-ui-shape.md` - P1.9 面向
   任务/清单/问题 AI 收件箱与家庭计划清单视图的 UI 形态简报。
 - `2026-07-25-p1-9-ai-inbox-family-checklists.md` - P1.9 实施计划，
-  已在非数据库范围内实现；真实 PostgreSQL 和自用 Gate 仍待完成。
+  已实现；真实 PostgreSQL V9 -> V10/API Gate 已于 2026-07-29 通过，
+  自用 Gate 仍待完成。
 - `2026-07-29-p1-10-family-time-anchors-ui-shape.md` - P1.10 面向事件草稿、
   家庭计划日程和首页下一事件摘要的 UI 形态。
 - `2026-07-29-p1-10-family-time-anchors.md` - P1.10 实施计划，
@@ -30,6 +31,10 @@
 - `2026-07-30-p1-11-trip-preparation-lists.md` - P1.11 将出行与
   已有或新建准备清单关联的计划；已于 2026-07-30
   完成并验证。
+- `2026-08-21-c-end-phase1-implementation-plan.md` - C 端小程序第一期
+  核心闭环实施计划；代码整改完成，待微信开发者工具与发布配置验收。
+- `2026-08-21-c-end-phase1-acceptance-checklist.md` - C 端第一期验收
+  清单；自动化与整改复验已通过，W/V 类条目待开发者工具执行。
 
 当一个计划完成后，将该文件保留为历史执行上下文，并新增/更新
 相应的测试记录。

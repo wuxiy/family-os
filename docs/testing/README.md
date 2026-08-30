@@ -22,11 +22,24 @@
 - `2026/07-30-p1-11-trip-preparation-lists-verification.md` - P1.11 显式
   出行/清单关联、真实 PostgreSQL/API 生命周期及响应式
   浏览器 Gate。
+- `2026/08-06-sa-token-security-hardening-verification.md` - 发布审计
+  后端安全加固验证（Sa-Token 会话、登录锁定、CORS/cookie 外部化）。
+- `2026/08-06-p1-12-data-management-privacy-verification.md` - P1.12
+  运行时云端 AI 许可开关、全表 JSON 导出与全量数据删除验证。
+- `2026/08-07-p1-13-frontend-experience-verification.md` - P1.13 发布
+  审计前端体验修复验证（统一查询状态等）。
+- `2026/08-07-p1-14-family-weekly-report-verification.md` - P1.14 家庭
+  周报实现验证。
+- `2026/08-07-p1-15-family-timeline-verification.md` - P1.15 家庭时间线
+  实现验证。
 - `2026/08-09-docker-deepseek-gates.md` - Docker API/Web 健康 Gate、
   AI 网关运行时限流/用量记录与真实 DeepSeek 冒烟结果。
 - `2026/08-22-c-end-phase1-verification.md` - C 端小程序第一期实施
   验证（miniapp 构建与单测、Java 226 测试、Owner 基线与 C 端 API 冒烟；
   微信开发者工具走查待执行）。
+- `2026/08-24-c-end-phase1-remediation-verification.md` - C 端第一期
+  审计整改复验（CEND-AUD-001~009）：整体整改完成，待微信开发者
+  工具与发布配置验收。
 
 已知命令：
 

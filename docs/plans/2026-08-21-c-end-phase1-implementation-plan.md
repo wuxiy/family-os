@@ -2,7 +2,7 @@
 
 > 日期：2026-08-21
 >
-> 状态：整改中，待验收（2026-08-24 审计 `docs/audits/2026-08-24-c-end-phase1-implementation-audit.md` 后按 CEND-AUD-001~009 整改；整改完成并重新执行全部 Gate 前不得宣称 M1–M5 完成）
+> 状态：整改完成，待外部条件验收（2026-08-24 审计 `docs/audits/2026-08-24-c-end-phase1-implementation-audit.md` 后按 CEND-AUD-001~009 整改并于同日复验通过，见 `docs/testing/2026/08-24-c-end-phase1-remediation-verification.md`；2026-08-26 UI 审计 CEND-UI-001~013 已全部关闭；剩余签收阻塞为正式网关域名/合法域名/可验收 AppID、微信开发者工具 W/V 验收与真实 code2session）
 >
 > 输入：`docs/design/c-end/v0.2` 设计归档（功能设计 v0.1 + UI v0.2 已确认）
 >
