@@ -15,6 +15,7 @@ services/api/build/
 target/
 services/api/target/
 *.log
+/logs/
 .m2
 .pnpm-store
 .DS_Store

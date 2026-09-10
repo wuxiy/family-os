@@ -32,8 +32,27 @@ FamilyOS 的长期目标不是成为一个普通的家庭待办工具，也不�
 - pnpm 11.7+
 - JDK 21
 - Maven 3.9+
-- PostgreSQL 17
-- Docker 可选；`infra/docker-compose.yml` 已包含 `postgres + api + web`，并提供 API/Web 健康 Gate。
+- PostgreSQL：外部实例（当前为阿里云），库名 `family-os`（含连字符，SQL 中需双引号）；表结构由 Flyway 启动时自动创建
+- Docker 可选；`infra/docker-compose.yml` 仅包含 `api + web`（数据库走外部实例，API 不发布宿主端口），并提供健康 Gate
+
+### 本地非 Docker 快速启动
+
+端口约定：原端口 + 20000（API 8080→28080，Web 3000→23000），全部由根目录 `.env` 控制。
+
+```bash
+cp .env.example .env   # 填入数据库连接、FAMILYOS_OWNER_PASSWORD 等
+pnpm install
+pnpm dev:local         # 一键同时启动 API + Web（日志 logs/api.log、logs/web.log，Ctrl-C 全停）
+```
+
+也可以分开启动（便于单独调试）：
+
+```bash
+pnpm dev:api           # API  -> http://localhost:28080
+pnpm dev:web           # Web  -> http://localhost:23000
+```
+
+`dev:local`/`dev`/`dev:api`/`dev:web` 都会先 source 根目录 `.env`；未设置 `SERVER_PORT`/`PORT` 时保持默认 8080/3000。
 
 API 当前实现栈为 Maven + Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0；Spring Boot 4 / Spring AI 2 作为后续升级目标保留。
 
@@ -96,14 +115,20 @@ pnpm acceptance:smoke
 DATE=2026-06-19 pnpm acceptance:smoke
 ```
 
-Docker 全栈启动：
+Docker 部署启动（仅 `api + web`；PostgreSQL 为外部实例，连接信息来自 `.env`。
+API 不发布宿主端口，由上层反向代理直达 docker 网络内的 `api:8080`；Web 经
+`WEB_PORT`（默认 3000）发布，供 https 域名的反向代理转发）：
 
 ```bash
 pnpm compose:up
 pnpm compose:down
 ```
 
-Docker 发布健康 Gate（构建镜像、等待 API/Web 健康并校验三个容器状态）：
+反代 https 部署前需在 `.env` 设置 `NEXT_PUBLIC_API_BASE_URL=https://<域名>/api/v1`、
+`FAMILYOS_COOKIE_SECURE=true`、`FAMILYOS_TRUSTED_PROXIES=<代理网段>` 并重新构建
+web 镜像（`NEXT_PUBLIC_*` 在构建期内联）。
+
+Docker 发布健康 Gate（构建镜像、等待 API 容器 healthcheck 与 Web 宿主端口健康）：
 
 ```bash
 bash scripts/docker-health-gate.sh

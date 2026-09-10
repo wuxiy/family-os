@@ -1,35 +1,23 @@
+# 部署拓扑（2026-09-10 起）：
+# - PostgreSQL 运行在阿里云（8.137.125.213），连接信息从根目录 .env 注入，
+#   本文件不再包含 postgres 服务。
+# - API 不发布宿主端口（expose 仅作声明）：前端经上层反向代理按 https 域名进入，
+#   代理需能直达 api 所在的 docker 网络；容器内仍监听 8080。
+# - Web 通过 WEB_PORT 发布到宿主机（默认 3000），由上层反向代理转发 https 流量。
 services:
-  postgres:
-    image: postgres:17-alpine
-    container_name: familyos-postgres
-    environment:
-      POSTGRES_DB: familyos
-      POSTGRES_USER: familyos
-      POSTGRES_PASSWORD: familyos
-    ports:
-      - "5432:5432"
-    volumes:
-      - familyos-pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U familyos"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   api:
     build:
       context: ../services/api
     container_name: familyos-api
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      DATABASE_URL: jdbc:postgresql://postgres:5432/familyos
-      DATABASE_USERNAME: familyos
-      DATABASE_PASSWORD: familyos
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env (Aliyun PostgreSQL)}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:?Set DATABASE_USERNAME in .env}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
       FAMILYOS_OWNER_PASSWORD: ${FAMILYOS_OWNER_PASSWORD:?Set FAMILYOS_OWNER_PASSWORD in .env before starting the stack}
       FAMILYOS_COOKIE_SECURE: ${FAMILYOS_COOKIE_SECURE:-false}
       FAMILYOS_CORS_ALLOWED_ORIGINS: ${FAMILYOS_CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      # 反向代理部署必须配置（精确 IP 或 IPv4 CIDR，逗号分隔），否则不信任 X-Forwarded-For。
+      FAMILYOS_TRUSTED_PROXIES: ${FAMILYOS_TRUSTED_PROXIES:-}
       # Spring AI requires a non-empty key even when the application is in
       # Fake mode. Keep this fallback local-only; provider-configured below
       # remains empty unless the user supplied a real key.
@@ -47,8 +35,9 @@ services:
       FAMILYOS_AI_CIRCUIT_OPEN_MS: ${FAMILYOS_AI_CIRCUIT_OPEN_MS:-30000}
       FAMILYOS_AI_INPUT_COST_PER_1K_USD: ${FAMILYOS_AI_INPUT_COST_PER_1K_USD:-0.00027}
       FAMILYOS_AI_OUTPUT_COST_PER_1K_USD: ${FAMILYOS_AI_OUTPUT_COST_PER_1K_USD:-0.0011}
-    ports:
-      - "8080:8080"
+    # 不发布宿主端口：外部访问一律经上层反向代理直达 docker 网络内的 8080。
+    expose:
+      - "8080"
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
@@ -61,21 +50,19 @@ services:
       context: ..
       dockerfile: apps/web/Dockerfile
       args:
+        # 反代 https 部署时在 .env 设为 https://<域名>/api/v1（构建期内联进前端产物）。
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080/api/v1}
     container_name: familyos-web
     depends_on:
       api:
         condition: service_healthy
     environment:
-      NEXT_PUBLIC_API_BASE_URL: http://localhost:8080/api/v1
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080/api/v1}
     ports:
-      - "3000:3000"
+      - "${WEB_PORT:-3000}:3000"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/"]
       interval: 10s
       timeout: 5s
       retries: 12
       start_period: 20s
-
-volumes:
-  familyos-pgdata:

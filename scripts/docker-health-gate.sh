@@ -5,8 +5,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 ENV_FILE="${ENV_FILE:-$ROOT_DIR/.env}"
-API_URL="${API_URL:-http://localhost:8080}"
-WEB_URL="${WEB_URL:-http://localhost:3000}"
+# API 不发布宿主端口，健康状态以容器 healthcheck 为准；Web 仍通过宿主端口探测。
+WEB_URL="${WEB_URL:-http://localhost:${WEB_PORT:-3000}}"
 KEEP_STACK="${KEEP_STACK:-true}"
 
 if [[ ! -f "$ENV_FILE" ]]; then
@@ -20,6 +20,7 @@ source "$ENV_FILE"
 set +a
 
 : "${FAMILYOS_OWNER_PASSWORD:?FAMILYOS_OWNER_PASSWORD must be set in $ENV_FILE}"
+: "${DATABASE_URL:?DATABASE_URL must be set in $ENV_FILE}"
 
 COMPOSE=(docker compose --env-file "$ENV_FILE" -f infra/docker-compose.yml)
 
@@ -38,22 +39,30 @@ cleanup() {
 trap on_error ERR
 trap cleanup EXIT
 
-echo "==> Build and start postgres + api + web"
+wait_container_healthy() {
+  local service="$1"
+  local container_id
+  container_id="$("${COMPOSE[@]}" ps -q "$service")"
+  for attempt in $(seq 1 60); do
+    local status
+    status="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$container_id")"
+    if [[ "$status" == "healthy" ]]; then
+      echo "$service: healthy"
+      return 0
+    fi
+    if [[ "$status" == "unhealthy" || "$status" == "none" || "$attempt" == 60 ]]; then
+      echo "$service health status is $status (waited 120 seconds)." >&2
+      return 1
+    fi
+    sleep 2
+  done
+}
+
+echo "==> Build and start api + web (PostgreSQL runs on Aliyun via DATABASE_URL)"
 "${COMPOSE[@]}" up -d --build --remove-orphans
 
-echo "==> Wait for API health"
-for attempt in $(seq 1 60); do
-  if health="$(curl -fsS "$API_URL/actuator/health" 2>/dev/null)" \
-      && node -e 'const value=JSON.parse(process.argv[1]); if (value.status !== "UP") process.exit(1)' "$health"; then
-    echo "API health: UP"
-    break
-  fi
-  if [[ "$attempt" == 60 ]]; then
-    echo "API did not become healthy within 120 seconds." >&2
-    exit 1
-  fi
-  sleep 2
-done
+echo "==> Wait for API container health (no host port published)"
+wait_container_healthy api
 
 echo "==> Wait for Web health"
 for attempt in $(seq 1 60); do
@@ -69,20 +78,8 @@ for attempt in $(seq 1 60); do
 done
 
 echo "==> Verify container health statuses"
-for service in postgres api web; do
-  container_id="$("${COMPOSE[@]}" ps -q "$service")"
-  for attempt in $(seq 1 30); do
-    status="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$container_id")"
-    if [[ "$status" == "healthy" ]]; then
-      echo "$service: healthy"
-      break
-    fi
-    if [[ "$status" == "unhealthy" || "$status" == "none" || "$attempt" == 30 ]]; then
-      echo "$service health status is $status" >&2
-      exit 1
-    fi
-    sleep 2
-  done
+for service in api web; do
+  wait_container_healthy "$service"
 done
 
 echo "Docker API/Web health gate passed. Set KEEP_STACK=false to stop the stack after the gate."
