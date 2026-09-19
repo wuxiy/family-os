@@ -1,147 +1,292 @@
-# family-os
-FamilyOS 是一个 AI 原生的家庭操作系统。
+<div align="center">
 
-它帮助一个家庭记录日常生活、理解孩子成长、陪伴老人、维护亲密关系，并沉淀家庭记忆与家族传承。
+<img src="./apps/web/app/icon.svg" alt="FamilyOS 图标" width="88" height="88" />
 
-FamilyOS 的长期目标不是成为一个普通的家庭待办工具，也不是一个简单的育儿问答 App，而是成为：
+<h1>FamilyOS</h1>
 
-- 一个家庭的第二大脑；
-- 一个父母的成长教练；
-- 一个孩子的成长档案；
-- 一个老人被看见和被陪伴的空间；
-- 一个家庭关系的修复工具；
-- 一个家族故事、价值观和经验的传承系统。
+<p><strong>面向单个私人家庭的 AI 原生家庭操作系统</strong></p>
 
-一句话定义：
+<p>记录生活，形成行动，沉淀记忆，让家庭经验可以被理解、复用与传承。</p>
 
-> FamilyOS 记录一个家庭如何生活、如何相爱、如何冲突、如何修复、如何成长，并把这些经验传承。
+[![CI](https://img.shields.io/github/actions/workflow/status/wuxiy/family-os/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/wuxiy/family-os/actions/workflows/ci.yml)
+[![Node.js 24](https://img.shields.io/badge/Node.js-24-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![pnpm 11.7](https://img.shields.io/badge/pnpm-11.7-F69220?style=flat-square&logo=pnpm&logoColor=white)](https://pnpm.io/)
+[![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/)
 
-## P1 MVP 本地运行
+[核心能力](#核心能力) · [快速开始](#快速开始) · [本地开发](#本地开发) · [部署](#部署) · [验证](#验证) · [项目文档](#项目文档)
 
-当前实现覆盖第一版个人自用闭环：
+</div>
+
+FamilyOS 不是一个普通的家庭待办工具，也不以聊天框作为产品中心。它把家庭记录、AI 总结、可执行行动、反馈证据和长期记忆组织成一条由用户掌控的闭环：
 
 ```text
-记录今天 -> 手动生成 AI 总结 -> 明日一个行动 -> 记忆候选确认 -> 家庭记忆沉淀
+记录今天 → 手动生成 AI 总结 → 确认行动 → 跟踪与反馈 → 确认家庭记忆
 ```
 
-文档入口见 `docs/index.md`。P1 验收状态见 `docs/testing/2026/06-27-p1-mvp-acceptance-status.md`。
+> [!IMPORTANT]
+> 当前交付边界是**单个私人家庭、自托管使用**。项目不是多租户 SaaS，也不能仅凭构建或健康检查结果视为已达到公开发布标准。最新交付与验收状态以 [`docs/context/project-context.md`](./docs/context/project-context.md) 为准。
 
-### 环境
+## 核心能力
+
+| 领域 | 当前能力 |
+| --- | --- |
+| 家庭记录 | 按日记录家庭事件、成员、情绪、敏感度，以及是否允许 AI 分析 |
+| AI 总结 | 手动生成结构化总结、明日行动、建议话术和风险提醒；支持 fake AI 本地验证 |
+| 家庭计划 | 管理任务、准备清单、旅行与行程，并记录完成或跳过反馈 |
+| 小小少年 | 记录儿童成长条目，运行规则实验、晚间复盘、周度复盘与决策回放 |
+| 家庭记忆 | AI 只生成候选；编辑并人工确认后才进入长期记忆 |
+| 回顾与数据 | 家庭周报、统一时间线、月度 Markdown 导出、全量 JSON 导出与全量数据删除 |
+| 家庭成员端 | Taro 4 微信小程序覆盖记录、回顾、计划、记忆候选与个人页；默认由功能开关隔离 |
+
+## 设计原则
+
+- **用户确认优先**：AI 生成的任务、清单、行动和记忆在确认前保持为草稿。
+- **隐私边界清晰**：单条记录可禁止 AI 分析，云端 AI 许可在界面中持续可见。
+- **数据可控**：核心数据保存在 PostgreSQL，可导出、可删除，并支持自托管。
+- **安静且可信**：界面更像家庭日志和私人工作台，而不是企业后台或通用 AI 聊天产品。
+- **业务集中在 API**：Web 与小程序负责体验，家庭数据、权限和 AI 编排由 Java API 统一承载。
+
+> [!WARNING]
+> FamilyOS 不提供医学诊断、心理诊断或法律建议。处理儿童、老人、健康和高冲突关系内容时，应结合专业人员意见。
+
+## 架构概览
+
+```text
+┌────────────────────────┐       ┌────────────────────────┐
+│ Owner Web              │       │ 家庭成员端             │
+│ Next.js 16 / React 19  │       │ Taro 4 / React 18      │
+└───────────┬────────────┘       └───────────┬────────────┘
+            └───────────────┬────────────────┘
+                            ▼
+                ┌────────────────────────┐
+                │ Spring Boot API        │
+                │ 业务 / 权限 / AI 编排 │
+                └───────────┬────────────┘
+                            │
+             ┌──────────────┴──────────────┐
+             ▼                             ▼
+   ┌──────────────────┐          ┌──────────────────────┐
+   │ PostgreSQL       │          │ AI Gateway          │
+   │ Flyway migrations│          │ DeepSeek / fake AI  │
+   └──────────────────┘          └──────────────────────┘
+```
+
+| 层级 | 技术 |
+| --- | --- |
+| Monorepo | pnpm workspace、Turborepo、共享 TypeScript DTO |
+| Owner Web | Next.js 16、React 19、TypeScript、Tailwind CSS 4、TanStack Query |
+| C 端小程序 | Taro 4、React 18、TypeScript、微信小程序 / H5 构建 |
+| API | JDK 21、Spring Boot 3.5.3、Spring Data JDBC、Sa-Token、Maven |
+| AI | Spring AI 1.0、DeepSeek、结构化输出、限流、超时与熔断保护 |
+| 数据 | PostgreSQL 兼容 schema、Flyway |
+| 部署 | Docker Compose（API + Web）连接外部 PostgreSQL |
+
+## 快速开始
+
+### 前置条件
 
 - Node.js 24+
-- pnpm 11.7+
+- pnpm 11.7+（推荐通过 Corepack 启用）
 - JDK 21
 - Maven 3.9+
-- PostgreSQL：外部实例（当前为阿里云），库名 `family-os`（含连字符，SQL 中需双引号）；表结构由 Flyway 启动时自动创建
-- Docker 可选；`infra/docker-compose.yml` 仅包含 `api + web`（数据库走外部实例，API 不发布宿主端口），并提供健康 Gate
+- 一个可访问的 PostgreSQL 实例
 
-### 本地非 Docker 快速启动
-
-端口约定：原端口 + 20000（API 8080→28080，Web 3000→23000），全部由根目录 `.env` 控制。
+### 1. 获取项目并安装依赖
 
 ```bash
-cp .env.example .env   # 填入数据库连接、FAMILYOS_OWNER_PASSWORD 等
+git clone https://github.com/wuxiy/family-os.git
+cd family-os
+corepack enable
 pnpm install
-pnpm dev:local         # 一键同时启动 API + Web（日志 logs/api.log、logs/web.log，Ctrl-C 全停）
-```
-
-也可以分开启动（便于单独调试）：
-
-```bash
-pnpm dev:api           # API  -> http://localhost:28080
-pnpm dev:web           # Web  -> http://localhost:23000
-```
-
-`dev:local`/`dev`/`dev:api`/`dev:web` 都会先 source 根目录 `.env`；未设置 `SERVER_PORT`/`PORT` 时保持默认 8080/3000。
-
-API 当前实现栈为 Maven + Spring Boot 3.5.3 + Spring AI DeepSeek starter 1.0.0；Spring Boot 4 / Spring AI 2 作为后续升级目标保留。
-
-复制环境变量：
-
-```bash
 cp .env.example .env
 ```
 
-如果想先不调用真实 DeepSeek，把 `.env` 里的 fake AI 打开；`pnpm dev:api` 和 `pnpm acceptance:smoke` 会读取根目录 `.env`：
+### 2. 配置本地环境
 
-```bash
+在 `.env` 中填写 PostgreSQL 连接和 Owner 密码。首次体验建议启用 fake AI，避免发送真实家庭数据到云端模型：
+
+```dotenv
+DATABASE_URL=jdbc:postgresql://localhost:5432/familyos
+DATABASE_USERNAME=familyos
+DATABASE_PASSWORD=replace-with-your-database-password
+FAMILYOS_OWNER_PASSWORD=replace-with-a-strong-password
 FAMILYOS_AI_FAKE_RESPONSE_ENABLED=true
 ```
 
-fake AI 会生成固定的合法结构化总结，适合先验收产品闭环。
+`.env.example` 默认将本地端口整体偏移 `+20000`：API 使用 `28080`，Web 使用 `23000`，以减少和其他本地服务冲突。
 
-默认 prompt 版本为 `v2`，可通过 `APP_AI_PROMPT_DAILY_SUMMARY_VERSION=v1` 回滚到上一版模板。
+> [!CAUTION]
+> `.env` 包含数据库密码和 API Key，不要提交到版本库。准备使用真实 DeepSeek 前，请先检查 `FAMILYOS_AI_CLOUD_ALLOWED`、单条记录的 AI 许可和数据敏感度。
 
-默认允许把家庭记录发送到云模型；如需临时关闭生成能力：
+### 3. 启动本地服务
 
 ```bash
-FAMILYOS_AI_CLOUD_ALLOWED=false
+pnpm dev:local
 ```
 
-### 常用命令
+该命令同时启动 API 与 Web、持续输出日志，并在 `Ctrl-C` 后停止两者。日志保存在 `logs/api.log` 和 `logs/web.log`。
+
+默认访问地址：
+
+- Web：<http://localhost:23000>
+- API 健康检查：<http://localhost:28080/actuator/health>
+
+## 本地开发
+
+需要单独调试时，可分别启动两个服务：
 
 ```bash
-pnpm install
-pnpm lint
-pnpm build
-pnpm build:api
-pnpm verify
-
-pnpm dev:web
+# 终端 1
 pnpm dev:api
+
+# 终端 2
+pnpm dev:web
 ```
 
-`pnpm lint` 使用前端专用 `tsconfig.lint.json`，不依赖 `.next` 生成物；完整 Next.js 构建与类型检查由 `pnpm build` 覆盖。`pnpm build:api` 通过 Maven 打包 Spring Boot API。`pnpm verify` 会执行非 Docker 验证：lint、类型检查、Web 与小程序构建、后端测试、后端打包、小程序单测和 smoke 脚本语法检查。
+`dev:local`、`dev`、`dev:api` 和 `dev:web` 都会读取根目录 `.env`。如果未配置 `SERVER_PORT` 或 `PORT`，API/Web 分别回落到 `8080`/`3000`。
 
-后端测试：
+常用命令：
 
-```bash
-pnpm test:api
+| 命令 | 用途 |
+| --- | --- |
+| `pnpm dev:local` | 同时启动 API 与 Web，并统一管理日志和退出 |
+| `pnpm dev:web` | 启动 Next.js 开发服务器 |
+| `pnpm dev:api` | 启动 Spring Boot API |
+| `pnpm build` | 构建 Web、小程序及 workspace 包 |
+| `pnpm build:api` | 打包 Spring Boot API |
+| `pnpm test:api` | 运行 Java 测试 |
+| `pnpm --filter @family-os/web test` | 运行 Web 单元测试 |
+| `pnpm --filter @family-os/miniapp dev:weapp` | 监听构建微信小程序 |
+
+### 使用真实 DeepSeek
+
+在 `.env` 中配置：
+
+```dotenv
+DEEPSEEK_API_KEY=your-api-key
+DEEPSEEK_MODEL=deepseek-chat
+FAMILYOS_AI_CLOUD_ALLOWED=true
+FAMILYOS_AI_FAKE_RESPONSE_ENABLED=false
 ```
 
-手动验收脚本（需要 API 已启动，并且建议先打开 fake AI）：
+云端 AI 许可也可在 FamilyOS 设置页按家庭动态关闭。关闭后，依赖云模型的能力不可用，但手动记录、计划、旅行、清单、时间线等本地能力仍可使用。
 
-```bash
-pnpm acceptance:smoke
-```
+### C 端小程序
 
-脚本会先检查 AI 前置条件：`FAMILYOS_AI_CLOUD_ALLOWED=true`，并且 fake AI 已开启或已配置 `DEEPSEEK_API_KEY`。若只想验证产品闭环，推荐使用 fake AI。
+C 端默认由 `FAMILYOS_C_END_ENABLED=false` 关闭，不影响现有 Owner Web/API。启用后还需要微信凭证或仅限 `local/test` 的假微信配置、强邀请码密钥，以及发布时注入的 `TARO_APP_API_BASE`。
 
-脚本覆盖家庭与成员、journal 按日/区间查询、`ai_allowed=false` 强制不进记忆候选、AI 设置与 prompt 版本、AI 总结生成与重新生成、summary 删除保护、suggestion `for_date`/`forDate` 查询别名、反馈保存与反馈约束、记忆候选编辑/确认/拒绝、家庭记忆编辑/删除、月度 Markdown 导出和关键校验错误。
+完整范围、配置和验收条件见：
 
-脚本默认使用本地今天往前 30 天的验收日期，避免触发未来日期校验，并尽量减少和当天真实家庭数据混在一起。需要指定日期时：
+- [C 端第一期需求](./docs/requirements/2026-08-21-c-end-phase1-core-loop.md)
+- [C 端实施计划](./docs/plans/2026-08-21-c-end-phase1-implementation-plan.md)
+- [C 端验收清单](./docs/plans/2026-08-21-c-end-phase1-acceptance-checklist.md)
 
-```bash
-DATE=2026-06-19 pnpm acceptance:smoke
-```
+## 部署
 
-Docker 部署启动（仅 `api + web`；PostgreSQL 为外部实例，连接信息来自 `.env`。
-API 不发布宿主端口，由上层反向代理直达 docker 网络内的 `api:8080`；Web 经
-`WEB_PORT`（默认 3000）发布，供 https 域名的反向代理转发）：
+当前 Docker Compose 拓扑只包含 `api + web`，不会创建 PostgreSQL：
 
 ```bash
 pnpm compose:up
 pnpm compose:down
 ```
 
-反代 https 部署前需在 `.env` 设置 `NEXT_PUBLIC_API_BASE_URL=https://<域名>/api/v1`、
-`FAMILYOS_COOKIE_SECURE=true`、`FAMILYOS_TRUSTED_PROXIES=<代理网段>` 并重新构建
-web 镜像（`NEXT_PUBLIC_*` 在构建期内联）。
+- PostgreSQL 连接由 `.env` 中的 `DATABASE_URL`、`DATABASE_USERNAME` 和 `DATABASE_PASSWORD` 注入。
+- API 仅在 Docker 网络内暴露 `8080`，不发布宿主端口。
+- Web 通过 `WEB_PORT` 发布到宿主机，默认端口为 `3000`。
+- 上层反向代理需要能够访问 Docker 网络内的 `api:8080`。
 
-Docker 发布健康 Gate（构建镜像、等待 API 容器 healthcheck 与 Web 宿主端口健康）：
+HTTPS 反向代理部署前，需要在 `.env` 中设置并重新构建 Web 镜像：
 
-```bash
-bash scripts/docker-health-gate.sh
-KEEP_STACK=false bash scripts/docker-health-gate.sh
+```dotenv
+NEXT_PUBLIC_API_BASE_URL=https://your-domain.example/api/v1
+FAMILYOS_COOKIE_SECURE=true
+FAMILYOS_TRUSTED_PROXIES=your-proxy-ip-or-cidr
 ```
 
-真实 DeepSeek 冒烟前，在 `.env` 设置 `DEEPSEEK_API_KEY`，并将
-`FAMILYOS_AI_FAKE_RESPONSE_ENABLED=false`、`FAMILYOS_AI_CLOUD_ALLOWED=true`，然后执行：
+> [!NOTE]
+> `NEXT_PUBLIC_API_BASE_URL` 会在 Web 构建阶段内联；修改后必须重新构建镜像。`pnpm compose:down` 只停止 API/Web，不会操作外部 PostgreSQL。
+
+## 配置
+
+核心环境变量可从 [`.env.example`](./.env.example) 复制；C 端附加配置见上方专项文档：
+
+| 变量 | 说明 |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL JDBC 地址 |
+| `DATABASE_USERNAME` / `DATABASE_PASSWORD` | PostgreSQL 凭证 |
+| `SERVER_PORT` / `PORT` | 本地 API/Web 端口 |
+| `NEXT_PUBLIC_API_BASE_URL` | Web 构建与运行时使用的 API 地址 |
+| `FAMILYOS_OWNER_PASSWORD` | 必填；缺失或使用已知弱密码时 API 拒绝启动 |
+| `FAMILYOS_AI_CLOUD_ALLOWED` | 云端 AI 初始许可，默认 `true` |
+| `FAMILYOS_AI_FAKE_RESPONSE_ENABLED` | 使用固定结构化假响应，默认 `false` |
+| `DEEPSEEK_API_KEY` / `DEEPSEEK_MODEL` | 真实 DeepSeek 调用凭证与模型 |
+| `FAMILYOS_COOKIE_SECURE` | HTTPS 部署时设为 `true` |
+| `FAMILYOS_CORS_ALLOWED_ORIGINS` | 允许携带凭证访问 API 的 Web 来源 |
+| `FAMILYOS_TRUSTED_PROXIES` | 允许提供转发来源地址的可信代理 IP/CIDR |
+| `FAMILYOS_C_END_ENABLED` | C 端总开关，默认 `false` |
+| `WEB_PORT` | Docker Web 服务发布到宿主机的端口 |
+
+## 验证
+
+非 Docker 的主验证路径：
 
 ```bash
-bash scripts/docker-health-gate.sh
-bash scripts/deepseek-smoke.sh
+CI=true pnpm verify
+pnpm --filter @family-os/web test
 ```
 
-脚本只输出 Provider、模型和结果状态，不会打印 API key；没有真实 key 时会直接失败，
-不会把 Fake 响应当成真实 DeepSeek 结果。
+`pnpm verify` 覆盖 lint、类型检查、Web/小程序构建、Java 测试与打包、小程序单测，以及冒烟脚本语法检查。
+
+> [!NOTE]
+> `pnpm verify` **不会**执行验收冒烟。以下命令要求 API 已运行，并会实际读写验收数据。
+
+```bash
+# Owner 核心闭环；API_BASE 默认跟随脚本配置，可按环境覆盖
+API_BASE=http://localhost:28080/api/v1 pnpm acceptance:smoke
+
+# C 端 API 闭环；需以 local profile、C 端开关、假微信和 fake AI 启动 API
+pnpm c-end:smoke
+```
+
+Docker 与真实 Provider Gate：
+
+```bash
+pnpm docker:health-gate
+pnpm deepseek:smoke
+```
+
+Docker Gate 会构建并检查 API 容器健康状态和 Web 宿主端口，不会创建或验证一个本地 PostgreSQL 容器。真实 DeepSeek 冒烟要求有效的 `DEEPSEEK_API_KEY` 且 fake AI 已关闭。
+
+## 项目结构
+
+```text
+apps/web         Owner Web/PWA
+apps/miniapp     Taro 微信小程序与 H5 客户端
+services/api     Spring Boot 模块化单体 API
+packages/types   前端共享 TypeScript DTO
+infra            Docker Compose 部署拓扑
+scripts          本地启动、验收、健康检查与 Provider Gate
+docs             产品、架构、需求、计划、审计与验证记录
+```
+
+## 当前状态
+
+- Owner Web/API 的记录、总结、行动、记忆、家庭计划、儿童成长、周报、时间线和数据管理能力已进入代码库。
+- Docker API/Web 健康与真实 DeepSeek Gate 有历史通过记录；当前环境是否可用仍应重新运行对应 Gate 验证。
+- C 端第一期代码整改和自动化验证已完成，正式网关/AppID/合法域名、微信开发者工具验收与真实 `code2session` 仍属于外部签收条件。
+- P1.8–P1.11 的完整自用证据和更宽泛的公开发布准备仍在收口中。
+
+详见 [项目上下文](./docs/context/project-context.md)、[测试索引](./docs/testing/README.md) 与 [当前待办](./docs/backlog/README.md)。
+
+## 项目文档
+
+- [文档地图](./docs/index.md)
+- [产品方向](./docs/design/product-plan.md)
+- [前端设计原则](./docs/design/app-overview.md)
+- [当前技术架构](./docs/architecture/system-baseline.md)
+- [AI 隐私与确认策略](./docs/context/ai-autonomy-policy.md)
+- [代码库地图](./docs/context/codebase-map.md)
+- [事实来源与文档优先级](./docs/context/source-of-truth-and-precedence.md)
+
+> [!TIP]
+> 修改产品、架构或实现前，从 [`docs/index.md`](./docs/index.md) 进入文档地图；当文档冲突时，以 [`docs/context/source-of-truth-and-precedence.md`](./docs/context/source-of-truth-and-precedence.md) 的顺序处理。
