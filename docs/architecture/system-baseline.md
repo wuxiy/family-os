@@ -16,6 +16,9 @@
 - 当前版本基线：JDK 21、Spring Boot 3.5.3、Spring AI 1.0.0
   （DeepSeek starter）。本文中的 JDK 25 / Spring Boot 4.1.x /
   Spring AI 2.x 为长期升级方向，升级前需显式的需求或 ADR。
+- Owner Web 可选接入现有 Work-OS authentik，固定 `(issuer, subject)` 绑定原
+  `owner` 后签发独立 Sa-Token 会话；不迁移家庭数据或 C 端身份，不按邮箱开户。
+  原密码恢复保留，正式运行接入以 [运行说明](../operations/workstation-sso.md) 与验收记录为准。
 - Redis、MinIO、pgvector、多 Agent 编排（Spring AI Alibaba）与
   C 端 Taro 小程序（ADR 0002，微信首个平台）已立项，Expo / React Native 原生移动端仍为长期方向，当前未引入；
   引入前需要显式的需求更新，不得以附带变更方式加入。

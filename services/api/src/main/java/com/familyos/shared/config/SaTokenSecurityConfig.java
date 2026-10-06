@@ -3,6 +3,7 @@ package com.familyos.shared.config;
 import cn.dev33.satoken.context.SaHolder;
 import cn.dev33.satoken.filter.SaServletFilter;
 import cn.dev33.satoken.stp.StpUtil;
+import com.familyos.auth.oidc.OidcController;
 import com.familyos.auth.invite.InviteProperties;
 import com.familyos.wechat.CEndProperties;
 import java.util.ArrayList;
@@ -34,7 +35,12 @@ public class SaTokenSecurityConfig {
         return new SaServletFilter()
                 .addInclude("/**")
                 .addExclude(excludes.toArray(new String[0]))
-                .setAuth(obj -> StpUtil.checkLogin())
+                .setAuth(obj -> {
+                    var request = SaHolder.getRequest();
+                    if (!OidcController.isPublicRequest(request.getMethod(), request.getRequestPath())) {
+                        StpUtil.checkLogin();
+                    }
+                })
                 .setError(e -> {
                     SaHolder.getResponse()
                             .setStatus(401)

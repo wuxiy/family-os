@@ -27,6 +27,7 @@ FamilyOS 采用 Attractor-Guided Engineering 风格的文档布局：稳定的 O
 - `audits/` - 带日期的发布就绪与质量审计。
 - `input/README.md` - 外部参考与原始素材。
 - `logs/README.md` - 带日期的决策与工作日志。
+- `operations/workstation-sso.md` - Work-OS / authentik 统一登录配置、发布与恢复。
 
 ## 当前基线
 

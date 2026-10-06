@@ -18,6 +18,14 @@ services:
       FAMILYOS_CORS_ALLOWED_ORIGINS: ${FAMILYOS_CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       # 反向代理部署必须配置（精确 IP 或 IPv4 CIDR，逗号分隔），否则不信任 X-Forwarded-For。
       FAMILYOS_TRUSTED_PROXIES: ${FAMILYOS_TRUSTED_PROXIES:-}
+      FAMILYOS_OIDC_ISSUER: ${FAMILYOS_OIDC_ISSUER:-}
+      FAMILYOS_OIDC_CLIENT_ID: ${FAMILYOS_OIDC_CLIENT_ID:-}
+      FAMILYOS_OIDC_CLIENT_SECRET: ${FAMILYOS_OIDC_CLIENT_SECRET:-}
+      FAMILYOS_OIDC_CALLBACK_URL: ${FAMILYOS_OIDC_CALLBACK_URL:-}
+      FAMILYOS_OIDC_OWNER_SUBJECT: ${FAMILYOS_OIDC_OWNER_SUBJECT:-}
+      # CA_FILE is a path inside this container; mount the CA explicitly when needed.
+      FAMILYOS_OIDC_CA_FILE: ${FAMILYOS_OIDC_CA_FILE:-}
+      FAMILYOS_OIDC_LOOPBACK: ${FAMILYOS_OIDC_LOOPBACK:-false}
       # Spring AI requires a non-empty key even when the application is in
       # Fake mode. Keep this fallback local-only; provider-configured below
       # remains empty unless the user supplied a real key.
@@ -58,6 +66,7 @@ services:
         condition: service_healthy
     environment:
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080/api/v1}
+      FAMILYOS_API_INTERNAL_BASE_URL: http://api:8080
     ports:
       - "${WEB_PORT:-3000}:3000"
     healthcheck:

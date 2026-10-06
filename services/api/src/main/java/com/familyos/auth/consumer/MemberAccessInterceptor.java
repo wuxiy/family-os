@@ -1,6 +1,7 @@
 package com.familyos.auth.consumer;
 
 import cn.dev33.satoken.stp.StpUtil;
+import com.familyos.auth.oidc.OidcController;
 import com.familyos.shared.web.BusinessException;
 import com.familyos.shared.web.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
@@ -71,6 +72,9 @@ public class MemberAccessInterceptor implements HandlerInterceptor {
     public boolean preHandle(@NonNull HttpServletRequest request,
             @NonNull HttpServletResponse response,
             @NonNull Object handler) {
+        if (OidcController.isPublicRequest(request.getMethod(), request.getRequestURI())) {
+            return true;
+        }
         if (!StpUtil.isLogin()) {
             return true; // Sa-Token 过滤器已保证登录；此处不重复处理。
         }

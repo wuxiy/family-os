@@ -5,6 +5,8 @@
 
 ## 进行中
 
+- `2026-10-06-workstation-authentik-oidc.md` - Work-OS / authentik 统一登录：
+  指定身份绑定原 Owner，保留密码、小程序与独立会话；本地实现，待真实 NAS 验收。
 - `2026-07-22-p1-6a-child-emotion-co-regulation.md` - P1.6A：2 岁儿童情绪共同调节与规则冲突修复。
 - `2026-07-23-p1-7-family-decision-memory.md` - P1.7：可搜索的家庭证据与有来源支撑的家庭决策草稿。
 - `2026-07-24-p1-8-family-decision-replay.md` - P1.8：回放已确认的家庭决策及其任务结果。

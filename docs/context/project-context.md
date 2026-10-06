@@ -16,6 +16,10 @@ FamilyOS 是面向单个私人家庭的 AI 原生家庭操作系统。
 
 ## 当前实现状态
 
+2026-10-06 增加可选 Work-OS / authentik Owner 登录，已在 NAS 的 `https://dev-familyos.cywu.heiyu.space` 更新并完成真实 SSO 验证。
+Homepage 一次登录、原密码、独立 Cookie、退出/重入和两视口验证通过；此结果不替代全量家庭业务验收。
+保留原密码、家庭数据、权限与 C 端契约；详见 [运行说明](../operations/workstation-sso.md) 和 [验证记录](../testing/workstation-sso-2026-10-06.md)。
+
 P1 已实现第一个私人使用闭环：
 
 ```text
