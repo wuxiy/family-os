@@ -64,7 +64,7 @@ export function AiInbox({
           ? '云模型已关闭'
           : '确认后保存';
   const canSubmit =
-    input.trim().length > 0 && !disabled && !isDrafting && !isCreating && cloudPermissionStatus === 'ready';
+    input.trim().length > 0 && !disabled && !isDrafting && !isCreating && cloudPermissionStatus === 'ready' && cloudAllowed === true;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -98,7 +98,7 @@ export function AiInbox({
               maxLength={240}
               onChange={(event) => setInput(event.target.value)}
               placeholder="交代一件家里的事..."
-              disabled={disabled || isDrafting || isCreating || cloudPermissionStatus !== 'ready'}
+              disabled={disabled || isDrafting || isCreating || cloudPermissionStatus !== 'ready' || cloudAllowed !== true}
             />
           </label>
           <button className="button button-primary" type="submit" disabled={!canSubmit}>

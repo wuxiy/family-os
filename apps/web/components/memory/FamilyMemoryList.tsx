@@ -5,34 +5,40 @@ import { Edit3, Save, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { sensitivityLabel } from '@/components/tasks/task-copy';
 import { todayIso } from '@/lib/date';
+import { QueryState } from '@/components/ui/query-state';
 
 export function FamilyMemoryList({
   memories,
   isLoading,
+  error,
+  onRetry,
   disabled,
   onEdit,
   onDelete,
 }: {
   memories: FamilyMemory[];
   isLoading: boolean;
+  error?: unknown;
+  onRetry?: () => void;
   disabled?: boolean;
   onEdit: (payload: { id: number; request: MemoryUpdateRequest }) => void;
   onDelete: (id: number) => void;
 }) {
-  if (isLoading) {
-    return <section className="panel state-box">正在读取已保存记忆...</section>;
-  }
-
-  if (memories.length === 0) {
-    return <section className="panel state-box">还没有已保存的家庭记忆。</section>;
-  }
-
   return (
-    <div className="candidate-list">
-      {memories.map((memory) => (
-        <FamilyMemoryItem key={memory.id} memory={memory} disabled={disabled} onEdit={onEdit} onDelete={onDelete} />
-      ))}
-    </div>
+    <QueryState
+      isLoading={isLoading}
+      error={error}
+      isEmpty={memories.length === 0}
+      empty="还没有已保存的家庭记忆。"
+      errorTitle="家庭记忆加载失败"
+      onRetry={onRetry}
+    >
+      <div className="candidate-list">
+        {memories.map((memory) => (
+          <FamilyMemoryItem key={memory.id} memory={memory} disabled={disabled} onEdit={onEdit} onDelete={onDelete} />
+        ))}
+      </div>
+    </QueryState>
   );
 }
 
@@ -91,9 +97,9 @@ function FamilyMemoryItem({
             value={sensitivityLevel}
             onChange={(event) => setSensitivityLevel(event.target.value as Sensitivity)}
           >
-            <option value="normal">normal</option>
-            <option value="private">private</option>
-            <option value="sensitive">sensitive</option>
+            <option value="normal">普通</option>
+            <option value="private">私密</option>
+            <option value="sensitive">敏感</option>
           </select>
         </div>
         <div className="button-row">

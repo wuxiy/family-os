@@ -3,6 +3,7 @@
 import type { MemoryCandidate } from '@family-os/types';
 import { Check, Edit3, Eye, Save, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { sensitivityLabel } from '@/components/tasks/task-copy';
 
 type ConfirmPayload = { id: number; request?: { confirmSensitive?: boolean } };
 
@@ -43,7 +44,7 @@ export function MemoryCandidateItem({
       <article className="card candidate-item">
         <div className="candidate-header">
           <div>
-            <span className="chip warning">sensitive</span>
+            <span className="chip warning">敏感</span>
             <h2 className="panel-title">敏感记忆候选已折叠</h2>
             <p className="muted">来源日期：{candidate.journalDate}</p>
           </div>
@@ -68,7 +69,7 @@ export function MemoryCandidateItem({
           <p className="muted">来源日期：{candidate.journalDate}</p>
         </div>
         <span className={`chip ${candidate.sensitivityLevel === 'sensitive' ? 'warning' : ''}`}>
-          {candidate.sensitivityLevel}
+          {sensitivityLabel(candidate.sensitivityLevel)}
         </span>
       </div>
 

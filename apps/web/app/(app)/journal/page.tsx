@@ -7,7 +7,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { moodLabel } from '@/lib/journal-copy';
 import { DailyJournalForm } from '@/components/journal/DailyJournalForm';
+import { QueryState } from '@/components/ui/query-state';
 import { sensitivityLabel } from '@/components/tasks/task-copy';
 import { ApiException, api } from '@/lib/api-client';
 import { dateParamOrToday, todayIso } from '@/lib/date';
@@ -23,7 +25,7 @@ export default function JournalPage() {
     queryFn: () => api.get<FamilyMember[]>('/members'),
   });
   const journalQueryKey = ['journals', selectedDate];
-  const { data: journals = [], isLoading: isLoadingJournals } = useQuery<DailyJournal[]>({
+  const { data: journals = [], isLoading: isLoadingJournals, error: journalsError, refetch: refetchJournals } = useQuery<DailyJournal[]>({
     queryKey: journalQueryKey,
     queryFn: () => api.get<DailyJournal[]>(`/journals?date=${selectedDate}`),
   });
@@ -112,7 +114,7 @@ export default function JournalPage() {
   }, []);
 
   return (
-    <div className="page-stack">
+    <div className="page-stack journal-page">
       <header className="page-header">
         <div>
           <h1 className="page-title">记录今天</h1>
@@ -143,61 +145,68 @@ export default function JournalPage() {
             <span className="section-label">当天记录</span>
             <h2 className="panel-title">{selectedDate}</h2>
           </div>
-          {isLoadingJournals ? <p className="muted">正在读取记录...</p> : null}
-          {!isLoadingJournals && journals.length === 0 ? <p className="muted">这一天还没有记录。</p> : null}
-          <div className="candidate-list">
-            {journals.map((journal) => (
-              <article key={journal.id} className="card candidate-item">
-                <div className="candidate-header">
-                  <div>
-                    <div className="chip-row">
-                      {journal.authorMemberId ? (
-                        <span className="chip selected">{memberById.get(journal.authorMemberId) ?? '记录人'}</span>
-                      ) : null}
-                      {journal.mood ? <span className="chip">{journal.mood}</span> : null}
-                      {journal.hasConflict ? <span className="chip warning">冲突</span> : null}
+          <QueryState
+            isLoading={isLoadingJournals}
+            error={journalsError}
+            isEmpty={journals.length === 0}
+            empty="这一天还没有记录。"
+            errorTitle="当天记录加载失败"
+            onRetry={() => refetchJournals()}
+          >
+            <div className="candidate-list">
+              {journals.map((journal) => (
+                <article key={journal.id} className="card candidate-item">
+                  <div className="candidate-header">
+                    <div>
+                      <div className="chip-row">
+                        {journal.authorMemberId ? (
+                          <span className="chip selected">{memberById.get(journal.authorMemberId) ?? '记录人'}</span>
+                        ) : null}
+                        {journal.mood ? <span className="chip">{moodLabel(journal.mood)}</span> : null}
+                        {journal.hasConflict ? <span className="chip warning">冲突</span> : null}
+                      </div>
+                    </div>
+                    <div className="button-row">
+                      <button
+                        className="button button-secondary icon-button"
+                        type="button"
+                        aria-label="编辑记录"
+                        onClick={() => setEditing(journal)}
+                      >
+                        <Edit3 size={16} />
+                      </button>
+                      <button
+                        className="button button-danger icon-button"
+                        type="button"
+                        aria-label="删除记录"
+                        disabled={deleteJournal.isPending}
+                        onClick={() => remove(journal)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
                     </div>
                   </div>
-                  <div className="button-row">
-                    <button
-                      className="button button-secondary icon-button"
-                      type="button"
-                      aria-label="编辑记录"
-                      onClick={() => setEditing(journal)}
-                    >
-                      <Edit3 size={16} />
-                    </button>
-                    <button
-                      className="button button-danger icon-button"
-                      type="button"
-                      aria-label="删除记录"
-                      disabled={deleteJournal.isPending}
-                      onClick={() => remove(journal)}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
-                <p>{journal.content}</p>
-                <div className="chip-row">
-                  {(journal.tags ?? []).map((tag) => (
-                    <span key={tag} className="chip">
-                      {tag}
+                  <p>{journal.content}</p>
+                  <div className="chip-row">
+                    {(journal.tags ?? []).map((tag) => (
+                      <span key={tag} className="chip">
+                        {tag}
+                      </span>
+                    ))}
+                    <span className={`chip ${journal.sensitivityLevel === 'sensitive' ? 'warning' : ''}`}>
+                      {sensitivityLabel(journal.sensitivityLevel)}
                     </span>
-                  ))}
-                  <span className={`chip ${journal.sensitivityLevel === 'sensitive' ? 'warning' : ''}`}>
-                    {sensitivityLabel(journal.sensitivityLevel)}
-                  </span>
-                  <span className={`chip ${journal.aiAllowed ? 'selected' : 'warning'}`}>
-                    {journal.aiAllowed ? '可 AI 分析' : '不进 AI'}
-                  </span>
-                  <span className={`chip ${journal.memoryCandidateAllowed ? 'selected' : 'warning'}`}>
-                    {journal.memoryCandidateAllowed ? '可进记忆候选' : '不进记忆'}
-                  </span>
-                </div>
-              </article>
-            ))}
-          </div>
+                    <span className={`chip ${journal.aiAllowed ? 'selected' : 'warning'}`}>
+                      {journal.aiAllowed ? '可 AI 分析' : '不进 AI'}
+                    </span>
+                    <span className={`chip ${journal.memoryCandidateAllowed ? 'selected' : 'warning'}`}>
+                      {journal.memoryCandidateAllowed ? '可进记忆候选' : '不进记忆'}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </QueryState>
         </section>
       </div>
     </div>

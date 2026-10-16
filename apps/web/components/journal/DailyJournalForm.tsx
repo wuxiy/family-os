@@ -1,21 +1,14 @@
 'use client';
 
-import type { FamilyMember, JournalRequest, Mood, Sensitivity } from '@family-os/types';
+import type { FamilyMember, JournalRequest, Sensitivity } from '@family-os/types';
 import { RefreshCcw, Save, Sparkles } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import { todayIso } from '@/lib/date';
+import { moodOptions as moods } from '@/lib/journal-copy';
 
 const tags = ['育儿', '伴侣', '老人', '冲突', '记忆', '健康', '其他'];
 const CONTENT_MAX_LENGTH = 5000;
 const DETAIL_MAX_LENGTH = 1000;
-const moods: Array<{ value: Mood; label: string }> = [
-  { value: 'relaxed', label: '放松' },
-  { value: 'tired', label: '疲惫' },
-  { value: 'anxious', label: '焦虑' },
-  { value: 'happy', label: '开心' },
-  { value: 'angry', label: '生气' },
-  { value: 'sad', label: '难过' },
-];
 const sensitivities: Array<{ value: Sensitivity; label: string }> = [
   { value: 'normal', label: '普通' },
   { value: 'private', label: '私密' },

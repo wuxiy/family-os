@@ -29,13 +29,14 @@ import { createActionDraft } from '@/lib/action-drafts';
 import { ApiException, api } from '@/lib/api-client';
 import { getChildHomeInsight } from '@/lib/child-api';
 import { createFamilyList } from '@/lib/family-lists';
+import { moodLabel } from '@/lib/journal-copy';
 import { completeTask, createTask, listTasks, skipTask } from '@/lib/tasks';
 
 export default function HomePage() {
   const queryClient = useQueryClient();
   const [inboxDraft, setInboxDraft] = useState<ActionDraft | null>(null);
   const suggestionQueryKey = ['suggestion', 'family-local-date'];
-  const { data: suggestion, isLoading } = useQuery<AiSuggestion | null>({
+  const { data: suggestion, isLoading, error: suggestionError, refetch: refetchSuggestion } = useQuery<AiSuggestion | null>({
     queryKey: suggestionQueryKey,
     queryFn: async () => (await api.get<AiSuggestion | null | undefined>('/suggestions')) ?? null,
   });
@@ -179,7 +180,7 @@ export default function HomePage() {
     : null;
 
   return (
-    <div className="page-stack">
+    <div className="page-stack home-page">
       <header className="page-header">
         <div>
           <h1 className="page-title">今日家庭</h1>
@@ -202,8 +203,19 @@ export default function HomePage() {
               }
             />
           ) : (
-            <section className="panel state-box">
-              {isLoading ? '正在读取今日建议...' : '今天还没有可执行建议。先记录，再到 AI 总结生成。'}
+            <section className="panel action-panel action-empty">
+              <span className="section-label">明日一个行动</span>
+              <QueryState
+                isLoading={isLoading}
+                error={suggestionError}
+                errorTitle="今日建议加载失败"
+                onRetry={() => refetchSuggestion()}
+                empty={null}
+              >
+                <h2 className="action-title">从今天的一条记录开始</h2>
+                <p className="muted">写下家里发生的事，再到 AI 总结里找到明天值得做的一件事。</p>
+                <Link href="/journal" className="text-link">写下今天 <span aria-hidden="true">↗</span></Link>
+              </QueryState>
             </section>
           )}
           <AiInbox
@@ -255,7 +267,7 @@ export default function HomePage() {
                         {tag}
                       </span>
                     ))}
-                    {recentJournals[0].mood ? <span className="chip">{recentJournals[0].mood}</span> : null}
+                    {recentJournals[0].mood ? <span className="chip">{moodLabel(recentJournals[0].mood)}</span> : null}
                   </div>
                 </div>
               ) : null}
@@ -294,7 +306,7 @@ export default function HomePage() {
             >
               <Link href="/memory" className="fold-action-link" aria-label="查看记忆候选">
                 <span className="section-label">待确认记忆候选</span>
-                <h2 className="action-title" style={{ color: 'var(--accent)' }}>
+                <h2 className="action-title memory-count">
                   {candidates.length}
                 </h2>
                 <p className="muted">人工确认后才会进入长期家庭记忆。</p>
@@ -481,15 +493,15 @@ function invalidateHomeTaskQueries(queryClient: ReturnType<typeof useQueryClient
 
 function MobileFold({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   const id = useId();
+  const [expanded, setExpanded] = useState(false);
 
   return (
-    <section className="panel mobile-fold">
-      <input id={id} className="mobile-fold-toggle" type="checkbox" />
-      <label className="mobile-fold-summary" htmlFor={id}>
+    <section className={`panel mobile-fold ${expanded ? 'is-open' : ''}`}>
+      <button type="button" className="mobile-fold-summary" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded((value) => !value)}>
         <span>{summary}</span>
         <ChevronDown size={16} />
-      </label>
-      <div className="mobile-fold-content">{children}</div>
+      </button>
+      <div id={id} className="mobile-fold-content">{children}</div>
     </section>
   );
 }

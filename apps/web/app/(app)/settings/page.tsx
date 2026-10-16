@@ -203,11 +203,11 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="page-stack">
+    <div className="page-stack settings-page">
       <header className="page-header">
         <div>
           <h1 className="page-title">设置</h1>
-          <p className="muted">第一版只保留家庭档案、AI 状态和必要数据入口。</p>
+          <p className="muted">管理家庭成员、云端 AI 许可和你的家庭数据。</p>
         </div>
         <button className="button button-secondary" type="button" onClick={exit}>
           <LogOut size={17} />

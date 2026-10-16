@@ -17,10 +17,11 @@ export default function MemoryPage() {
     queryFn: () => api.get<MemoryCandidate[]>('/memory-candidates?status=pending'),
   });
   const candidates = candidatesQuery.data ?? [];
-  const { data: memories = [], isLoading: isLoadingMemories } = useQuery<FamilyMemory[]>({
+  const memoriesQuery = useQuery<FamilyMemory[]>({
     queryKey: memoriesQueryKey,
     queryFn: () => api.get<FamilyMemory[]>('/memories/recent?limit=20'),
   });
+  const memories = memoriesQuery.data ?? [];
 
   const confirm = useMutation({
     mutationFn: (payload: { id: number; request?: ConfirmMemoryCandidateRequest }) =>
@@ -119,7 +120,7 @@ export default function MemoryPage() {
       <section className="page-stack">
         <div>
           <span className="section-label">待确认</span>
-          <h2 className="panel-title">{candidates.length} 条记忆候选</h2>
+          <h2 className="panel-title">{candidatesQuery.isLoading ? '正在读取记忆候选' : candidatesQuery.isError && !candidatesQuery.data ? '记忆候选暂不可用' : `${candidates.length} 条记忆候选`}</h2>
         </div>
         <QueryState
           isLoading={candidatesQuery.isLoading}
@@ -141,11 +142,13 @@ export default function MemoryPage() {
       <section className="page-stack">
         <div>
           <span className="section-label">已保存</span>
-          <h2 className="panel-title">{memories.length} 条家庭记忆</h2>
+          <h2 className="panel-title">{memoriesQuery.isLoading ? '正在读取家庭记忆' : memoriesQuery.isError && !memoriesQuery.data ? '家庭记忆暂不可用' : `${memories.length} 条家庭记忆`}</h2>
         </div>
         <FamilyMemoryList
           memories={memories}
-          isLoading={isLoadingMemories}
+          isLoading={memoriesQuery.isLoading}
+          error={memoriesQuery.error}
+          onRetry={() => memoriesQuery.refetch()}
           disabled={editMemory.isPending || deleteMemory.isPending}
           onEdit={editMemory.mutate}
           onDelete={removeMemory}

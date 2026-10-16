@@ -1,10 +1,10 @@
+import { QueryState } from '@/components/ui/query-state';
+
 export default function AppLoading() {
   return (
     <div className="page-stack">
       <section className="panel">
-        <div className="task-empty" role="status">
-          加载中…
-        </div>
+        <QueryState isLoading empty={null}>{null}</QueryState>
       </section>
     </div>
   );

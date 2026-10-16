@@ -2,7 +2,6 @@
 
 import type { TimelineItem, TimelineItemType, TimelinePage } from '@family-os/types';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { History } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { QueryState } from '@/components/ui/query-state';
@@ -51,12 +50,10 @@ export default function TimelinePage() {
   const grouped = groupByMonth(items);
 
   return (
-    <div className="page-stack">
+    <div className="page-stack timeline-page">
       <header className="page-header">
         <div>
-          <h1 className="page-title">
-            <History size={22} /> 家庭时间线
-          </h1>
+          <h1 className="page-title">家庭时间线</h1>
           <p className="muted">记录、记忆、旅行、周报与儿童复盘的统一时间流。</p>
         </div>
       </header>
@@ -67,6 +64,7 @@ export default function TimelinePage() {
             key={filter.label}
             className={`chip ${typeFilter === filter.value ? 'selected' : ''}`.trim()}
             type="button"
+            aria-pressed={typeFilter === filter.value}
             onClick={() => setTypeFilter(filter.value)}
           >
             {filter.label}
@@ -83,16 +81,16 @@ export default function TimelinePage() {
         onRetry={() => timeline.refetch()}
       >
         {grouped.map(([month, monthItems]) => (
-          <section className="panel form-grid" key={month}>
+          <section className="timeline-month" key={month}>
             <h2 className="panel-title">{month}</h2>
-            <div className="candidate-list">
+            <div className="timeline-entries">
               {monthItems.map((item) => (
-                <Link className="card" key={`${item.type}-${item.refId}`} href={item.href}>
-                  <div className="toggle-row">
+                <Link className="timeline-entry" key={`${item.type}-${item.refId}`} href={item.href}>
+                  <div className="timeline-entry-heading">
                     <span>
                       <strong>{item.title}</strong>
                       <br />
-                      <small className="muted">{item.date}</small>
+                      <time className="muted" dateTime={item.date}>{item.date}</time>
                     </span>
                     <span className="chip">{TYPE_LABELS[item.type]}</span>
                   </div>

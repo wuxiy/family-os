@@ -196,7 +196,7 @@ export function EmotionRegulationSection({
       <section className="child-regulation-review" aria-labelledby="regulation-review-title">
         <header className="child-section-header">
           <div><span className="section-label">14 天共调复盘</span><h2 id="regulation-review-title" className="panel-title">把下一次先说什么，变成一件小事。</h2></div>
-          <button className="icon-button" type="button" title="生成共调草稿" aria-label="生成共调草稿" onClick={() => draftReview.mutate()} disabled={draftReview.isPending || !aiSettings?.cloudAllowed}><Sparkles size={17} /></button>
+          <button className="button button-secondary icon-button" type="button" title="生成共调草稿" aria-label="生成共调草稿" onClick={() => draftReview.mutate()} disabled={draftReview.isPending || !aiSettings?.cloudAllowed}><Sparkles size={17} /></button>
         </header>
         <p className="child-regulation-permission"><Cloud size={15} />云端 AI {aiSettings?.cloudAllowed ? '已开启' : '已关闭'} · 提供方：{aiSettings?.provider || 'DeepSeek'}</p>
         {draft ? <div className="child-regulation-draft">

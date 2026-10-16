@@ -27,14 +27,17 @@ export function QueryState({
 }) {
   if (isLoading) {
     return (
-      <div className="task-empty" role="status">
-        加载中…
+      <div className="query-loading" role="status">
+        <span className="sr-only">加载中…</span>
+        <div className="skeleton skeleton-title" aria-hidden="true" />
+        <div className="skeleton skeleton-line" aria-hidden="true" />
+        <div className="skeleton skeleton-line-short" aria-hidden="true" />
       </div>
     );
   }
   if (error) {
     return (
-      <div className="task-empty" role="alert">
+      <div className="task-empty query-error" role="alert">
         <p>
           <strong>{errorTitle}</strong>
         </p>

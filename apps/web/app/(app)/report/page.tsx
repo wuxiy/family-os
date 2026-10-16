@@ -68,7 +68,7 @@ export default function ReportPage() {
   const report = reportQuery.data?.report ?? null;
 
   return (
-    <div className="page-stack">
+    <div className="page-stack report-page">
       <header className="page-header">
         <div>
           <h1 className="page-title">家庭周报</h1>
@@ -123,14 +123,14 @@ export default function ReportPage() {
         >
           {report ? (
             <div className="form-grid">
-              <div className="chip-row">
-                <span className="chip selected">记录 {report.stats.journalDays} 天</span>
-                <span className="chip">记录 {report.stats.journalEntries} 条</span>
-                <span className="chip">完成任务 {report.stats.tasksCompleted}</span>
-                <span className="chip">跳过 {report.stats.tasksSkipped}</span>
-                <span className="chip">新增记忆 {report.stats.memoriesConfirmed}</span>
-                <span className="chip">儿童复盘 {report.stats.childRuleReviews}</span>
-              </div>
+              <dl className="report-stats" aria-label="本周家庭统计">
+                <div><dt>记录天数</dt><dd>{report.stats.journalDays}<small>天</small></dd></div>
+                <div><dt>家庭记录</dt><dd>{report.stats.journalEntries}<small>条</small></dd></div>
+                <div><dt>完成任务</dt><dd>{report.stats.tasksCompleted}</dd></div>
+                <div><dt>跳过任务</dt><dd>{report.stats.tasksSkipped}</dd></div>
+                <div><dt>新增记忆</dt><dd>{report.stats.memoriesConfirmed}</dd></div>
+                <div><dt>儿童复盘</dt><dd>{report.stats.childRuleReviews}</dd></div>
+              </dl>
 
               {report.narrative ? (
                 <div className="form-grid">

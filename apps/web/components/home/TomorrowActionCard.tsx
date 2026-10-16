@@ -20,11 +20,11 @@ export function TomorrowActionCard({
       <h2 className="action-title">{suggestion.title}</h2>
       {suggestion.reason ? <p className="muted">{suggestion.reason}</p> : null}
       {steps.length > 0 ? (
-        <ul className="list">
+        <ol className="action-steps">
           {steps.map((step, index) => (
             <li key={`${step}-${index}`}>{step}</li>
           ))}
-        </ul>
+        </ol>
       ) : null}
       {suggestion.suggestedWords ? (
         <div className="quote">

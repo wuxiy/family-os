@@ -5,7 +5,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-shell">
       <SideNav />
-      <main className="main">{children}</main>
+      <main id="main-content" className="main" tabIndex={-1}>{children}</main>
       <MobileTabBar />
     </div>
   );
