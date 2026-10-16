@@ -4,6 +4,8 @@
 
 当前记录：
 
+- `web-redesign-nas-2026-10-16.md` - Web/PWA 全页改版、NAS 定向发布与真实 HTTPS 页面验证。
+
 - `2026/06-27-p1-mvp-acceptance-status.md` - P1 非 Docker 验收状态。
 - `2026/07-02-maven-migration-verification.md` - Maven 迁移验证尝试。
 - `2026/07-08-p1-5c-implementation-verification.md` - P1.5C 非 Docker 实现验证。
