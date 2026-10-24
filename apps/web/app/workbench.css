@@ -243,10 +243,6 @@ button, .button { touch-action: manipulation; }
 .auth-intro, .auth-frame { animation: section-enter 900ms var(--ease-fluid) both; }
 .auth-frame { animation-delay: 100ms; }
 
-/* Progressive section reveal: transform and opacity only. */
-[data-reveal] { transition: opacity 800ms var(--ease-fluid), transform 800ms var(--ease-fluid); }
-[data-reveal="pending"] { opacity: 0; transform: translateY(18px); }
-[data-reveal="visible"] { opacity: 1; transform: translateY(0); }
 @keyframes section-enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
 .skeleton { animation-timing-function: var(--ease-out); }
 .mobile-more-dialog { display: none; }
