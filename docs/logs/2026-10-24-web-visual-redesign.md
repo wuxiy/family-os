@@ -17,4 +17,17 @@
 
 ## 交付边界
 
-本轮没有使用 Safari 或实体手机复测，没有连接真实后端完成业务写入验收，也没有提交、推送或发布到 NAS。视觉与前端回归通过不替代真实账号登录、数据库写入、AI 服务或 NAS 发布验收。
+实现以 `a4933fdcee661f8c822b6375dc929040851d943c` 提交并推送。首次 NAS 公网验收发现，`WorkspaceMotion`
+在 React hydration 前写入 `data-reveal`，使服务端与客户端属性不一致，并在多数工作台页触发 Next.js
+错误遮罩。修复使用 hydration 后的 Web Animations API 动画 `opacity` / `transform`，移除会制造
+SSR 属性差异的 CSS 揭示规则，同时保留 `prefers-reduced-motion` 行为；修复以
+`8706b3221005cd37f5905823eda6f774617b2081` 提交并推送。
+
+NAS 继续采用逐文件清单发布，最终 Web 视觉文件来自上述两个已推送提交，原生服务、API、PostgreSQL、
+OIDC 配置和 `.env` 均未改变。修复后的真实 HTTPS 验收为 23/23：Owner 登录与安全 Cookie、9 个路由在
+1440 / 375px 下的 18 项页面检查、手机更多菜单、Manifest、匿名 Geist 字体和错误预算全部通过，临时会话
+退出返回 200。页面错误、控制台错误、失败请求和 API 错误均为 0。
+
+本轮没有使用 Safari 或实体手机复测，没有创建家庭记录、确认 AI 行动、调用云端生成、修改许可、执行
+数据删除或完整 OIDC 重登录，也没有执行回滚故障演练。发布细节、证据位置和剩余边界见
+[NAS 发布验证](../testing/web-redesign-nas-2026-10-24.md)。

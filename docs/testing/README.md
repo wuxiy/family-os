@@ -4,6 +4,9 @@
 
 当前记录：
 
+- `web-redesign-nas-2026-10-24.md` - Web/PWA 全页改版、hydration 修复、
+  NAS 定向发布与真实 HTTPS 23 项验收。
+
 - `web-redesign-nas-2026-10-16.md` - Web/PWA 全页改版、NAS 定向发布与真实 HTTPS 页面验证。
 
 - `2026/06-27-p1-mvp-acceptance-status.md` - P1 非 Docker 验收状态。
