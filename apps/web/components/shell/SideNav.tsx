@@ -12,7 +12,7 @@ export function SideNav() {
     const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
     return (
       <Link key={item.href} href={item.href} className={`nav-item ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined}>
-        <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+        <Icon size={19} strokeWidth={1.35} aria-hidden="true" />
         <span>{item.label}</span>
       </Link>
     );
@@ -36,7 +36,7 @@ export function SideNav() {
       </nav>
       <div className="nav-footer">
         {renderItem(navItems.find((item) => item.href === '/settings')!)}
-        <p>记录 · 行动 · 记忆</p>
+        <p><span className="nav-status-dot" aria-hidden="true" /> 一家人的日常，慢慢记。</p>
       </div>
     </aside>
   );

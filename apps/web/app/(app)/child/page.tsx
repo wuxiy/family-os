@@ -648,57 +648,75 @@ export default function ChildPage() {
             }
           />
 
-          <WeeklyReviewPanel
-            topic={activeTopic}
-            draft={weeklyDraft}
-            reviews={weeklyReviews}
-            reviewsLoading={weeklyReviewsLoading}
-            reviewsError={weeklyReviewsError}
-            onRetryReviews={() => refetchWeeklyReviews()}
-            weekStart={weeklyWeekStart}
-            timeZone={family?.timezone}
-            currentPlaybook={currentPlaybook}
-            currentExperiment={currentExperiment}
-            disabled={busy}
-            isDrafting={weeklyDraftMutation.isPending}
-            isSaving={saveWeeklyReviewMutation.isPending}
-            onWeekStartChange={(value) => {
-              setWeeklyWeekStart(value);
-              setWeeklyDraft(null);
-            }}
-            onDraft={(topicId, weekStart) => weeklyDraftMutation.mutate({ topicId, weekStart })}
-            onSave={(request) =>
-              activeTopic && saveWeeklyReviewMutation.mutate({ topicId: activeTopic.id, request })
-            }
-            onDraftTask={(weeklyReviewId) => weeklyTaskDraftMutation.mutate(weeklyReviewId)}
-            onCreateMemory={(weeklyReviewId) => weeklyMemoryMutation.mutate(weeklyReviewId)}
-            onApplyPlaybook={(request) =>
-              activeTopic &&
-              savePlaybookMutation.mutate({
-                topicId: activeTopic.id,
-                playbookId: currentPlaybook?.id ?? null,
-                request,
-              })
-            }
-            onApplyExperiment={(request) =>
-              activeTopic &&
-              updateExperimentMutation.mutate({
-                topicId: activeTopic.id,
-                experimentId: currentExperiment?.id ?? null,
-                request,
-              })
-            }
-            onPauseExperiment={(experiment) => pauseExperimentMutation.mutate(experiment)}
-            onCompleteExperiment={(experiment) => completeExperimentMutation.mutate(experiment)}
-          />
+          <details className="child-tool-disclosure">
+            <summary>
+              <span>
+                <strong>每周规则复盘</strong>
+                <small>回看一周，决定下周的一个方向</small>
+              </span>
+              <ChevronDown size={18} aria-hidden="true" />
+            </summary>
+            <WeeklyReviewPanel
+              topic={activeTopic}
+              draft={weeklyDraft}
+              reviews={weeklyReviews}
+              reviewsLoading={weeklyReviewsLoading}
+              reviewsError={weeklyReviewsError}
+              onRetryReviews={() => refetchWeeklyReviews()}
+              weekStart={weeklyWeekStart}
+              timeZone={family?.timezone}
+              currentPlaybook={currentPlaybook}
+              currentExperiment={currentExperiment}
+              disabled={busy}
+              isDrafting={weeklyDraftMutation.isPending}
+              isSaving={saveWeeklyReviewMutation.isPending}
+              onWeekStartChange={(value) => {
+                setWeeklyWeekStart(value);
+                setWeeklyDraft(null);
+              }}
+              onDraft={(topicId, weekStart) => weeklyDraftMutation.mutate({ topicId, weekStart })}
+              onSave={(request) =>
+                activeTopic && saveWeeklyReviewMutation.mutate({ topicId: activeTopic.id, request })
+              }
+              onDraftTask={(weeklyReviewId) => weeklyTaskDraftMutation.mutate(weeklyReviewId)}
+              onCreateMemory={(weeklyReviewId) => weeklyMemoryMutation.mutate(weeklyReviewId)}
+              onApplyPlaybook={(request) =>
+                activeTopic &&
+                savePlaybookMutation.mutate({
+                  topicId: activeTopic.id,
+                  playbookId: currentPlaybook?.id ?? null,
+                  request,
+                })
+              }
+              onApplyExperiment={(request) =>
+                activeTopic &&
+                updateExperimentMutation.mutate({
+                  topicId: activeTopic.id,
+                  experimentId: currentExperiment?.id ?? null,
+                  request,
+                })
+              }
+              onPauseExperiment={(experiment) => pauseExperimentMutation.mutate(experiment)}
+              onCompleteExperiment={(experiment) => completeExperimentMutation.mutate(experiment)}
+            />
+          </details>
 
-          <QuickCapturePanel
-            topic={activeTopic}
-            disabled={busy}
-            isDrafting={entryDraftMutation.isPending}
-            draft={entryDraft}
-            onDraft={(topicId, text) => entryDraftMutation.mutateAsync({ topicId, text })}
-          />
+          <details className="child-tool-disclosure">
+            <summary>
+              <span>
+                <strong>快速记录</strong>
+                <small>先写自然语言，AI 只生成可编辑草稿</small>
+              </span>
+              <ChevronDown size={18} aria-hidden="true" />
+            </summary>
+            <QuickCapturePanel
+              topic={activeTopic}
+              disabled={busy}
+              isDrafting={entryDraftMutation.isPending}
+              draft={entryDraft}
+              onDraft={(topicId, text) => entryDraftMutation.mutateAsync({ topicId, text })}
+            />
+          </details>
 
           {showEntryForm && activeTopic ? (
             <ChildGrowthEntryForm

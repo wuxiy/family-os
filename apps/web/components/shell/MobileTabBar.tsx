@@ -1,92 +1,87 @@
 'use client';
 
 import Link from 'next/link';
-import { MoreHorizontal } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { navItems } from './nav-items';
 
 const PRIMARY_HREFS = ['/', '/journal', '/tasks', '/child'];
+const primaryItems = PRIMARY_HREFS.map((href) => navItems.find((item) => item.href === href)!);
+const overflowItems = navItems.filter((item) => !PRIMARY_HREFS.includes(item.href));
 
-const mobilePrimaryNavItems = PRIMARY_HREFS.map((href) => navItems.find((item) => item.href === href)!);
-const mobileOverflowNavItems = navItems.filter((item) => !PRIMARY_HREFS.includes(item.href));
+function MenuGlyph({ open = false }: { open?: boolean }) {
+  return <span className={`menu-glyph ${open ? 'is-open' : ''}`} aria-hidden="true"><i /><i /></span>;
+}
 
 export function MobileTabBar() {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
-  const navRef = useRef<HTMLElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const moreActive = mobileOverflowNavItems.some((item) => pathname.startsWith(item.href));
+  const moreActive = overflowItems.some((item) => pathname.startsWith(item.href));
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (moreOpen && !dialog.open) dialog.showModal();
+    if (!moreOpen && dialog.open) dialog.close();
+  }, [moreOpen]);
 
   useEffect(() => {
     if (!moreOpen) return;
-    function dismiss(event: PointerEvent) {
-      if (event.target instanceof Node && !navRef.current?.contains(event.target)) setMoreOpen(false);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const desktop = window.matchMedia('(min-width: 841px)');
+    function closeOnDesktop(event: MediaQueryListEvent) {
+      if (event.matches) setMoreOpen(false);
     }
-    function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setMoreOpen(false);
-        triggerRef.current?.focus();
-      }
-    }
-    document.addEventListener('pointerdown', dismiss);
-    document.addEventListener('keydown', escape);
+    desktop.addEventListener('change', closeOnDesktop);
     return () => {
-      document.removeEventListener('pointerdown', dismiss);
-      document.removeEventListener('keydown', escape);
+      document.body.style.overflow = overflow;
+      desktop.removeEventListener('change', closeOnDesktop);
     };
   }, [moreOpen]);
 
+  function closeMenu() {
+    setMoreOpen(false);
+  }
+
   return (
-    <nav ref={navRef} className="mobile-tabs" aria-label="底部导航">
-      {mobilePrimaryNavItems.map((item) => {
+    <nav className="mobile-tabs" aria-label="底部导航">
+      {primaryItems.map((item) => {
         const Icon = item.icon;
         const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`mobile-tab ${active ? 'active' : ''}`}
-            aria-current={active ? 'page' : undefined}
-            onClick={() => setMoreOpen(false)}
-          >
-            <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+          <Link key={item.href} href={item.href} className={`mobile-tab ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined} onClick={closeMenu}>
+            <Icon size={21} strokeWidth={1.35} aria-hidden="true" />
             <span>{item.short}</span>
           </Link>
         );
       })}
-      <button
-        ref={triggerRef}
-        className={`mobile-tab mobile-more-trigger ${moreActive ? 'active' : ''}`}
-        type="button"
-        aria-expanded={moreOpen}
-        aria-controls="mobile-more-menu"
-        onClick={() => setMoreOpen((current) => !current)}
-      >
-        <MoreHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
+      <button ref={triggerRef} className={`mobile-tab mobile-more-trigger ${moreActive ? 'active' : ''}`} type="button" aria-expanded={moreOpen} aria-haspopup="dialog" aria-controls="mobile-more-dialog" onClick={() => setMoreOpen(true)}>
+        <MenuGlyph open={moreOpen} />
         <span>更多</span>
       </button>
-      {moreOpen ? (
-        <div id="mobile-more-menu" className="mobile-more-menu" aria-label="更多导航">
-          <span className="nav-group-label">回看与设置</span>
-          {mobileOverflowNavItems.map((item) => {
+      <dialog id="mobile-more-dialog" ref={dialogRef} className="mobile-more-dialog" aria-labelledby="mobile-more-title" onCancel={closeMenu} onClose={() => { closeMenu(); triggerRef.current?.focus(); }} onClick={(event) => { if (event.target === event.currentTarget) closeMenu(); }}>
+        <div id="mobile-more-menu" className="mobile-more-menu">
+          <div className="mobile-menu-heading">
+            <span className="brand-copy">FamilyOS<small>私人家庭工作台</small></span>
+            <button className="icon-button mobile-menu-close" type="button" aria-label="关闭更多导航" onClick={closeMenu}><MenuGlyph open /></button>
+          </div>
+          <div className="mobile-menu-intro"><span className="page-eyebrow">回看与整理</span><h2 id="mobile-more-title">日常，慢慢积累。</h2></div>
+          {overflowItems.map((item, index) => {
             const Icon = item.icon;
             const active = pathname.startsWith(item.href);
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`mobile-more-item ${active ? 'active' : ''}`}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => setMoreOpen(false)}
-              >
-                <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                <span>{item.label}</span>
+              <Link key={item.href} href={item.href} className={`mobile-more-item ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined} style={{ animationDelay: `${100 + index * 55}ms` }} onClick={closeMenu}>
+                <Icon size={22} strokeWidth={1.35} aria-hidden="true" />
+                <span>{item.label}</span><span className="menu-item-index" aria-hidden="true">0{index + 1}</span>
               </Link>
             );
           })}
+          <p className="mobile-menu-footnote">AI 提出建议，决定留给你。</p>
         </div>
-      ) : null}
+      </dialog>
     </nav>
   );
 }

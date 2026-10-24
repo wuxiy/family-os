@@ -18,5 +18,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // 排除 Next 内部资源、静态文件与登录页本身（否则会重定向循环）。
-  matcher: ['/((?!_next|api|favicon\\.ico|icon\\.svg|manifest\\.webmanifest|login).*)'],
+  matcher: ['/((?!_next|api|fonts/|favicon\\.ico|icon\\.svg|manifest\\.webmanifest|login).*)'],
 };

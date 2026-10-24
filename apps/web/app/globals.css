@@ -281,7 +281,7 @@ button {
   padding: 8px 14px;
   font-size: 14px;
   font-weight: 500;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
+  transition: background var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
 }
 
 .button:active:not(:disabled) {
@@ -424,7 +424,7 @@ button {
   font-size: 14px;
   font-weight: 500;
   min-height: 44px;
-  transition: color var(--dur-short), background-color var(--dur-short);
+  transition: color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
 }
 
 .nav-item:hover {
@@ -2501,7 +2501,7 @@ button {
 
   .mobile-fold-summary svg {
     color: var(--muted);
-    transition: transform 140ms ease;
+    transition: transform var(--dur-short) var(--ease-out);
   }
 
   .mobile-fold-content {
@@ -3389,7 +3389,7 @@ h1, h2, h3, p {
 }
 
 :where(button.chip, .score, .task-tab, .mobile-tab, .mobile-more-item, .child-mode-switch button) {
-  transition: background-color var(--dur-short), color var(--dur-short), border-color var(--dur-short);
+  transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
 }
 
 :where(button.chip, .score):hover:not(:disabled) {
@@ -3430,7 +3430,7 @@ h1, h2, h3, p {
   height: 12px;
   border-radius: 3px;
   background: var(--color-paper-2);
-  animation: skeleton-pulse 1.6s ease-in-out infinite alternate;
+  animation: skeleton-pulse 1.6s var(--ease-out) infinite alternate;
 }
 
 .skeleton-title { width: 38%; height: 18px; }

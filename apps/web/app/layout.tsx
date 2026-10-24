@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Providers } from './providers';
 import './globals.css';
+import './workbench.css';
 
 export const metadata: Metadata = {
   applicationName: 'FamilyOS',
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: 'light',
-  themeColor: '#F7F7F4',
+  themeColor: '#F4F5F3',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

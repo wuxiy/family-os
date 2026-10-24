@@ -16,7 +16,7 @@ import type {
   TaskRequest,
 } from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarDays, ChevronDown, ClipboardList, PenLine, Sprout } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, CalendarDays, ChevronDown, ClipboardList, Sprout } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
@@ -181,43 +181,46 @@ export default function HomePage() {
 
   return (
     <div className="page-stack home-page">
-      <header className="page-header">
+      <header className="page-header home-header">
         <div>
+          <span className="page-eyebrow">家的日常</span>
           <h1 className="page-title">今日家庭</h1>
           <p className="muted">每天只抓一件真正值得做的事。</p>
         </div>
-        <Link href="/journal" className="button button-primary">
-          <PenLine size={17} />
-          记录今天
+        <Link href="/journal" className="button button-primary button-with-orbit">
+          <span>记录今天</span>
+          <span className="button-orbit" aria-hidden="true"><ArrowUpRight size={18} /></span>
         </Link>
       </header>
 
-      <div className="grid-two">
-        <div className="page-stack">
-          {suggestion ? (
-            <TomorrowActionCard
-              suggestion={suggestion}
-              sourceTask={sourceTask}
-              onFeedbackSave={(currentSuggestion, request) =>
-                feedback.mutateAsync({ suggestion: currentSuggestion, request })
-              }
-            />
-          ) : (
-            <section className="panel action-panel action-empty">
-              <span className="section-label">明日一个行动</span>
-              <QueryState
-                isLoading={isLoading}
-                error={suggestionError}
-                errorTitle="今日建议加载失败"
-                onRetry={() => refetchSuggestion()}
-                empty={null}
-              >
-                <h2 className="action-title">从今天的一条记录开始</h2>
-                <p className="muted">写下家里发生的事，再到 AI 总结里找到明天值得做的一件事。</p>
-                <Link href="/journal" className="text-link">写下今天 <span aria-hidden="true">↗</span></Link>
-              </QueryState>
-            </section>
-          )}
+      <div className="grid-two home-layout">
+        <div className="page-stack home-flow">
+          <div className="surface-frame home-focus-frame">
+            {suggestion ? (
+              <TomorrowActionCard
+                suggestion={suggestion}
+                sourceTask={sourceTask}
+                onFeedbackSave={(currentSuggestion, request) =>
+                  feedback.mutateAsync({ suggestion: currentSuggestion, request })
+                }
+              />
+            ) : (
+              <section className="panel action-panel action-empty">
+                <span className="section-label">明日一个行动</span>
+                <QueryState
+                  isLoading={isLoading}
+                  error={suggestionError}
+                  errorTitle="今日建议加载失败"
+                  onRetry={() => refetchSuggestion()}
+                  empty={null}
+                >
+                  <h2 className="action-title">从今天的一条<br className="home-title-break" />记录开始</h2>
+                  <p className="muted">写下家里发生的事，再到 AI 总结里找到明天值得做的一件事。</p>
+                  <Link href="/journal" className="text-link">写下今天 <span className="link-orbit" aria-hidden="true"><ArrowUpRight size={17} /></span></Link>
+                </QueryState>
+              </section>
+            )}
+          </div>
           <AiInbox
             draft={inboxDraft}
             members={members}
@@ -231,20 +234,22 @@ export default function HomePage() {
             onConfirmDraft={(request) => createTaskMutation.mutateAsync(request)}
             onDraft={(input, preferredType) => inboxDraftMutation.mutateAsync({ input, preferredType })}
           />
-          <HomeChildPanel insight={childInsight} />
-          <HomeTaskPanel
-            tasks={todayTasks}
-            overdueCount={overdueTasks.length}
-            members={members}
-            isLoading={isLoadingTodayTasks}
-            error={todayTasksError}
-            overdueError={overdueTasksError}
-            disabled={taskActionDisabled}
-            onComplete={(task, request) => completeMutation.mutateAsync({ task, request })}
-            onSkip={(task, request) => skipMutation.mutateAsync({ task, request })}
-            onRetry={() => refetchTodayTasks()}
-            onRetryOverdue={() => refetchOverdueTasks()}
-          />
+          <div className="home-support-grid">
+            <HomeTaskPanel
+              tasks={todayTasks}
+              overdueCount={overdueTasks.length}
+              members={members}
+              isLoading={isLoadingTodayTasks}
+              error={todayTasksError}
+              overdueError={overdueTasksError}
+              disabled={taskActionDisabled}
+              onComplete={(task, request) => completeMutation.mutateAsync({ task, request })}
+              onSkip={(task, request) => skipMutation.mutateAsync({ task, request })}
+              onRetry={() => refetchTodayTasks()}
+              onRetryOverdue={() => refetchOverdueTasks()}
+            />
+            <HomeChildPanel insight={childInsight} />
+          </div>
           <MobileFold summary="最近记录">
             <span className="section-label">最近记录</span>
             <QueryState
@@ -295,7 +300,7 @@ export default function HomePage() {
           </MobileFold>
         </div>
 
-        <aside className="page-stack">
+        <aside className="page-stack home-rail" aria-label="记忆与 AI 状态">
           <MobileFold summary={`待确认记忆候选 · ${candidates.length}`}>
             <QueryState
               isLoading={isLoadingCandidates}
@@ -306,15 +311,14 @@ export default function HomePage() {
             >
               <Link href="/memory" className="fold-action-link" aria-label="查看记忆候选">
                 <span className="section-label">待确认记忆候选</span>
-                <h2 className="action-title memory-count">
-                  {candidates.length}
-                </h2>
+                <div className="home-memory-total"><span className="memory-count">{candidates.length.toString().padStart(2, '0')}</span><span className="home-count-unit">条待确认</span></div>
                 <p className="muted">人工确认后才会进入长期家庭记忆。</p>
+                <span className="text-link">去整理 <span className="link-orbit" aria-hidden="true"><ArrowUpRight size={17} /></span></span>
               </Link>
             </QueryState>
           </MobileFold>
           <MobileFold summary="AI Provider">
-            <span className="section-label">AI Provider</span>
+            <span className="section-label">AI 与隐私</span>
             <h2 className="panel-title">{formatProvider(aiSettings?.provider)}</h2>
             {isLoadingAiSettings ? (
               <p className="muted">权限读取中</p>
