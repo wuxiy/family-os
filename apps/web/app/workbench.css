@@ -248,6 +248,30 @@ button, .button { touch-action: manipulation; }
 .home-plan-phase { justify-self: start; font-size: 11px; }
 .home-plan-next { color: var(--muted); font-size: 12px; }
 
+/* Command palette (⌘K / "/"): quiet modal over the workbench. */
+.command-palette { width: min(92vw, 620px); max-width: 92vw; border: 0; border-radius: 24px; padding: 0; background: var(--surface); color: var(--text); box-shadow: var(--surface-shadow); margin: 12vh auto auto; }
+.command-palette::backdrop { background: rgb(32 45 39 / 32%); backdrop-filter: blur(6px); }
+.command-palette-body { display: grid; min-width: 0; }
+.command-palette-input-row { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--color-rule); }
+.command-palette-input-row > svg { color: var(--primary); flex: none; }
+.command-palette-input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 16px; color: var(--text); }
+.command-palette-input::placeholder { color: var(--muted); }
+.command-palette-list { margin: 0; padding: 10px; list-style: none; max-height: 56vh; overflow-y: auto; display: grid; gap: 4px; }
+.command-palette-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; cursor: pointer; font-size: 13.5px; line-height: 1.6; }
+.command-palette-item > svg { color: var(--muted); flex: none; }
+.command-palette-item.is-active { background: var(--primary-soft); }
+.command-palette-item.is-active > svg { color: var(--primary); }
+.command-palette-entry { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.command-palette-result { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.command-palette-snippet { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.command-palette-meta { color: var(--muted); font-size: 11px; }
+.command-palette-muted { color: var(--muted); }
+.command-palette-empty { padding: 22px 14px; color: var(--muted); font-size: 13px; text-align: center; }
+.command-palette-footnote { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 12px 20px; border-top: 1px solid var(--color-rule); color: var(--muted); font-size: 11px; }
+.nav-search-trigger { justify-content: flex-start; color: var(--muted); }
+.nav-search-trigger > span:first-of-type { flex: 1; text-align: left; }
+.nav-search-kbd { font-size: 10px; padding: 3px 7px; border-radius: var(--radius-pill); border: 1px solid var(--color-rule); color: var(--muted); background: var(--surface); }
+
 /* Login is an editorial threshold, not a marketing dashboard. */
 .auth-page { width: min(100%, 1140px); gap: 100px; padding: 96px 48px; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); }
 .auth-intro { gap: 72px; }

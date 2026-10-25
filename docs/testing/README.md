@@ -4,6 +4,10 @@
 
 当前记录：
 
+- `p1-16b-command-palette-2026-10-25.md` - P1.16B 命令面板与跨对象
+  搜索：Controller 4/4、ServiceTest 真实 PostgreSQL 4/4（需
+  DOCKER_HOST 指向 OrbStack）、vitest 71/71、Playwright 18/18。
+
 - `p1-16c-home-plan-2026-10-25.md` - P1.16C 首页今日一览补全：
   vitest 65/65、`pnpm verify` 与 Playwright 1440/375px 14/14 浏览器检查。
 

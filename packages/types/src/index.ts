@@ -1003,6 +1003,28 @@ export interface TimelinePage {
   hasMore: boolean;
 }
 
+// ---- P1.16B 跨对象搜索（只读 GET /search） ----
+
+export type SearchItemType = 'task' | 'list' | 'trip' | 'memory' | 'journal';
+
+/**
+ * 敏感日志命中时 title/snippet 为 null，仅保留日期与跳转能力；
+ * 待确认记忆候选不进入搜索。
+ */
+export interface SearchItem {
+  type: SearchItemType;
+  id: number;
+  title: string | null;
+  snippet: string | null;
+  date: string | null;
+  sensitivityLevel: Sensitivity;
+}
+
+export interface SearchResponse {
+  query: string;
+  items: SearchItem[];
+}
+
 // ---- C 端小程序第一期（ADR 0002 / 2026-08-21 需求） ----
 
 /** 功能可用性（GET /features）：Web 据此决定是否展示/请求 C 端相关区块。 */

@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Search } from 'lucide-react';
 import { navItems } from './nav-items';
 
-export function SideNav() {
+export function SideNav({ onOpenSearch }: { onOpenSearch?: () => void }) {
   const pathname = usePathname();
 
   function renderItem(item: (typeof navItems)[number]) {
@@ -25,6 +26,11 @@ export function SideNav() {
         <span className="brand-copy">FamilyOS<small>私人家庭工作台</small></span>
       </Link>
       <nav className="nav-list" aria-label="主导航">
+        <button className="nav-item nav-search-trigger" type="button" onClick={onOpenSearch}>
+          <Search size={19} strokeWidth={1.35} aria-hidden="true" />
+          <span>搜索</span>
+          <kbd className="nav-search-kbd" aria-hidden="true">⌘K</kbd>
+        </button>
         <div className="nav-group">
           <span className="nav-group-label">日常</span>
           {['/', '/journal', '/tasks', '/child'].map((href) => renderItem(navItems.find((item) => item.href === href)!))}

@@ -73,7 +73,10 @@ export default function TasksPage() {
     if (requestedView === 'lists' || requestedView === 'trips') {
       setActiveView(requestedView);
     }
-    if (params.get('create') === '1' && requestedView === 'trips') {
+    if (params.get('create') === 'task') {
+      setActiveView('tasks');
+      setShowCreateTask(true);
+    } else if (params.get('create') === '1' && requestedView === 'trips') {
       setShowCreateTrip(true);
     } else if (params.get('create') === '1') {
       setActiveView('lists');

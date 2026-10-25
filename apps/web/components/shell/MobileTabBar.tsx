@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { navItems } from './nav-items';
 
@@ -13,7 +14,7 @@ function MenuGlyph({ open = false }: { open?: boolean }) {
   return <span className={`menu-glyph ${open ? 'is-open' : ''}`} aria-hidden="true"><i /><i /></span>;
 }
 
-export function MobileTabBar() {
+export function MobileTabBar({ onOpenSearch }: { onOpenSearch?: () => void }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -69,6 +70,19 @@ export function MobileTabBar() {
             <button className="icon-button mobile-menu-close" type="button" aria-label="关闭更多导航" onClick={closeMenu}><MenuGlyph open /></button>
           </div>
           <div className="mobile-menu-intro"><span className="page-eyebrow">回看与整理</span><h2 id="mobile-more-title">日常，慢慢积累。</h2></div>
+          <button
+            className="mobile-more-item mobile-search-item"
+            type="button"
+            style={{ animationDelay: '60ms' }}
+            onClick={() => {
+              closeMenu();
+              onOpenSearch?.();
+            }}
+          >
+            <Search size={22} strokeWidth={1.35} aria-hidden="true" />
+            <span>搜索家庭内容</span>
+            <span className="menu-item-index" aria-hidden="true">⌘K</span>
+          </button>
           {overflowItems.map((item, index) => {
             const Icon = item.icon;
             const active = pathname.startsWith(item.href);
