@@ -2,8 +2,11 @@
 
 import type { ConfirmMemoryCandidateRequest, FamilyMemory, MemoryCandidate, MemoryUpdateRequest } from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCheck } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { FamilyMemoryList } from '@/components/memory/FamilyMemoryList';
+import { MemoryBulkConfirmDialog } from '@/components/memory/MemoryBulkConfirmDialog';
 import { MemoryCandidateList } from '@/components/memory/MemoryCandidateList';
 import { QueryState } from '@/components/ui/query-state';
 import { ApiException, api } from '@/lib/api-client';
@@ -12,11 +15,15 @@ export default function MemoryPage() {
   const queryClient = useQueryClient();
   const queryKey = ['memory-candidates', 'pending'];
   const memoriesQueryKey = ['family-memories', 'recent'];
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkRunning, setBulkRunning] = useState(false);
   const candidatesQuery = useQuery<MemoryCandidate[]>({
     queryKey,
     queryFn: () => api.get<MemoryCandidate[]>('/memory-candidates?status=pending'),
   });
   const candidates = candidatesQuery.data ?? [];
+  // 只有普通敏感等级的候选可批量确认；私密/敏感必须逐条。
+  const bulkCandidates = candidates.filter((candidate) => candidate.sensitivityLevel === 'normal');
   const memoriesQuery = useQuery<FamilyMemory[]>({
     queryKey: memoriesQueryKey,
     queryFn: () => api.get<FamilyMemory[]>('/memories/recent?limit=20'),
@@ -109,6 +116,31 @@ export default function MemoryPage() {
     });
   }
 
+  // 逐条串行调用既有确认 API；语义与单条确认完全一致。
+  async function confirmAllBulk() {
+    setBulkRunning(true);
+    let done = 0;
+    try {
+      for (const candidate of bulkCandidates) {
+        try {
+          await confirm.mutateAsync({ id: candidate.id });
+          done += 1;
+        } catch {
+          break;
+        }
+      }
+    } finally {
+      setBulkRunning(false);
+      setBulkOpen(false);
+      if (done > 0) {
+        toast.success(`已保存 ${done} 条记忆`);
+      }
+      if (done < bulkCandidates.length) {
+        toast.error(`有 ${bulkCandidates.length - done} 条未保存，请逐条处理`);
+      }
+    }
+  }
+
   return (
     <div className="page-stack">
       <header className="page-header">
@@ -118,9 +150,17 @@ export default function MemoryPage() {
         </div>
       </header>
       <section className="page-stack">
-        <div>
-          <span className="section-label">待确认</span>
-          <h2 className="panel-title">{candidatesQuery.isLoading ? '正在读取记忆候选' : candidatesQuery.isError && !candidatesQuery.data ? '记忆候选暂不可用' : `${candidates.length} 条记忆候选`}</h2>
+        <div className="page-header">
+          <div>
+            <span className="section-label">待确认</span>
+            <h2 className="panel-title">{candidatesQuery.isLoading ? '正在读取记忆候选' : candidatesQuery.isError && !candidatesQuery.data ? '记忆候选暂不可用' : `${candidates.length} 条记忆候选`}</h2>
+          </div>
+          {bulkCandidates.length >= 2 ? (
+            <button className="button button-secondary" type="button" onClick={() => setBulkOpen(true)}>
+              <CheckCheck size={17} />
+              确认本页全部（{bulkCandidates.length} 条普通）
+            </button>
+          ) : null}
         </div>
         <QueryState
           isLoading={candidatesQuery.isLoading}
@@ -131,13 +171,23 @@ export default function MemoryPage() {
         >
           <MemoryCandidateList
             candidates={candidates}
-            disabled={confirm.isPending || reject.isPending || edit.isPending}
+            disabled={confirm.isPending || reject.isPending || edit.isPending || bulkRunning}
             onConfirm={confirm.mutate}
             onReject={reject.mutate}
             onEdit={edit.mutate}
           />
         </QueryState>
       </section>
+
+      <MemoryBulkConfirmDialog
+        candidates={bulkCandidates}
+        open={bulkOpen}
+        running={bulkRunning}
+        onClose={() => {
+          if (!bulkRunning) setBulkOpen(false);
+        }}
+        onConfirmAll={confirmAllBulk}
+      />
 
       <section className="page-stack">
         <div>

@@ -281,6 +281,16 @@ button, .button { touch-action: manipulation; }
 .list-template-items li::before { content: '·'; margin-right: 8px; color: var(--primary); }
 .list-template-card > .button { justify-self: start; }
 
+/* Memory review (P1.16E): keyboard focus ring on cards + bulk confirm dialog. */
+.candidate-item:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 18px; }
+.candidate-keyboard-hint { margin: 0; font-size: 11px; }
+.memory-bulk-dialog { width: min(92vw, 560px); max-width: 92vw; border: 0; border-radius: 24px; padding: 0; background: var(--surface); color: var(--text); box-shadow: var(--surface-shadow); margin: 10vh auto auto; }
+.memory-bulk-dialog::backdrop { background: rgb(32 45 39 / 32%); backdrop-filter: blur(6px); }
+.memory-bulk-body { display: grid; gap: 18px; padding: 26px 26px 22px; min-width: 0; }
+.memory-bulk-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; max-height: 52vh; overflow-y: auto; }
+.memory-bulk-item { display: grid; gap: 8px; padding: 16px; border-radius: 14px; background: var(--surface-soft); font-size: 13px; line-height: 1.7; }
+.memory-bulk-item-title { margin: 0; font-size: 14.5px; font-weight: 550; }
+
 /* Login is an editorial threshold, not a marketing dashboard. */
 .auth-page { width: min(100%, 1140px); gap: 100px; padding: 96px 48px; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); }
 .auth-intro { gap: 72px; }

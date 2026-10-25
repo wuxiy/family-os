@@ -2,7 +2,7 @@
 
 import type { MemoryCandidate } from '@family-os/types';
 import { Check, Edit3, Eye, Save, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { KeyboardEvent, useEffect, useState } from 'react';
 import { sensitivityLabel } from '@/components/tasks/task-copy';
 
 type ConfirmPayload = { id: number; request?: { confirmSensitive?: boolean } };
@@ -39,9 +39,50 @@ export function MemoryCandidateItem({
     }
   }, [candidate.title, candidate.content, editing]);
 
+  function confirmCandidate() {
+    onConfirm({
+      id: candidate.id,
+      request: candidate.sensitivityLevel === 'sensitive' ? { confirmSensitive: true } : undefined,
+    });
+  }
+
+  function requestConfirm() {
+    if (candidate.sensitivityLevel === 'sensitive' && !confirmArmed) {
+      setConfirmArmed(true);
+      return;
+    }
+    confirmCandidate();
+  }
+
+  // 键盘顺序审阅：卡片聚焦时 Enter 确认（敏感候选沿用两步）、退格跳过。
+  // 仅响应落在卡片本身的按键，不拦截输入框/按钮内的键入。
+  function handleCardKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.target !== event.currentTarget || editing || disabled) {
+      return;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!revealed) {
+        setRevealed(true);
+        return;
+      }
+      requestConfirm();
+      return;
+    }
+    if (event.key === 'Backspace') {
+      event.preventDefault();
+      onReject(candidate.id);
+    }
+  }
+
   if (!revealed) {
     return (
-      <article className="card candidate-item">
+      <article
+        className="card candidate-item"
+        tabIndex={0}
+        aria-keyshortcuts="Enter"
+        onKeyDown={handleCardKeyDown}
+      >
         <div className="candidate-header">
           <div>
             <span className="chip warning">敏感</span>
@@ -58,7 +99,12 @@ export function MemoryCandidateItem({
   }
 
   return (
-    <article className="card candidate-item">
+    <article
+      className="card candidate-item"
+      tabIndex={0}
+      aria-keyshortcuts="Enter Backspace"
+      onKeyDown={handleCardKeyDown}
+    >
       <div className="candidate-header">
         <div>
           {editing ? (
@@ -104,25 +150,12 @@ export function MemoryCandidateItem({
           <X size={16} />
           暂不保存
         </button>
-        <button
-          className="button button-soft"
-          type="button"
-          disabled={disabled}
-          onClick={() => {
-            if (candidate.sensitivityLevel === 'sensitive' && !confirmArmed) {
-              setConfirmArmed(true);
-              return;
-            }
-            onConfirm({
-              id: candidate.id,
-              request: candidate.sensitivityLevel === 'sensitive' ? { confirmSensitive: true } : undefined,
-            });
-          }}
-        >
+        <button className="button button-soft" type="button" disabled={disabled} onClick={requestConfirm}>
           <Check size={16} />
           {candidate.sensitivityLevel === 'sensitive' && !confirmArmed ? '再次点击确认保存' : '确认保存'}
         </button>
       </div>
+      <p className="candidate-keyboard-hint muted">聚焦卡片后：Enter {candidate.sensitivityLevel === 'sensitive' ? '查看并两步确认' : '确认保存'} · 退格 暂不保存</p>
     </article>
   );
 }

@@ -4,6 +4,9 @@
 
 当前记录：
 
+- `p1-16e-memory-review-2026-10-25.md` - P1.16E 记忆候选高效审阅：
+  vitest 86/86、Playwright 14/14（键盘流与两步批量，纯前端）。
+
 - `p1-16d-list-templates-2026-10-25.md` - P1.16D 手动清单模板：
   vitest 78/78、Playwright 11/11、Testcontainers 通过、真实远程
   PostgreSQL V15+V16 迁移 Gate 与 API 冒烟通过并完整清理。
