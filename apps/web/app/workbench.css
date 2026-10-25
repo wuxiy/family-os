@@ -219,6 +219,23 @@ button, .button { touch-action: manipulation; }
 .child-record-panel .child-tool-disclosure > section { padding-top: 4px; box-shadow: none; }
 .child-tool-disclosure[open] > section { animation: section-enter 500ms var(--ease-fluid); }
 
+/* Journal form: draft restore bar, last-used suggestions, optional disclosure. */
+.journal-draft-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--primary-soft); font-size: 13px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%); }
+.journal-draft-bar .button-row { gap: 8px; }
+.journal-last-used { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; }
+.journal-optional-disclosure { min-width: 0; border-radius: 18px; background: var(--surface-soft); }
+.journal-optional-disclosure > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; list-style: none; cursor: pointer; }
+.journal-optional-disclosure > summary::-webkit-details-marker { display: none; }
+.journal-optional-disclosure > summary > span { display: grid; gap: 5px; min-width: 0; }
+.journal-optional-disclosure > summary strong { font-size: 14px; font-weight: 500; }
+.journal-optional-disclosure > summary small { color: var(--muted); font-size: 11px; line-height: 1.7; }
+.journal-optional-disclosure > summary > svg { transition: transform 450ms var(--ease-fluid); color: var(--primary); flex: none; }
+.journal-optional-disclosure[open] > summary > svg { transform: rotate(180deg); }
+.journal-optional-disclosure[open] > summary { padding-bottom: 10px; }
+.journal-optional-disclosure[open] > .journal-optional-body { animation: section-enter 500ms var(--ease-fluid); }
+.journal-optional-body { display: grid; gap: 22px; padding: 0 20px 20px; }
+.journal-optional-body .toggle-row { background: var(--surface); }
+
 /* Login is an editorial threshold, not a marketing dashboard. */
 .auth-page { width: min(100%, 1140px); gap: 100px; padding: 96px 48px; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); }
 .auth-intro { gap: 72px; }
@@ -296,6 +313,8 @@ button, .button { touch-action: manipulation; }
   .journal-page form > .field > .textarea { min-height: 180px; }
   .form-grid { gap: 18px; }
   .form-row { gap: 16px; }
+  .journal-optional-disclosure > summary { padding: 16px 16px; }
+  .journal-optional-body { gap: 18px; padding: 0 16px 16px; }
   .input, .textarea, .select { font-size: 16px; }
   .report-stats { padding-block: 20px; gap: 26px 16px; }
   .report-stats dd { font-size: 32px; }

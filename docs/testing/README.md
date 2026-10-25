@@ -4,6 +4,9 @@
 
 当前记录：
 
+- `p1-16a-journal-draft-2026-10-25.md` - P1.16A 记录草稿保护与表单减负：
+  vitest 49/49、`pnpm verify` 与 Playwright 1440/375px 24/24 浏览器检查。
+
 - `web-redesign-nas-2026-10-24.md` - Web/PWA 全页改版、hydration 修复、
   NAS 定向发布与真实 HTTPS 23 项验收。
 
