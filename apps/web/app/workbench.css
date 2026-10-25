@@ -236,6 +236,18 @@ button, .button { touch-action: manipulation; }
 .journal-optional-body { display: grid; gap: 22px; padding: 0 20px 20px; }
 .journal-optional-body .toggle-row { background: var(--surface); }
 
+/* Home plan digest: due lists and trips as quiet passive rows. */
+.home-plan-rows { display: grid; gap: 10px; }
+.home-plan-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--surface-soft); color: var(--text); font-size: 13px; line-height: 1.7; text-decoration: none; transition: transform 350ms var(--ease-fluid), background-color 350ms var(--ease-fluid); }
+.home-plan-row:hover { transform: translateX(2px); }
+.home-plan-row > svg { flex: none; margin-top: 3px; }
+.home-plan-row > svg:first-child { color: var(--primary); }
+.home-plan-row > svg:last-child { color: var(--muted); }
+.home-plan-row > span { display: grid; gap: 6px; min-width: 0; flex: 1; }
+.home-plan-row.is-warning > svg:first-child { color: var(--warning); }
+.home-plan-phase { justify-self: start; font-size: 11px; }
+.home-plan-next { color: var(--muted); font-size: 12px; }
+
 /* Login is an editorial threshold, not a marketing dashboard. */
 .auth-page { width: min(100%, 1140px); gap: 100px; padding: 96px 48px; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); }
 .auth-intro { gap: 72px; }

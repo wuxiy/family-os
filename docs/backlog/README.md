@@ -9,8 +9,8 @@
    审计 `docs/audits/2026-08-24-c-end-phase1-implementation-audit.md`
    与验收清单 acceptance-checklist。
 2. P1.16 Web 工作台易用性全面加强（`docs/requirements/2026-10-25-p1-16-web-usability-uplift.md`）：
-   切片 A 草稿保护已实现并验证（2026-10-25），接下来依次是 C 首页
-   一览 -> B 命令面板与搜索 -> D 清单模板 -> E 记忆候选审阅 ->
+   切片 A 草稿保护、C 首页一览已实现并验证（2026-10-25），接下来
+   依次是 B 命令面板与搜索 -> D 清单模板 -> E 记忆候选审阅 ->
    F 移动输入与 PWA 引导；语音输入子项待 Owner 云端许可决策。
 3. 在远程 PostgreSQL 基线上完成 P1.8 决策回放业务闭环：首次决策确认 -> 结构化反馈 -> 相似查询
    回放 -> 幂等再次确认。

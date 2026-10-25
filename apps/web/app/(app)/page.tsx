@@ -6,9 +6,12 @@ import type {
   ChildHomeInsight,
   AiSuggestion,
   DailyJournal,
+  Family,
+  FamilyList,
   FamilyListRequest,
   FamilyMember,
   FamilyTask,
+  FamilyTrip,
   FeedbackRequest,
   JournalDayStatus,
   MemoryCandidate,
@@ -21,6 +24,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
+import { HomePlanPanel } from '@/components/home/HomePlanPanel';
 import { TomorrowActionCard } from '@/components/home/TomorrowActionCard';
 import { AiInbox } from '@/components/tasks/AiInbox';
 import { QueryState } from '@/components/ui/query-state';
@@ -28,7 +32,10 @@ import { TaskCard } from '@/components/tasks/TaskCard';
 import { createActionDraft } from '@/lib/action-drafts';
 import { ApiException, api } from '@/lib/api-client';
 import { getChildHomeInsight } from '@/lib/child-api';
-import { createFamilyList } from '@/lib/family-lists';
+import { todayIsoInZone } from '@/lib/date';
+import { createFamilyList, listFamilyLists } from '@/lib/family-lists';
+import { listFamilyTrips } from '@/lib/family-trips';
+import { summarizeDueLists, summarizeTrips } from '@/lib/home-plan';
 import { moodLabel } from '@/lib/journal-copy';
 import { completeTask, createTask, listTasks, skipTask } from '@/lib/tasks';
 
@@ -110,6 +117,21 @@ export default function HomePage() {
     queryKey: ['ai-settings'],
     queryFn: () => api.get<AiSettings>('/ai/settings'),
   });
+  const { data: family } = useQuery<Family>({
+    queryKey: ['family'],
+    queryFn: () => api.get<Family>('/families/me'),
+  });
+  const activeListsQuery = useQuery<FamilyList[]>({
+    queryKey: ['family-lists', 'active'],
+    queryFn: () => listFamilyLists('active'),
+  });
+  const activeTripsQuery = useQuery<FamilyTrip[]>({
+    queryKey: ['family-trips', 'active'],
+    queryFn: () => listFamilyTrips('active'),
+  });
+  const planToday = todayIsoInZone(family?.timezone);
+  const dueListSummary = activeListsQuery.data ? summarizeDueLists(activeListsQuery.data, planToday) : null;
+  const tripBriefs = activeTripsQuery.data ? summarizeTrips(activeTripsQuery.data, planToday) : [];
   const feedback = useMutation({
     mutationFn: ({ suggestion, request }: { suggestion: AiSuggestion; request: FeedbackRequest }) =>
       api.patch<AiSuggestion>(`/suggestions/${suggestion.id}`, request),
@@ -250,6 +272,14 @@ export default function HomePage() {
             />
             <HomeChildPanel insight={childInsight} />
           </div>
+          <HomePlanPanel
+            due={dueListSummary}
+            trips={tripBriefs}
+            listsError={activeListsQuery.error}
+            tripsError={activeTripsQuery.error}
+            onRetryLists={() => activeListsQuery.refetch()}
+            onRetryTrips={() => activeTripsQuery.refetch()}
+          />
           <MobileFold summary="最近记录">
             <span className="section-label">最近记录</span>
             <QueryState

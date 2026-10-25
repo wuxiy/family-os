@@ -4,6 +4,9 @@
 
 当前记录：
 
+- `p1-16c-home-plan-2026-10-25.md` - P1.16C 首页今日一览补全：
+  vitest 65/65、`pnpm verify` 与 Playwright 1440/375px 14/14 浏览器检查。
+
 - `p1-16a-journal-draft-2026-10-25.md` - P1.16A 记录草稿保护与表单减负：
   vitest 49/49、`pnpm verify` 与 Playwright 1440/375px 24/24 浏览器检查。
 
