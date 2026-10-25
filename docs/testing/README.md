@@ -4,6 +4,10 @@
 
 当前记录：
 
+- `p1-16-nas-release-2026-10-25.md` - P1.16 全程序 NAS 发布：72 文件
+  逐文件发布、生产库 family-os V16 迁移、公网真实验收 21/21；含
+  D 片 Gate 库指向的事实更正。
+
 - `p1-16f-install-hint-2026-10-25.md` - P1.16F PWA 安装引导：
   vitest 92/92、Playwright 合成事件 11/11（语音子项悬置未实施）。
 
