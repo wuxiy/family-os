@@ -7,8 +7,9 @@
 
 - `2026-10-25-p1-16-web-usability-uplift.md` - P1.16 Web 工作台易用性
   全面加强：草稿保护、命令面板与跨对象搜索、首页一览补全、手动
-  清单模板、记忆候选高效审阅、移动输入与 PWA 安装引导；切片 A、C、
-  B、D、E 已实现并验证（2026-10-25），剩 F（语音子项待 Owner 决策）。
+  清单模板、记忆候选高效审阅、移动输入与 PWA 安装引导；A、C、B、
+  D、E 与 F 的 PWA 引导已实现并验证（2026-10-25），仅剩语音输入
+  子项悬置待 Owner 云端许可决策。
 - `2026-10-06-workstation-authentik-oidc.md` - Work-OS / authentik 统一登录：
   指定身份绑定原 Owner，保留密码、小程序与独立会话；本地实现，待真实 NAS 验收。
 - `2026-07-22-p1-6a-child-emotion-co-regulation.md` - P1.6A：2 岁儿童情绪共同调节与规则冲突修复。

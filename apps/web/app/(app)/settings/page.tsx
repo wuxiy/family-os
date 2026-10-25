@@ -2,7 +2,7 @@
 
 import type { AiSettings, ApiError, CreatedInviteCode, Family, FamilyMember, Features, InviteCode, MemberRequest, MemberRole } from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, Download, KeyRound, LogOut, Plus, Save, Trash2 } from 'lucide-react';
+import { Copy, Download, KeyRound, LogOut, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -10,6 +10,7 @@ import { API_BASE, ApiException, api } from '@/lib/api-client';
 import { logout } from '@/lib/auth';
 import { createInviteCode, listInviteCodes, revokeInviteCode } from '@/lib/invite-codes';
 import { todayIso } from '@/lib/date';
+import { resetInstallHint } from '@/lib/pwa-install';
 
 const roles: Array<{ value: MemberRole; label: string }> = [
   { value: 'father', label: '爸爸' },
@@ -323,6 +324,25 @@ export default function SettingsPage() {
             >
               <Download size={17} />
               {isExportingFull ? '导出中' : '导出完整 JSON'}
+            </button>
+          </div>
+          <AiSettingRow
+            title="安装引导"
+            description="把 FamilyOS 安装到主屏幕的一次性提示；忽略后可在需要时重新显示。"
+            status="可重置"
+            selected
+          />
+          <div className="form-row">
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={() => {
+                resetInstallHint();
+                toast.success('安装引导已重置，下次进入页面会重新提示');
+              }}
+            >
+              <RotateCcw size={17} />
+              重新显示安装引导
             </button>
           </div>
         </section>

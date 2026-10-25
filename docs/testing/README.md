@@ -4,6 +4,9 @@
 
 当前记录：
 
+- `p1-16f-install-hint-2026-10-25.md` - P1.16F PWA 安装引导：
+  vitest 92/92、Playwright 合成事件 11/11（语音子项悬置未实施）。
+
 - `p1-16e-memory-review-2026-10-25.md` - P1.16E 记忆候选高效审阅：
   vitest 86/86、Playwright 14/14（键盘流与两步批量，纯前端）。
 

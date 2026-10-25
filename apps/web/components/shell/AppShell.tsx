@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { CommandPalette } from './CommandPalette';
+import { InstallHint } from './InstallHint';
 import { MobileTabBar } from './MobileTabBar';
 import { SideNav } from './SideNav';
 import { WorkspaceMotion } from './WorkspaceMotion';
@@ -43,6 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main id="main-content" className="main" tabIndex={-1}>{children}</main>
       <WorkspaceMotion />
       <MobileTabBar onOpenSearch={() => setPaletteOpen(true)} />
+      <InstallHint />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );

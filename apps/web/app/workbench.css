@@ -291,6 +291,13 @@ button, .button { touch-action: manipulation; }
 .memory-bulk-item { display: grid; gap: 8px; padding: 16px; border-radius: 14px; background: var(--surface-soft); font-size: 13px; line-height: 1.7; }
 .memory-bulk-item-title { margin: 0; font-size: 14.5px; font-weight: 550; }
 
+/* One-shot PWA install hint (P1.16F): floats above the mobile tab bar. */
+.install-hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: var(--z-sticky); width: min(92vw, 520px); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 18px; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: var(--surface-shadow), inset 0 1px 0 rgb(255 255 255 / 80%); font-size: 13px; line-height: 1.6; }
+.install-hint-main { display: grid; gap: 6px; min-width: 0; flex: 1; }
+.install-hint-guide { color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+.install-hint .button-row { gap: 8px; }
+@media (min-width: 841px) { .install-hint { bottom: 28px; } }
+
 /* Login is an editorial threshold, not a marketing dashboard. */
 .auth-page { width: min(100%, 1140px); gap: 100px; padding: 96px 48px; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); }
 .auth-intro { gap: 72px; }
