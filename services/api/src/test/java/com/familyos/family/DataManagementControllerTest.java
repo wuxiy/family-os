@@ -68,6 +68,7 @@ class DataManagementControllerTest {
         assertThat(count("family_tasks")).isZero();
         assertThat(count("family_weekly_reports")).isZero();
         assertThat(count("family_settings")).isZero();
+        assertThat(count("family_list_templates")).isZero();
         assertThat(count("families")).isEqualTo(1);
     }
 
@@ -89,6 +90,9 @@ class DataManagementControllerTest {
         jdbc.update(
                 "INSERT INTO daily_journals (family_id, author_member_id, journal_date, content) VALUES (?, ?, CURRENT_DATE, '待删除')",
                 familyId, memberId);
+        jdbc.update(
+                "INSERT INTO family_list_templates (family_id, title, list_type, items) VALUES (?, '待删除模板', 'shopping', ARRAY['条目'])",
+                familyId);
     }
 
     private long count(String table) {

@@ -5,8 +5,22 @@ import type {
   FamilyListPatchRequest,
   FamilyListRequest,
   FamilyListStatus,
+  FamilyListTemplate,
+  FamilyListTemplateRequest,
 } from '@family-os/types';
 import { api } from './api-client';
+
+export function listFamilyListTemplates() {
+  return api.get<FamilyListTemplate[]>('/list-templates');
+}
+
+export function createFamilyListTemplate(body: FamilyListTemplateRequest) {
+  return api.post<FamilyListTemplate>('/list-templates', body);
+}
+
+export function deleteFamilyListTemplate(id: number) {
+  return api.del<void>(`/list-templates/${id}`);
+}
 
 export function listFamilyLists(status: FamilyListStatus = 'active') {
   return api.get<FamilyList[]>(`/lists?status=${status}`);

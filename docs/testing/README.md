@@ -4,6 +4,10 @@
 
 当前记录：
 
+- `p1-16d-list-templates-2026-10-25.md` - P1.16D 手动清单模板：
+  vitest 78/78、Playwright 11/11、Testcontainers 通过、真实远程
+  PostgreSQL V15+V16 迁移 Gate 与 API 冒烟通过并完整清理。
+
 - `p1-16b-command-palette-2026-10-25.md` - P1.16B 命令面板与跨对象
   搜索：Controller 4/4、ServiceTest 真实 PostgreSQL 4/4（需
   DOCKER_HOST 指向 OrbStack）、vitest 71/71、Playwright 18/18。

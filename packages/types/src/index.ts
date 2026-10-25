@@ -260,6 +260,24 @@ export interface FamilyListRequest {
   items: FamilyListItemRequest[];
 }
 
+// ---- P1.16D 手动清单模板（家庭数据，参与导出与全量删除） ----
+
+export interface FamilyListTemplate {
+  id: number;
+  familyId: number;
+  title: string;
+  listType: FamilyListType;
+  items: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FamilyListTemplateRequest {
+  title: string;
+  listType: FamilyListType;
+  items: string[];
+}
+
 export interface FamilyListPatchRequest {
   title: string;
   listType: FamilyListType;

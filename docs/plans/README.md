@@ -43,6 +43,9 @@
 - `2026-10-25-p1-16b-command-palette-search.md` - P1.16B 命令面板
   与跨对象搜索实施计划；已于 2026-10-25 完成，含 Testcontainers
   真实 PostgreSQL 验证。
+- `2026-10-25-p1-16d-list-templates.md` - P1.16D 手动清单模板实施
+  计划；已于 2026-10-25 完成，含真实远程 PostgreSQL V15+V16 迁移
+  Gate 与 API 冒烟。
 
 当一个计划完成后，将该文件保留为历史执行上下文，并新增/更新
 相应的测试记录。

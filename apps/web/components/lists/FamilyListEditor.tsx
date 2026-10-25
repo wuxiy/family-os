@@ -4,36 +4,54 @@ import type {
   FamilyList,
   FamilyListPatchRequest,
   FamilyListRequest,
+  FamilyListTemplateRequest,
   FamilyListType,
   Sensitivity,
 } from '@family-os/types';
-import { Plus, Trash2 } from 'lucide-react';
+import { Bookmark, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { sensitivityLabel } from '@/components/tasks/task-copy';
 import { LIST_TYPE_OPTIONS } from './list-copy';
 
 type ManualItem = { id: number; content: string; quantity: string };
 
+/** 从模板新建时的可编辑种子：条目文本一次性预填，仍走既有创建路径。 */
+export interface FamilyListSeed {
+  title: string;
+  listType: FamilyListType;
+  items: string[];
+}
+
 export function FamilyListEditor({
   list,
+  seed,
   disabled,
   onCancel,
   onCreate,
   onUpdate,
+  onSaveAsTemplate,
 }: {
   list?: FamilyList | null;
+  seed?: FamilyListSeed | null;
   disabled?: boolean;
   onCancel: () => void;
   onCreate: (request: FamilyListRequest) => Promise<unknown>;
   onUpdate: (request: FamilyListPatchRequest) => Promise<unknown>;
+  /** 编辑已有清单时可把当前标题/类型/条目存为手动模板。 */
+  onSaveAsTemplate?: (request: FamilyListTemplateRequest) => Promise<unknown>;
 }) {
-  const nextItemId = useRef(1);
-  const [title, setTitle] = useState(list?.title ?? '');
-  const [listType, setListType] = useState<FamilyListType>(list?.listType ?? 'other');
+  const nextItemId = useRef((seed?.items?.length ?? 0) + 1);
+  const [title, setTitle] = useState(list?.title ?? seed?.title ?? '');
+  const [listType, setListType] = useState<FamilyListType>(list?.listType ?? seed?.listType ?? 'other');
   const [targetDate, setTargetDate] = useState(list?.targetDate ?? '');
   const [sensitivityLevel, setSensitivityLevel] = useState<Sensitivity>(list?.sensitivityLevel ?? 'normal');
-  const [items, setItems] = useState<ManualItem[]>([{ id: 0, content: '', quantity: '' }]);
+  const [items, setItems] = useState<ManualItem[]>(() =>
+    list
+      ? [{ id: 0, content: '', quantity: '' }]
+      : (seed?.items ?? ['']).map((content, index) => ({ id: index, content, quantity: '' })),
+  );
   const [saving, setSaving] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
   const validItems = list ? true : items.length > 0 && items.every((item) => item.content.trim().length > 0);
   const canSave = title.trim().length > 0 && validItems && !saving && !disabled;
 
@@ -71,6 +89,23 @@ export function FamilyListEditor({
       }
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function saveAsTemplate() {
+    if (!onSaveAsTemplate || !list) {
+      return;
+    }
+    setSavingTemplate(true);
+    try {
+      await onSaveAsTemplate({
+        title: title.trim() || list.title,
+        listType,
+        // 模板条目是纯文本；数量并入文本以保留信息。
+        items: list.items.map((item) => item.content + (item.quantity ? ` ×${item.quantity}` : '')),
+      });
+    } finally {
+      setSavingTemplate(false);
     }
   }
 
@@ -192,6 +227,17 @@ export function FamilyListEditor({
         <button className="button button-secondary" type="button" onClick={onCancel} disabled={saving}>
           取消
         </button>
+        {list && onSaveAsTemplate ? (
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={saveAsTemplate}
+            disabled={saving || savingTemplate || disabled}
+          >
+            <Bookmark size={16} />
+            {savingTemplate ? '保存中' : '保存为模板'}
+          </button>
+        ) : null}
         <button className="button button-primary" type="button" onClick={submit} disabled={!canSave}>
           {saving ? '保存中' : list ? '保存修改' : '创建清单'}
         </button>

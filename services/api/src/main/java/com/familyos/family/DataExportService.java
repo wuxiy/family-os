@@ -42,6 +42,7 @@ public class DataExportService {
             "family_tasks",
             "family_lists",
             "family_list_items",
+            "family_list_templates",
             "family_trips",
             "family_trip_members",
             "family_trip_itinerary_items",

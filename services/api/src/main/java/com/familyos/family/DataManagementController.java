@@ -51,6 +51,7 @@ public class DataManagementController {
             "family_trip_members",
             "family_trips",
             "family_list_items",
+            "family_list_templates",
             "family_lists",
             "family_tasks",
             "family_memories",

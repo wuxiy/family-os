@@ -7,6 +7,7 @@ import type {
   FamilyListPatchRequest,
   FamilyListRequest,
   FamilyListStatus,
+  FamilyListTemplateRequest,
   FamilyMember,
   FamilyTask,
   FamilyTripPreparationList,
@@ -15,12 +16,13 @@ import type {
   TaskRequest,
 } from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardList, ListChecks, Plane, Plus } from 'lucide-react';
+import { Bookmark, ClipboardList, ListChecks, Plane, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { FamilyListCard } from '@/components/lists/FamilyListCard';
-import { FamilyListEditor } from '@/components/lists/FamilyListEditor';
+import { FamilyListEditor, type FamilyListSeed } from '@/components/lists/FamilyListEditor';
+import { ListTemplatePanel } from '@/components/lists/ListTemplatePanel';
 import { TaskEditor } from '@/components/tasks/TaskEditor';
 import { TaskSection } from '@/components/tasks/TaskSection';
 import { FamilyTripsPanel } from '@/components/trips/FamilyTripsPanel';
@@ -31,6 +33,7 @@ import {
   addFamilyListItem,
   archiveFamilyList,
   createFamilyList,
+  createFamilyListTemplate,
   deleteFamilyListItem,
   listFamilyLists,
   reopenFamilyList,
@@ -62,6 +65,8 @@ export default function TasksPage() {
   const [activeListTab, setActiveListTab] = useState<ListTab>('active');
   const [showCreateTask, setShowCreateTask] = useState(false);
   const [showCreateList, setShowCreateList] = useState(false);
+  const [showTemplatePanel, setShowTemplatePanel] = useState(false);
+  const [listSeed, setListSeed] = useState<FamilyListSeed | null>(null);
   const [showCreateTrip, setShowCreateTrip] = useState(false);
   const [editingTask, setEditingTask] = useState<FamilyTask | null>(null);
   const [editingList, setEditingList] = useState<FamilyList | null>(null);
@@ -172,9 +177,18 @@ export default function TasksPage() {
     onSuccess: () => {
       toast.success('清单已创建');
       setShowCreateList(false);
+      setListSeed(null);
       invalidateLists(queryClient);
     },
     onError: showError('清单创建失败'),
+  });
+  const createListTemplateMutation = useMutation({
+    mutationFn: (request: FamilyListTemplateRequest) => createFamilyListTemplate(request),
+    onSuccess: () => {
+      toast.success('已保存为模板');
+      queryClient.invalidateQueries({ queryKey: ['family-list-templates'] });
+    },
+    onError: showError('模板保存失败'),
   });
   const updateListMutation = useMutation({
     mutationFn: ({ list, request }: { list: FamilyList; request: FamilyListPatchRequest }) =>
@@ -284,6 +298,7 @@ export default function TasksPage() {
             if (activeView === 'tasks') {
               setShowCreateTask(true);
             } else if (activeView === 'lists') {
+              setListSeed(null);
               setShowCreateList(true);
             } else {
               setShowCreateTrip(true);
@@ -293,6 +308,17 @@ export default function TasksPage() {
           <Plus size={17} />
           {activeView === 'tasks' ? '新建任务' : activeView === 'lists' ? '新建清单' : '新建旅行'}
         </button>
+        {activeView === 'lists' ? (
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => setShowTemplatePanel((value) => !value)}
+            aria-expanded={showTemplatePanel}
+          >
+            <Bookmark size={17} />
+            从模板新建
+          </button>
+        ) : null}
       </header>
 
       <div className="task-tabs plan-view-tabs" role="tablist" aria-label="家庭计划类型" aria-orientation="horizontal">
@@ -448,10 +474,29 @@ export default function TasksPage() {
             })}
           </div>
 
+          {showTemplatePanel ? (
+            <ListTemplatePanel
+              onClose={() => setShowTemplatePanel(false)}
+              onPick={(template) => {
+                setListSeed({ title: template.title, listType: template.listType, items: template.items });
+                setShowCreateList(true);
+                setShowTemplatePanel(false);
+              }}
+              onTemplateChanged={() =>
+                queryClient.invalidateQueries({ queryKey: ['family-list-templates'] })
+              }
+            />
+          ) : null}
+
           {showCreateList ? (
             <FamilyListEditor
+              key={listSeed ? `seed-${listSeed.title}` : 'blank'}
+              seed={listSeed}
               disabled={listDisabled}
-              onCancel={() => setShowCreateList(false)}
+              onCancel={() => {
+                setShowCreateList(false);
+                setListSeed(null);
+              }}
               onCreate={(request) => createListMutation.mutateAsync(request)}
               onUpdate={async () => undefined}
             />
@@ -465,6 +510,7 @@ export default function TasksPage() {
               onCancel={() => setEditingList(null)}
               onCreate={async () => undefined}
               onUpdate={(request) => updateListMutation.mutateAsync({ list: editingList, request })}
+              onSaveAsTemplate={(request) => createListTemplateMutation.mutateAsync(request)}
             />
           ) : null}
 
