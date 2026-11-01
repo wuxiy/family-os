@@ -1,0 +1,18 @@
+FamilyOS Logo 生成记录
+生成方式：内置 image_gen，透明背景。
+设计依据：docs/design/app-overview.md 的安静、温暖、克制方向；沿用现有家庭绿。
+用途：项目 Logo 素材。
+
+最终生成提示词：
+Use case: logo-brand
+Asset type: final project logo for FamilyOS, a quiet private family journal and long-term family memory workspace.
+Primary request: create one elegant, original horizontal logo lockup consisting of a compact symbol on the left and the exact word "FamilyOS" on the right.
+Subject: a simple geometric family shelter symbol: two gently interlocking curved strokes form a protective roof and embrace, with an open central doorway / shared living space in negative space. A single tiny muted terracotta accent at the heart suggests warmth and continuity across generations. Make the silhouette cohesive and distinctive, with no literal faces or detailed people. The shelter and connection should be understandable at small size.
+Style/medium: refined flat vector-like identity design; deliberate geometry, crisp edges, balanced optical spacing, restrained rounded corners; sophisticated and human.
+Composition/framing: single horizontal lockup, icon at left, wordmark at right, optically aligned vertically. Landscape canvas approximately 3:1, logo uses most of the width with clean transparent margins. Symbol height about 1.25 times the letter height. No alternate versions, no brand board.
+Color palette: muted deep family green approximately #2F5D50 for the symbol and full wordmark, with at most one small muted terracotta accent approximately #8C563A in the symbol. Flat solid fills only.
+Text (verbatim): "FamilyOS". Capital F, capital O, capital S, all other letters lowercase; render exactly F-a-m-i-l-y-O-S. Modern humanist sans-serif wordmark, medium-semibold weight, clean custom-feeling lettering and thoughtful kerning. "FamilyOS" is one continuous word with no gap, consistent size and color.
+Background: actual transparent alpha; no white background and no checkerboard pixels baked into the artwork.
+Constraints: one usable production logo, polished and legible, calm, warm, trustworthy; vector-friendly simplified mark; the design must convey family connection and shelter rather than generic technology.
+Avoid: gradients, glow, shadows, 3D, textures, glossy surfaces, cute cartoon styling, faces, stock family silhouettes, overly literal heart, tree or leaf imagery, AI sparkles, circuits, brain imagery, rounded-square app tile, border, watermark, slogan, subtitles, extra text, mockups.
+
