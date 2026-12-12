@@ -37,7 +37,8 @@ public class SaTokenSecurityConfig {
                 .addExclude(excludes.toArray(new String[0]))
                 .setAuth(obj -> {
                     var request = SaHolder.getRequest();
-                    if (!OidcController.isPublicRequest(request.getMethod(), request.getRequestPath())) {
+                    if (!("GET".equals(request.getMethod()) && "/api/integrations/locus/v1/pending-tasks".equals(request.getRequestPath()))
+                            && !OidcController.isPublicRequest(request.getMethod(), request.getRequestPath())) {
                         StpUtil.checkLogin();
                     }
                 })

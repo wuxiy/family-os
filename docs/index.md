@@ -15,6 +15,7 @@ FamilyOS 采用 Attractor-Guided Engineering 风格的文档布局：稳定的 O
 - `design/product-plan.md` - 产品愿景、用户、模块、路线图。
 - `design/app-overview.md` - UI 方向、交互规则、设计验收。
 - `architecture/system-baseline.md` - 技术架构与长期目标。
+- `architecture/locus-integration.md` - Locus 家庭待办只读接入与凭证运维。
 - `adr/README.md` - 长期有效的架构决策。
 - `context/ai-autonomy-policy.md` - AI 隐私、确认与安全规则。
 - `context/conventions.md` - 仓库与文档约定。
