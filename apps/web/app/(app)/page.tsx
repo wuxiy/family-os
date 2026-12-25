@@ -113,6 +113,7 @@ export default function HomePage() {
     data: aiSettings,
     isLoading: isLoadingAiSettings,
     isError: isErrorAiSettings,
+    refetch: retryAiSettings,
   } = useQuery<AiSettings>({
     queryKey: ['ai-settings'],
     queryFn: () => api.get<AiSettings>('/ai/settings'),
@@ -205,7 +206,6 @@ export default function HomePage() {
     <div className="page-stack home-page">
       <header className="page-header home-header">
         <div>
-          <span className="page-eyebrow">家的日常</span>
           <h1 className="page-title">今日家庭</h1>
           <p className="muted">每天只抓一件真正值得做的事。</p>
         </div>
@@ -221,6 +221,7 @@ export default function HomePage() {
             {suggestion ? (
               <TomorrowActionCard
                 suggestion={suggestion}
+                today={planToday}
                 sourceTask={sourceTask}
                 onFeedbackSave={(currentSuggestion, request) =>
                   feedback.mutateAsync({ suggestion: currentSuggestion, request })
@@ -228,7 +229,6 @@ export default function HomePage() {
               />
             ) : (
               <section className="panel action-panel action-empty">
-                <span className="section-label">明日一个行动</span>
                 <QueryState
                   isLoading={isLoading}
                   error={suggestionError}
@@ -247,7 +247,7 @@ export default function HomePage() {
             draft={inboxDraft}
             members={members}
             providerLabel={formatProvider(aiSettings?.provider)}
-            cloudAllowed={aiSettings?.cloudAllowed}
+            cloudAllowed={isErrorAiSettings ? undefined : aiSettings?.cloudAllowed}
             errorMessage={inboxErrorMessage}
             isDrafting={inboxDraftMutation.isPending}
             isCreating={createTaskMutation.isPending || createListMutation.isPending}
@@ -281,7 +281,7 @@ export default function HomePage() {
             onRetryTrips={() => activeTripsQuery.refetch()}
           />
           <MobileFold summary="最近记录">
-            <span className="section-label">最近记录</span>
+            <h2 className="panel-title">最近记录</h2>
             <QueryState
               isLoading={isLoadingRecentJournals}
               error={recentJournalsError}
@@ -293,7 +293,7 @@ export default function HomePage() {
               {recentJournals[0] ? (
                 <div className="page-stack">
                   <div>
-                    <h2 className="panel-title">{recentJournals[0].journalDate}</h2>
+                    <time className="muted" dateTime={recentJournals[0].journalDate}>{recentJournals[0].journalDate}</time>
                     <p>{recentJournals[0].content}</p>
                   </div>
                   <div className="chip-row">
@@ -331,7 +331,7 @@ export default function HomePage() {
         </div>
 
         <aside className="page-stack home-rail" aria-label="记忆与 AI 状态">
-          <MobileFold summary={`待确认记忆候选 · ${candidates.length}`}>
+          <MobileFold summary={isLoadingCandidates || candidatesError ? '待确认记忆候选' : `待确认记忆候选 · ${candidates.length}`}>
             <QueryState
               isLoading={isLoadingCandidates}
               error={candidatesError}
@@ -347,14 +347,14 @@ export default function HomePage() {
               </Link>
             </QueryState>
           </MobileFold>
-          <MobileFold summary="AI Provider">
-            <span className="section-label">AI 与隐私</span>
-            <h2 className="panel-title">{formatProvider(aiSettings?.provider)}</h2>
+          <MobileFold summary={isErrorAiSettings ? '云端 AI 许可未知' : !aiSettings ? '正在读取云端 AI 许可…'
+            : `${formatProvider(aiSettings.provider)} · 云端 AI ${aiSettings.cloudAllowed ? '已开启' : '已关闭'}`}>
+            <h2 className="panel-title">云端 AI：{formatProvider(aiSettings?.provider)}</h2>
             {isLoadingAiSettings ? (
               <p className="muted">权限读取中</p>
             ) : isErrorAiSettings ? (
               <div className="chip-row">
-                <span className="chip warning">权限读取失败</span>
+                <button className="button button-secondary" type="button" onClick={() => void retryAiSettings()}>许可未知，重试读取</button>
               </div>
             ) : aiSettings ? (
               <p className="muted">
@@ -383,8 +383,7 @@ function HomeChildPanel({ insight }: { insight: ChildHomeInsight | null }) {
     <section className="panel child-home-panel">
       <div className="page-header">
         <div>
-          <span className="section-label">小小少年</span>
-          <h2 className="panel-title">{insight?.topic?.title ?? '规则建立'}</h2>
+          <h2 className="panel-title">小小少年：{insight?.topic?.title ?? '规则建立'}</h2>
         </div>
         <Sprout size={19} />
       </div>

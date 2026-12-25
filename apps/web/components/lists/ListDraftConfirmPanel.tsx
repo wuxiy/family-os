@@ -93,8 +93,7 @@ export function ListDraftConfirmPanel({
   return (
     <section className="panel list-draft-panel">
       <div>
-        <span className="section-label">清单草稿</span>
-        <h2 className="panel-title">AI 已整理为准备清单，确认后才会保存。</h2>
+        <h2 className="panel-title">AI 清单草稿，确认后才会保存</h2>
       </div>
       <div className="form-grid">
         <label className="field" htmlFor={titleId}>

@@ -68,8 +68,7 @@ export function TaskDraftConfirmPanel({
   return (
     <section className="panel task-draft-panel">
       <div>
-        <span className="section-label">确认任务草稿</span>
-        <h2 className="panel-title">AI 已整理为任务，确认后才会保存。</h2>
+        <h2 className="panel-title">AI 任务草稿，确认后才会保存</h2>
       </div>
       {draft.confidence < 0.7 ? (
         <div className="notice">

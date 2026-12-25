@@ -5,10 +5,12 @@ import { FeedbackControl } from './FeedbackControl';
 
 export function TomorrowActionCard({
   suggestion,
+  today,
   sourceTask,
   onFeedbackSave,
 }: {
   suggestion: AiSuggestion;
+  today: string;
   sourceTask?: FamilyTask | null;
   onFeedbackSave: (suggestion: AiSuggestion, request: FeedbackRequest) => Promise<AiSuggestion>;
 }) {
@@ -16,7 +18,7 @@ export function TomorrowActionCard({
 
   return (
     <section className="panel action-panel">
-      <span className="section-label">明日一个行动</span>
+      <span className="section-label">{suggestion.forDate === today ? '今日行动' : `${suggestion.forDate} 行动`}</span>
       <h2 className="action-title">{suggestion.title}</h2>
       {suggestion.reason ? <p className="muted">{suggestion.reason}</p> : null}
       {steps.length > 0 ? (

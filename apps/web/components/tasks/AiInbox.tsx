@@ -137,7 +137,6 @@ export function AiInbox({
       ) : null}
       {draft?.intent === 'question' ? (
         <section className="panel action-draft-question">
-          <span className="section-label">需要确认整理方式</span>
           <h2 className="panel-title">{draft.question}</h2>
           <p className="muted">当前先支持任务和清单，不会自动创建日程、提醒或组合计划。</p>
           <div className="button-row">
@@ -145,7 +144,7 @@ export function AiInbox({
               className="button button-secondary"
               type="button"
               onClick={() => onDraft(lastInput, 'task')}
-              disabled={!lastInput || isDrafting || isCreating}
+              disabled={!lastInput || isDrafting || isCreating || cloudPermissionStatus !== 'ready' || !cloudAllowed}
             >
               按任务整理
             </button>
@@ -153,7 +152,7 @@ export function AiInbox({
               className="button button-primary"
               type="button"
               onClick={() => onDraft(lastInput, 'list')}
-              disabled={!lastInput || isDrafting || isCreating}
+              disabled={!lastInput || isDrafting || isCreating || cloudPermissionStatus !== 'ready' || !cloudAllowed}
             >
               按清单整理
             </button>

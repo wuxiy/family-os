@@ -152,8 +152,7 @@ export default function MemoryPage() {
       <section className="page-stack">
         <div className="page-header">
           <div>
-            <span className="section-label">待确认</span>
-            <h2 className="panel-title">{candidatesQuery.isLoading ? '正在读取记忆候选' : candidatesQuery.isError && !candidatesQuery.data ? '记忆候选暂不可用' : `${candidates.length} 条记忆候选`}</h2>
+            <h2 className="panel-title">{candidatesQuery.isLoading ? '正在读取记忆候选' : candidatesQuery.isError && !candidatesQuery.data ? '记忆候选暂不可用' : `${candidates.length} 条记忆候选待确认`}</h2>
           </div>
           {bulkCandidates.length >= 2 ? (
             <button className="button button-secondary" type="button" onClick={() => setBulkOpen(true)}>
@@ -191,8 +190,7 @@ export default function MemoryPage() {
 
       <section className="page-stack">
         <div>
-          <span className="section-label">已保存</span>
-          <h2 className="panel-title">{memoriesQuery.isLoading ? '正在读取家庭记忆' : memoriesQuery.isError && !memoriesQuery.data ? '家庭记忆暂不可用' : `${memories.length} 条家庭记忆`}</h2>
+          <h2 className="panel-title">{memoriesQuery.isLoading ? '正在读取家庭记忆' : memoriesQuery.isError && !memoriesQuery.data ? '家庭记忆暂不可用' : `已保存 ${memories.length} 条家庭记忆`}</h2>
         </div>
         <FamilyMemoryList
           memories={memories}

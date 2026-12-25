@@ -43,7 +43,6 @@ export function ListTemplatePanel({
     <section className="panel list-template-panel" aria-label="从模板新建清单">
       <div className="page-header">
         <div>
-          <span className="section-label">手动模板</span>
           <h2 className="panel-title">从模板新建清单</h2>
           <p className="muted">模板只预填内容，创建前仍可逐项修改。</p>
         </div>

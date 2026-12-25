@@ -80,10 +80,7 @@ export function FamilyTripEditor({
   return (
     <section className="panel trip-editor-panel">
       <div>
-        <span className="section-label">{trip ? '编辑旅行' : '新建旅行计划'}</span>
-        <h2 className="panel-title">
-          {trip ? trip.title : '先把这次旅行的基本信息放在一起'}
-        </h2>
+        <h2 className="panel-title">{trip ? `编辑旅行：${trip.title}` : '新建旅行计划'}</h2>
       </div>
       <div className="form-grid">
         <div className="form-row">

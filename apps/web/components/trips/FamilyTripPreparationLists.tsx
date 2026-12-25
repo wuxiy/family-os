@@ -104,47 +104,49 @@ export function FamilyTripPreparationLists({
         </div>
       ) : (
         <>
-          <div className="trip-preparation-overview">
-            <div className="trip-preparation-overview-count">
-              <strong>
-                {totals.completed}
-                <span> / {totals.items}</span>
-              </strong>
-              <span>事项已完成</span>
-            </div>
-            <div className="trip-preparation-overview-progress">
-              <div className="trip-preparation-overview-copy">
-                <span>总准备进度</span>
-                <strong>{overallProgress}%</strong>
+          {trip.preparationLists.length > 1 && (
+            <div className="trip-preparation-overview">
+              <div className="trip-preparation-overview-count">
+                <strong>
+                  {totals.completed}
+                  <span> / {totals.items}</span>
+                </strong>
+                <span>事项已完成</span>
               </div>
-              <div
-                className="trip-preparation-progress"
-                role="progressbar"
-                aria-label="出发准备总进度"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={overallProgress}
-              >
-                <span style={{ width: `${overallProgress}%` }} />
+              <div className="trip-preparation-overview-progress">
+                <div className="trip-preparation-overview-copy">
+                  <span>总准备进度</span>
+                  <strong>{overallProgress}%</strong>
+                </div>
+                <div
+                  className="trip-preparation-progress"
+                  role="progressbar"
+                  aria-label="出发准备总进度"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={overallProgress}
+                >
+                  <span style={{ width: `${overallProgress}%` }} />
+                </div>
+              </div>
+              <div className="trip-preparation-overview-state">
+                <strong>
+                  {totals.items === 0
+                    ? '等待补充'
+                    : remainingItemCount === 0
+                      ? '已经备齐'
+                      : `还差 ${remainingItemCount} 项`}
+                </strong>
+                <span>
+                  {totals.items === 0
+                    ? '清单里还没有事项'
+                    : remainingItemCount === 0
+                      ? '可以安心出发'
+                      : '继续逐项确认'}
+                </span>
               </div>
             </div>
-            <div className="trip-preparation-overview-state">
-              <strong>
-                {totals.items === 0
-                  ? '等待补充'
-                  : remainingItemCount === 0
-                    ? '已经备齐'
-                    : `还差 ${remainingItemCount} 项`}
-              </strong>
-              <span>
-                {totals.items === 0
-                  ? '清单里还没有事项'
-                  : remainingItemCount === 0
-                    ? '可以安心出发'
-                    : '继续逐项确认'}
-              </span>
-            </div>
-          </div>
+          )}
 
           <div className="trip-preparation-list-grid">
             {trip.preparationLists.map((list, index) => {

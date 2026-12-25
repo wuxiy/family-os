@@ -88,12 +88,12 @@ export function FamilyTripCard({
     <article className="card family-trip-card" aria-label={`${trip.title}旅行计划`}>
       <div className="family-trip-header">
         <div className="family-trip-heading">
+          <h2 className="panel-title">{trip.title}</h2>
           <div className="chip-row">
             <span className="chip">{trip.destination}</span>
             <span className="chip">{sensitivityLabel(trip.sensitivityLevel)}</span>
             {trip.status === 'completed' ? <span className="chip">已完成</span> : null}
           </div>
-          <h2 className="panel-title">{trip.title}</h2>
           <div className="family-trip-meta">
             <span>
               <CalendarDays size={15} />

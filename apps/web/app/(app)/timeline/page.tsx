@@ -3,7 +3,7 @@
 import type { TimelineItem, TimelineItemType, TimelinePage } from '@family-os/types';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { QueryState } from '@/components/ui/query-state';
 import { api } from '@/lib/api-client';
 
@@ -39,6 +39,16 @@ function timelinePath(before: string | null, types: TimelineItemType | null) {
 export default function TimelinePage() {
   const [typeFilter, setTypeFilter] = useState<TimelineItemType | null>(null);
 
+  useEffect(() => {
+    const type = new URLSearchParams(window.location.search).get('types');
+    setTypeFilter(TYPE_FILTERS.find((item) => item.value === type)?.value ?? null);
+  }, []);
+
+  function selectFilter(type: TimelineItemType | null) {
+    setTypeFilter(type);
+    window.history.replaceState(null, '', timelinePath(null, type));
+  }
+
   const timeline = useInfiniteQuery<TimelinePage>({
     queryKey: ['timeline', typeFilter],
     queryFn: ({ pageParam }) => api.get(timelinePath(pageParam as string | null, typeFilter)),
@@ -65,7 +75,7 @@ export default function TimelinePage() {
             className={`chip ${typeFilter === filter.value ? 'selected' : ''}`.trim()}
             type="button"
             aria-pressed={typeFilter === filter.value}
-            onClick={() => setTypeFilter(filter.value)}
+            onClick={() => selectFilter(filter.value)}
           >
             {filter.label}
           </button>
@@ -76,7 +86,12 @@ export default function TimelinePage() {
         isLoading={timeline.isLoading}
         error={timeline.error}
         isEmpty={items.length === 0}
-        empty="还没有任何家庭数据，先去记录今天吧。"
+        empty={typeFilter ? (
+          <>
+            <p>没有匹配的{TYPE_LABELS[typeFilter]}。</p>
+            <button className="button button-secondary" type="button" onClick={() => selectFilter(null)}>清除筛选</button>
+          </>
+        ) : '还没有任何家庭数据，先去记录今天吧。'}
         errorTitle="时间线加载失败"
         onRetry={() => timeline.refetch()}
       >

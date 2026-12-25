@@ -44,8 +44,7 @@ export default function LoginPage() {
           <span className="brand-copy">FamilyOS<small>私人家庭工作台</small></span>
         </div>
         <div className="auth-intro-copy">
-          <p className="page-eyebrow auth-kicker">记录 · 行动 · 记忆</p>
-          <h2>家的日常，<br /><span>值得记住。</span></h2>
+          <h2>家的日常，<br />值得记住。</h2>
           <p>把今天的片刻留下来，<br />让明天多一点从容。</p>
         </div>
         <p className="auth-footnote"><span aria-hidden="true" /> AI 提出建议，决定留给你。</p>
@@ -53,7 +52,6 @@ export default function LoginPage() {
       <div className="surface-frame auth-frame">
         <form className="auth-card form-grid" onSubmit={submit}>
           <div className="auth-heading">
-            <span className="auth-heading-index">WELCOME HOME</span>
             <h1>回到家庭工作台</h1>
             <p className="muted">{unifiedLogin ? '选择你习惯的方式进入。' : '使用家庭密码进入。'}</p>
           </div>
@@ -68,7 +66,7 @@ export default function LoginPage() {
           ) : null}
           <label className="field">
             <span>
-              <KeyRound size={15} /> owner 密码
+              <KeyRound size={15} /> 家庭所有者密码
             </span>
             <input
               className="input"

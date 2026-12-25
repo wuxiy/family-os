@@ -112,8 +112,7 @@ export function FamilyListEditor({
   return (
     <section className="panel list-editor-panel">
       <div>
-        <span className="section-label">{list ? '编辑清单' : '手动新建清单'}</span>
-        <h2 className="panel-title">{list ? list.title : '创建一张不依赖 AI 的家庭清单'}</h2>
+        <h2 className="panel-title">{list ? `编辑清单：${list.title}` : '手动新建清单'}</h2>
       </div>
       <div className="form-grid">
         <label className="field">

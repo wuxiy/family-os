@@ -233,7 +233,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             </button>
           </div>
         ) : (
-          <p className="command-palette-footnote">↑↓ 选择 · Enter 打开 · Esc 关闭 · 自然语言整理仍走首页 AI 收件箱</p>
+          <p className="command-palette-footnote">
+            <span>↑↓ 选择</span>
+            <span>Enter 打开</span>
+            <span>Esc 关闭</span>
+            <span>用自然语言整理内容，请到首页 AI 收件箱。</span>
+          </p>
         )}
       </div>
     </dialog>

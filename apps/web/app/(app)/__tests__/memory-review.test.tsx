@@ -71,10 +71,12 @@ describe('MemoryCandidateItem 键盘审阅', () => {
     card().focus();
     fireEvent.keyDown(card(), { key: 'Enter' });
     expect(screen.getByText('来源日期：2026-10-24')).toBeTruthy();
+    expect(document.activeElement).toBe(card());
+    expect(screen.getByRole('button', { name: '确认保存' })).toBeTruthy();
     expect(handlers.onConfirm).not.toHaveBeenCalled();
 
     fireEvent.keyDown(card(), { key: 'Enter' });
-    expect(screen.getByRole('button', { name: /确认保存/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '再次点击确认保存' })).toBeTruthy();
     expect(handlers.onConfirm).not.toHaveBeenCalled();
 
     fireEvent.keyDown(card(), { key: 'Enter' });

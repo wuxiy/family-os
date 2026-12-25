@@ -89,6 +89,15 @@ export default function TasksPage() {
     }
   }, []);
 
+  function switchView(view: PlanView) {
+    setActiveView(view);
+    setFocusedListId(null);
+    const url = new URL(window.location.href);
+    url.searchParams.set('view', view);
+    url.searchParams.delete('create');
+    window.history.replaceState(null, '', url);
+  }
+
   const { data: members = [] } = useQuery<FamilyMember[]>({
     queryKey: ['members'],
     queryFn: () => api.get<FamilyMember[]>('/members'),
@@ -256,12 +265,13 @@ export default function TasksPage() {
     pending: pendingQuery.data ?? [],
     completed: completedQuery.data ?? [],
   });
-  const activeTaskQuery = {
+  const taskQueries = {
     today: todayQuery,
     overdue: overdueQuery,
     pending: pendingQuery,
     completed: completedQuery,
-  }[activeTaskTab];
+  };
+  const activeTaskQuery = taskQueries[activeTaskTab];
   const activeListQuery = {
     active: activeListsQuery,
     completed: completedListsQuery,
@@ -331,10 +341,7 @@ export default function TasksPage() {
           aria-controls="plan-panel-tasks"
           tabIndex={activeView === 'tasks' ? 0 : -1}
           onKeyDown={handleTabKeyDown}
-          onClick={() => {
-            setActiveView('tasks');
-            setFocusedListId(null);
-          }}
+          onClick={() => switchView('tasks')}
         >
           <ClipboardList size={15} />
           任务
@@ -348,10 +355,7 @@ export default function TasksPage() {
           aria-controls="plan-panel-lists"
           tabIndex={activeView === 'lists' ? 0 : -1}
           onKeyDown={handleTabKeyDown}
-          onClick={() => {
-            setActiveView('lists');
-            setFocusedListId(null);
-          }}
+          onClick={() => switchView('lists')}
         >
           <ListChecks size={15} />
           清单
@@ -365,10 +369,7 @@ export default function TasksPage() {
           aria-controls="plan-panel-trips"
           tabIndex={activeView === 'trips' ? 0 : -1}
           onKeyDown={handleTabKeyDown}
-          onClick={() => {
-            setActiveView('trips');
-            setFocusedListId(null);
-          }}
+          onClick={() => switchView('trips')}
         >
           <Plane size={15} />
           旅行
@@ -393,13 +394,7 @@ export default function TasksPage() {
               >
                 {tab.label}
                 <span>
-                  {taskTabCount(
-                    tab.value,
-                    todayQuery.data,
-                    overdueQuery.data,
-                    pendingQuery.data,
-                    completedQuery.data,
-                  )}
+                  {taskQueries[tab.value].isSuccess ? taskQueries[tab.value].data?.length : '—'}
                 </span>
               </button>
             ))}
@@ -599,17 +594,6 @@ function prioritizeFamilyList(lists: FamilyList[], focusedListId: number | null)
     ...lists.slice(0, focusedIndex),
     ...lists.slice(focusedIndex + 1),
   ];
-}
-
-function taskTabCount(
-  tab: TaskTab,
-  today: FamilyTask[] | undefined,
-  overdue: FamilyTask[] | undefined,
-  pending: FamilyTask[] | undefined,
-  completed: FamilyTask[] | undefined,
-) {
-  const source: Record<TaskTab, FamilyTask[] | undefined> = { today, overdue, pending, completed };
-  return source[tab]?.length ?? 0;
 }
 
 function taskSectionTitle(tab: TaskTab) {

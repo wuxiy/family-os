@@ -72,8 +72,7 @@ export function TaskEditor({
   return (
     <section className="panel task-editor-panel">
       <div>
-        <span className="section-label">{task ? '编辑任务' : '手动新建任务'}</span>
-        <h2 className="panel-title">{task ? task.title : '交代一件需要跟进的事'}</h2>
+        <h2 className="panel-title">{task ? `编辑任务：${task.title}` : '手动新建任务'}</h2>
       </div>
       <div className="form-grid">
         <label className="field" htmlFor={titleId}>

@@ -16,7 +16,7 @@ describe('FamilyOS login', () => {
     render(<LoginPage />);
     const unified = await screen.findByRole('link', { name: '通过工作站统一登录' });
     expect(unified.getAttribute('href')).toBe('/api/v1/auth/oidc/start');
-    fireEvent.change(screen.getByLabelText('owner 密码'), { target: { value: 'test-family-password' } });
+    fireEvent.change(screen.getByLabelText('家庭所有者密码'), { target: { value: 'test-family-password' } });
     fireEvent.click(screen.getByRole('button', { name: '进入工作台' }));
     await waitFor(() => expect(login).toHaveBeenCalledWith('test-family-password'));
     expect(push).toHaveBeenCalledWith('/');
@@ -27,7 +27,7 @@ describe('FamilyOS login', () => {
     render(<LoginPage />);
     await waitFor(() => expect(oidcEnabled).toHaveBeenCalled());
     expect(screen.queryByRole('link', { name: '通过工作站统一登录' })).toBeNull();
-    fireEvent.change(screen.getByLabelText('owner 密码'), { target: { value: 'test-family-password' } });
+    fireEvent.change(screen.getByLabelText('家庭所有者密码'), { target: { value: 'test-family-password' } });
     fireEvent.click(screen.getByRole('button', { name: '进入工作台' }));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/'));
   });

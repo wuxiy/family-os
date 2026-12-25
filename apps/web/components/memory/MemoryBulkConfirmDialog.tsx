@@ -52,7 +52,6 @@ export function MemoryBulkConfirmDialog({
     >
       <div className="memory-bulk-body">
         <div>
-          <span className="section-label">批量确认</span>
           <h2 id="memory-bulk-title" className="panel-title">
             将保存 {candidates.length} 条记忆候选
           </h2>
