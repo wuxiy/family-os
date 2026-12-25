@@ -50,7 +50,7 @@ export default function SettingsPage() {
                 <View className="option-row__copy">
                   <Text className="settings-row__strong">{me.data.family.name}</Text>
                   <Text className="settings-row__small">
-                    {(members.data ?? []).length || '…'} 位成员 · {me.data.family.timezone}
+                    {members.isError ? '成员数量暂不可用' : members.data ? `${members.data.length} 位成员` : '正在读取成员…'}，时区 {me.data.family.timezone}
                   </Text>
                 </View>
               </View>
@@ -130,7 +130,7 @@ export default function SettingsPage() {
                 <View className="option-row">
                   <View className="option-row__copy">
                     <Text className="settings-row__strong">登录身份</Text>
-                    <Text className="settings-row__small">{me.data.member.displayName} · 家庭成员</Text>
+                    <Text className="settings-row__small">{me.data.member.displayName}（家庭成员）</Text>
                   </View>
                 </View>
                 {me.data.identities.map((identity) => (
@@ -151,7 +151,7 @@ export default function SettingsPage() {
               aria-role="button"
               onClick={() => Taro.switchTab({ url: '/pages/profile/index' })}
             >
-              返回我的页进行退出
+              返回“我的”退出登录
             </Text>
           </>
         )}

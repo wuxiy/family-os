@@ -176,7 +176,8 @@ describe('快速记录页（CEND-AUD-007 关键页面状态）', () => {
     apiPost.mockResolvedValue({} as DailyJournal);
     renderPage();
 
-    expect(await screen.findByText('成员加载失败，可下拉本页重试；不影响保存。')).toBeTruthy();
+    fireEvent.click(await screen.findByText('成员加载失败，点击重试'));
+    await waitFor(() => expect(apiGet.mock.calls.filter(([path]) => path === '/members')).toHaveLength(2));
     typeContent('成员失败时也能保存');
     fireEvent.click(screen.getByText('保存记录'));
     await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1));
@@ -218,6 +219,6 @@ describe('快速记录页（CEND-AUD-007 关键页面状态）', () => {
     fireEvent.click(screen.getByText('保存记录'));
 
     await waitFor(() =>
-      expect(apiPost).toHaveBeenCalledWith('/journals', expect.objectContaining({ aiAllowed: false })));
+      expect(apiPost).toHaveBeenCalledWith('/journals', expect.objectContaining({ aiAllowed: false, memoryCandidateAllowed: false })));
   });
 });

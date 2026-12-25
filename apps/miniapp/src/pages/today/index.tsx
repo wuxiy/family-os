@@ -3,7 +3,7 @@ import { Text, View } from '@tarojs/components';
 import { useQuery } from '@tanstack/react-query';
 import type { AiSuggestion, DailyJournal, FamilyTask, MemoryCandidate } from '@family-os/types';
 import { api } from '../../lib/api-client';
-import { daypartGreeting, formatChineseDate, todayIso } from '../../lib/date';
+import { addDaysIso, daypartGreeting, formatChineseDate, todayIso } from '../../lib/date';
 import { useRequireSession, useSessionMe } from '../../hooks/useAuth';
 import { SafeTop } from '../../components/NavBar';
 import Skeleton from '../../components/Skeleton';
@@ -21,7 +21,7 @@ export default function TodayPage() {
   });
   const suggestion = useQuery<AiSuggestion | null>({
     queryKey: ['suggestion', today],
-    queryFn: () => api.get<AiSuggestion | null>(`/suggestions?for_date=${today}`),
+    queryFn: async () => (await api.get<AiSuggestion | null>(`/suggestions?for_date=${today}`)) ?? null,
   });
   const tasks = useQuery<FamilyTask[]>({
     queryKey: ['tasks', 'today'],
@@ -45,10 +45,14 @@ export default function TodayPage() {
     : null;
   const pendingTasks = (tasks.data ?? []).filter((task) => task.status === 'pending');
 
+  const linkedTask = focus && pendingTasks.find((task) =>
+    task.sourceType === 'ai_suggestion' && task.sourceId === focus.id);
+  const focusAction = linkedTask ? '完成后反馈' : '查看行动回顾';
+
   return (
     <View className="screen screen--tab">
       <SafeTop />
-      <View className="page-pad">
+      <View className="page-pad today-content">
         <View className="page-head">
           <Text className="page-head__eyeline">{formatChineseDate(today)}</Text>
           {/* 设计 02：时段问候 + 称呼（「晚上好，爸爸」）；身份未就绪时先不称呼。 */}
@@ -65,7 +69,7 @@ export default function TodayPage() {
               <Skeleton height={16} width="60%" />
             </View>
           ) : suggestion.isError ? (
-            <ErrorBlock error={suggestion.error} onRetry={() => void suggestion.refetch()} />
+            <ErrorBlock error={suggestion.error} fallback="今日建议读取失败，请稍后重试。" onRetry={() => void suggestion.refetch()} />
           ) : focus !== null ? (
             <View className="focus-block">
               <Text className="focus-block__label">今晚</Text>
@@ -76,10 +80,12 @@ export default function TodayPage() {
               <Text
                 className="button button--primary"
                 aria-role="button"
-                aria-label={`完成后反馈：${focus.title}`}
-                onClick={() => Taro.switchTab({ url: '/pages/plan/index' })}
+                aria-label={`${focusAction}：${focus.title}`}
+                onClick={() => linkedTask
+                  ? Taro.switchTab({ url: '/pages/plan/index' })
+                  : Taro.navigateTo({ url: `/pages/daily-review/index?date=${addDaysIso(focus.forDate, -1)}` })}
               >
-                完成后反馈
+                {focusAction}
               </Text>
             </View>
           ) : (
@@ -143,12 +149,18 @@ export default function TodayPage() {
                 key={candidate.id}
                 className="quiet-row"
                 aria-role="button"
-                aria-label={`确认记忆候选：${candidate.title}`}
-                onClick={() => Taro.navigateTo({ url: '/pages/memory/index' })}
+                aria-label={candidate.sensitivityLevel === 'sensitive' ? '查看敏感记忆候选' : `确认记忆候选：${candidate.title}`}
+                onClick={() => Taro.navigateTo({ url: `/pages/memory/index?id=${candidate.id}` })}
               >
                 <View className="quiet-row__main">
-                  <Text className="quiet-row__strong">{candidate.title}</Text>
-                  <Text className="quiet-row__small">{candidate.reason ?? '来自每日回顾'}</Text>
+                  {candidate.sensitivityLevel === 'sensitive' ? (
+                    <Text className="quiet-row__strong">敏感记忆候选 · 已折叠</Text>
+                  ) : (
+                    <>
+                      <Text className="quiet-row__strong">{candidate.title}</Text>
+                      <Text className="quiet-row__small">{candidate.reason ?? '来自每日回顾'}</Text>
+                    </>
+                  )}
                 </View>
                 <View className="quiet-row__aside">
                   <Text>去确认 ›</Text>
@@ -159,7 +171,7 @@ export default function TodayPage() {
         </View>
 
         <View className="section-block">
-          <Text className="block-label">接下来 · {pendingTasks.length} 项</Text>
+          <Text className="block-label">接下来{tasks.isSuccess ? ` · ${pendingTasks.length} 项` : ''}</Text>
           {tasks.isLoading && tasks.data === undefined ? (
             <View className="skeleton-stack">
               <Skeleton height={44} />
@@ -179,7 +191,7 @@ export default function TodayPage() {
               >
                 <View className="quiet-row__main">
                   <Text className="quiet-row__strong">{task.title}</Text>
-                  <Text className="quiet-row__small">{task.dueTime ?? task.description ?? ''}</Text>
+                  {task.description && <Text className="quiet-row__small">{task.description}</Text>}
                 </View>
                 {task.dueTime !== null && (
                   <View className="quiet-row__aside">

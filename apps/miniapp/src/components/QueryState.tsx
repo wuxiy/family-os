@@ -41,14 +41,12 @@ export default function QueryState<T>({
   return <>{render(data)}</>;
 }
 
-export function ErrorBlock({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+export function ErrorBlock({ error, onRetry, fallback }: { error: unknown; fallback?: string; onRetry: () => void }) {
   const forbidden = error instanceof ApiException && error.status === 403;
   const message =
     error instanceof ApiException
       ? error.message
-      : error instanceof Error
-        ? error.message
-        : '请求失败，请稍后重试。';
+      : fallback ?? (error instanceof Error ? error.message : '请求失败，请稍后重试。');
   return (
     <View className="error-block">
       <Text className="error-block__message">

@@ -26,7 +26,7 @@ export default function RecordDetailPage() {
   const journal = useQuery<DailyJournal>({
     queryKey: ['journal', id],
     queryFn: () => api.get<DailyJournal>(`/journals/${id}`),
-    enabled: Number.isFinite(id) && id > 0,
+    enabled: Number.isSafeInteger(id) && id > 0,
   });
 
   const [editing, setEditing] = useState(false);
@@ -109,7 +109,7 @@ export default function RecordDetailPage() {
     }
   }
 
-  if (notFound) {
+  if (notFound || !Number.isSafeInteger(id) || id <= 0) {
     return (
       <View className="screen">
         <NavBar title="记录详情" />
@@ -148,11 +148,11 @@ export default function RecordDetailPage() {
           <>
             <View className="page-head">
               <Text className="page-head__eyeline">
-                {formatChineseDate(data.journalDate)} · {timeLabel(data.createdAt)}
+                {formatChineseDate(data.journalDate)} {timeLabel(data.createdAt)}
               </Text>
               <Text className="page-title detail-title">{deriveJournalTitle(data.content)}</Text>
               <Text className="detail-meta">
-                {memberName(data.authorMemberId) !== '' ? `${memberName(data.authorMemberId)}记录 · ` : ''}
+                {memberName(data.authorMemberId) !== '' ? `${memberName(data.authorMemberId)}记录，` : ''}
                 {data.aiAllowed ? 'AI 已允许' : 'AI 已关闭'}
               </Text>
             </View>
@@ -199,7 +199,7 @@ export default function RecordDetailPage() {
                 <View className="summary-row">
                   <Text>
                     {(data.involvedMemberIds ?? []).map(memberName).filter((name) => name !== '').join('、') || '未选择成员'} ·{' '}
-                    {(data.tags ?? []).join(' · ') || '无标签'} · 家庭可见
+                    {(data.tags ?? []).join('、') || '无标签'}，家庭可见
                   </Text>
                 </View>
 
@@ -209,7 +209,7 @@ export default function RecordDetailPage() {
                     aria-role="button"
                     onClick={() => Taro.navigateTo({ url: `/pages/daily-review/index?date=${data.journalDate}` })}
                   >
-                    查看今日回顾
+                    查看当天回顾
                   </Text>
                   {mine && (
                     <View className="detail-own-actions">

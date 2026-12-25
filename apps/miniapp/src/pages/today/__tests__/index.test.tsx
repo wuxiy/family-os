@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AiSuggestion, DailyJournal, FamilyTask, MemoryCandidate } from '@family-os/types';
 
@@ -50,6 +50,7 @@ vi.mock('../../../hooks/useAuth', async () => {
   };
 });
 
+import Taro from '@tarojs/taro';
 import TodayPage from '../index';
 
 const suggestion: AiSuggestion = {
@@ -107,10 +108,10 @@ const candidate: MemoryCandidate = {
 function respondWith(overrides: Record<string, () => Promise<unknown>> = {}) {
   apiGet.mockImplementation((path: string) => {
     if (path.startsWith('/suggestions')) {
-      return Promise.resolve(suggestion);
+      return overrides['/suggestions']?.() ?? Promise.resolve(suggestion);
     }
     if (path.startsWith('/tasks')) {
-      return Promise.resolve([task]);
+      return overrides['/tasks']?.() ?? Promise.resolve([task]);
     }
     if (path.startsWith('/journals')) {
       return Promise.resolve([] as DailyJournal[]);
@@ -167,11 +168,15 @@ describe('今日页（CEND-AUD-004）', () => {
 
     renderPage();
 
-    const cta = await screen.findByText('完成后反馈');
+    const cta = await screen.findByText('查看行动回顾');
+    fireEvent.click(cta);
+    expect(Taro.navigateTo).toHaveBeenCalledWith({ url: '/pages/daily-review/index?date=2026-08-23' });
     expect(cta.getAttribute('aria-role')).toBe('button');
     expect(cta.getAttribute('aria-label')).toContain('睡前收玩具');
 
     const candidateRow = screen.getByText('去确认 ›').closest('[aria-role="button"]');
+    fireEvent.click(candidateRow!);
+    expect(Taro.navigateTo).toHaveBeenCalledWith({ url: '/pages/memory/index?id=3' });
     expect(candidateRow?.getAttribute('aria-label')).toContain('孩子第一次自己睡整夜');
 
     const historyRow = screen.getByText('查看记录 ›').closest('[aria-role="button"]');
@@ -217,4 +222,23 @@ describe('今日页（CEND-AUD-004）', () => {
     expect(await screen.findByText('晚饭后散步')).toBeTruthy();
     await waitFor(() => expect(screen.getByText('待确认的家庭记忆')).toBeTruthy());
   });
+});
+
+it.each([null, undefined])('无建议 %s 显示引导', async (value) => {
+  respondWith({ '/suggestions': async () => value });
+  renderPage();
+  expect(await screen.findByText(/今天还没有待确认/)).toBeTruthy();
+  expect(screen.queryByText(/undefined/)).toBeNull();
+});
+
+it('已有对应任务时前往计划反馈，敏感候选不显示标题', async () => {
+  respondWith({
+    '/tasks': async () => [{ ...task, sourceType: 'ai_suggestion', sourceId: suggestion.id }],
+    '/memory-candidates': async () => [{ ...candidate, sensitivityLevel: 'sensitive' }],
+  });
+  renderPage();
+  fireEvent.click(await screen.findByText('完成后反馈'));
+  expect(Taro.switchTab).toHaveBeenCalledWith({ url: '/pages/plan/index' });
+  await screen.findByText(/敏感记忆候选/);
+  expect(screen.queryByText(candidate.title)).toBeNull();
 });

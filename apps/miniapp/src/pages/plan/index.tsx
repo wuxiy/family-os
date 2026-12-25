@@ -115,7 +115,7 @@ export default function PlanPage() {
         </View>
 
         <View className="plan-section">
-          <Text className="section-title">逾期 · {overduePending.length}</Text>
+          <Text className="section-title">逾期{overdueTasks.isSuccess ? ` · ${overduePending.length}` : ''}</Text>
           {overdueTasks.isLoading && overdueTasks.data === undefined ? (
             <View className="plan-skeleton">
               <Skeleton height={48} />
@@ -136,7 +136,7 @@ export default function PlanPage() {
         </View>
 
         <View className="plan-section">
-          <Text className="section-title">今天 · {todayPending.length} 项待执行</Text>
+          <Text className="section-title">今天{todayTasks.isSuccess ? ` · ${todayPending.length} 项待执行` : ''}</Text>
           {todayTasks.isLoading && todayTasks.data === undefined ? (
             <View className="plan-skeleton">
               <Skeleton height={48} />
@@ -151,7 +151,12 @@ export default function PlanPage() {
               </Text>
             </View>
           ) : todayPending.length === 0 ? (
-            <View className="empty-note">今天没有待执行任务。在今日回顾里确认一条行动吧。</View>
+            <View className="empty-note">
+              今天没有待执行任务。
+              <Text className="text-link" aria-role="button" onClick={() => Taro.navigateTo({ url: '/pages/daily-review/index' })}>
+                查看今日回顾
+              </Text>
+            </View>
           ) : (
             <View className="task-list">{todayPending.map(renderRow)}</View>
           )}

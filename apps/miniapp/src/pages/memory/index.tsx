@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import Taro, { useDidShow } from '@tarojs/taro';
-import { Input, Text, View } from '@tarojs/components';
+import Taro, { useDidShow, useRouter } from '@tarojs/taro';
+import { Input, Text, Textarea, View } from '@tarojs/components';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MemoryCandidate } from '@family-os/types';
 import { api, ApiException } from '../../lib/api-client';
@@ -24,13 +24,17 @@ export default function MemoryPage() {
   });
 
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
   const [sensitiveConfirm, setSensitiveConfirm] = useState<MemoryCandidate | null>(null);
   const [error, setError] = useState('');
 
-  const current = (candidates.data ?? [])[0] ?? null;
+  const { id } = useRouter().params;
+  const pending = candidates.data ?? [];
+  const current = id === undefined ? pending[0] ?? null
+    : pending.find((item) => String(item.id) === id && item.status === 'pending') ?? null;
+  const editing = current !== null && editingId === current.id;
   const sensitive = current?.sensitivityLevel === 'sensitive';
 
   function startEdit() {
@@ -39,11 +43,11 @@ export default function MemoryPage() {
     }
     setEditTitle(current.title);
     setEditContent(current.content);
-    setEditing(true);
+    setEditingId(current.id);
   }
 
   async function saveEdit() {
-    if (current === null || busyId !== null || editTitle.trim() === '' || editContent.trim() === '') {
+    if (!editing || current === null || busyId !== null || editTitle.trim() === '' || editContent.trim() === '') {
       return;
     }
     setBusyId(current.id);
@@ -53,7 +57,7 @@ export default function MemoryPage() {
         title: editTitle.trim(),
         content: editContent.trim(),
       });
-      setEditing(false);
+      setEditingId(null);
       await queryClient.invalidateQueries({ queryKey: ['memory-candidates'] });
     } catch (exception) {
       handleError(exception, '保存失败，请重试。');
@@ -126,7 +130,7 @@ export default function MemoryPage() {
           </View>
         ) : current === null ? (
           <View className="memory-empty">
-            <Text className="memory-empty__title">没有待确认的记忆</Text>
+            <Text className="memory-empty__title">{id === undefined ? '没有待确认的记忆' : '该候选已处理或不再可用'}</Text>
             <Text className="privacy-copy">AI 从记录中提取的候选，只有你确认后才会进入长期家庭记忆。</Text>
           </View>
         ) : (
@@ -141,10 +145,10 @@ export default function MemoryPage() {
             {editing ? (
               <View className="memory-edit">
                 <Input className="input" value={editTitle} maxlength={120} onInput={(event) => setEditTitle(event.detail.value)} />
-                <Input
+                <Textarea
                   className="input memory-edit__content"
                   value={editContent}
-                  maxlength={400}
+                  maxlength={2000}
                   onInput={(event) => setEditContent(event.detail.value)}
                 />
                 <View className="memory-edit__actions">
@@ -154,7 +158,7 @@ export default function MemoryPage() {
                     onClick={() => {
                       setEditTitle(current.title);
                       setEditContent(current.content);
-                      setEditing(false);
+                      setEditingId(null);
                     }}
                   >
                     取消
@@ -175,7 +179,7 @@ export default function MemoryPage() {
                   <Text className="reading-copy__p">{current.content}</Text>
                 </View>
                 <Text className="memory-meta">
-                  {sensitive ? '敏感候选 · 需要二次确认' : '普通候选 · 家庭可见'}
+                  {sensitive ? '敏感候选 · 需要二次确认' : current.sensitivityLevel === 'private' ? '私密候选 · 家庭可见' : '普通候选 · 家庭可见'}
                   {current.reason !== null ? ` · ${current.reason}` : ''}
                 </Text>
                 <Text className="text-link" aria-role="button" onClick={startEdit}>
@@ -212,7 +216,7 @@ export default function MemoryPage() {
         )}
       </View>
 
-      {sensitiveConfirm !== null && (
+      {sensitiveConfirm !== null && sensitiveConfirm.id === current?.id && sensitive && (
         <ConfirmDialog
           title="确认保存敏感记忆？"
           body="这条候选被标记为敏感内容。确认后进入长期家庭记忆，家庭内可见。"

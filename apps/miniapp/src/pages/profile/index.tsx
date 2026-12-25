@@ -65,11 +65,14 @@ export default function ProfilePage() {
               <View className="identity-head__text">
                 <Text className="identity-head__name">{me.data.member.displayName}</Text>
                 <Text className="identity-head__meta">
-                  {me.data.family.name} · {(members.data ?? []).length || '…'} 位成员
+                  {me.data.family.name}，{members.isError ? '成员数量暂不可用' : members.data ? `${members.data.length} 位成员` : '正在读取成员…'}
                 </Text>
               </View>
             </View>
 
+            {members.isError && (
+              <Text className="text-link" aria-role="button" onClick={() => void members.refetch()}>重试读取成员</Text>
+            )}
             <View className="settings-list">
               <View
                 className="settings-row"
@@ -89,7 +92,7 @@ export default function ProfilePage() {
               >
                 <View className="settings-row__main">
                   <Text className="settings-row__strong">隐私与 AI</Text>
-                  <Text className="settings-row__small">云端 AI 状态 · 单条记录可关闭</Text>
+                  <Text className="settings-row__small">可为单条记录关闭云端 AI</Text>
                 </View>
                 <Text className="settings-row__aside">›</Text>
               </View>
@@ -100,7 +103,7 @@ export default function ProfilePage() {
               >
                 <View className="settings-row__main">
                   <Text className="settings-row__strong">数据与账户</Text>
-                  <Text className="settings-row__small">登录身份与退出</Text>
+                  <Text className="settings-row__small">登录身份与数据管理</Text>
                 </View>
                 <Text className="settings-row__aside">›</Text>
               </View>

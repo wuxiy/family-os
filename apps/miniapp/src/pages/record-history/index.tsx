@@ -62,6 +62,9 @@ export default function RecordHistoryPage() {
         </View>
 
         <View className="section-block">
+          <Text className="block-label">
+            最近 14 天的记录{strip.length > 0 ? ` · ${strip[0].date.slice(5)} 至 ${strip[strip.length - 1].date.slice(5)}` : ''}
+          </Text>
           {dayStatuses.isLoading && dayStatuses.data === undefined ? (
             <Skeleton height={32} />
           ) : dayStatuses.isError ? (

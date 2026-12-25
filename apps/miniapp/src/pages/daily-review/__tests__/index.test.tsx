@@ -123,7 +123,8 @@ afterEach(() => {
 describe('每日回顾页（CEND-AUD-007 关键页面状态）', () => {
   it('无回顾：显示生成入口；生成期间展示生成中状态', async () => {
     let resolveGenerate: (value: SummaryResult) => void;
-    apiGet.mockResolvedValue(emptyView);
+    apiGet.mockImplementation(async (path) => path === '/c/ai-status'
+      ? { cloudAllowed: true, providerDisplayName: 'DeepSeek' } : emptyView);
     apiPost.mockImplementation(
       () => new Promise<SummaryResult>((resolve) => {
         resolveGenerate = resolve;
@@ -135,7 +136,7 @@ describe('每日回顾页（CEND-AUD-007 关键页面状态）', () => {
     fireEvent.click(screen.getByText('生成今日回顾'));
 
     expect(await screen.findByText('生成中…')).toBeTruthy();
-    expect(screen.getByText(/通常需要 10–30 秒/)).toBeTruthy();
+    expect(screen.getByText(/通常需要 10 至 30 秒/)).toBeTruthy();
     resolveGenerate!({} as SummaryResult);
   });
 
@@ -175,4 +176,32 @@ describe('每日回顾页（CEND-AUD-007 关键页面状态）', () => {
     expect(await screen.findByText('回顾加载失败，请稍后重试。')).toBeTruthy();
     expect(screen.getByText('重试')).toBeTruthy();
   });
+});
+
+it.each([
+  [null, null, '暂无行动建议'],
+  ['skipped', null, '已跳过'],
+  ['done', null, '已完成'],
+  ['pending', 'pending', '已加入计划'],
+] as const)('按建议 %s 与任务 %s 显示真实结果', async (status, sourceTaskStatus, text) => {
+  apiGet.mockResolvedValue({ ...populatedView, sourceTaskStatus,
+    suggestion: status ? { ...populatedView.suggestion, status } : null });
+  renderPage();
+  expect(await screen.findByText(text)).toBeTruthy();
+  expect(screen.queryByText('确认行动')).toBeNull();
+});
+
+it('旧版总结在确认前标注更新', async () => {
+  apiGet.mockResolvedValue({ ...populatedView, stale: true });
+  renderPage();
+  expect(await screen.findByText(/记录已更新/)).toBeTruthy();
+});
+
+it('许可关闭时不触发生成', async () => {
+  apiGet.mockImplementation(async (path) => path === '/c/ai-status'
+    ? { cloudAllowed: false, providerDisplayName: 'DeepSeek' } : emptyView);
+  renderPage();
+  await screen.findByText(/云端 AI 已关闭/);
+  fireEvent.click(screen.getByText('生成今日回顾'));
+  expect(apiPost).not.toHaveBeenCalled();
 });

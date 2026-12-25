@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MemoryCandidate } from '@family-os/types';
 
+let selectedId: string | undefined;
 const apiGet = vi.fn<(path: string) => Promise<unknown>>();
 const apiPost = vi.fn<(path: string, body?: unknown) => Promise<unknown>>();
 const apiPatch = vi.fn<(path: string, body?: unknown) => Promise<unknown>>();
@@ -21,6 +22,7 @@ vi.mock('@tarojs/taro', () => ({
     removeStorageSync: vi.fn(),
   },
   useDidShow: vi.fn(),
+  useRouter: () => ({ params: { id: selectedId } }),
 }));
 
 vi.mock('@tarojs/components', async () => {
@@ -82,6 +84,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  selectedId = undefined;
   vi.clearAllMocks();
 });
 
@@ -155,4 +158,23 @@ describe('记忆候选页（CEND-AUD-007 关键页面状态）', () => {
     expect(await screen.findByText('记忆候选加载失败，请稍后重试。')).toBeTruthy();
     expect(screen.getByText('重试')).toBeTruthy();
   });
+});
+
+it('从今日打开第二条私密候选时按 ID 审阅和确认', async () => {
+  selectedId = '13';
+  apiGet.mockResolvedValue([candidate({}), candidate({ id: 13, title: '第二条', sensitivityLevel: 'private' })]);
+  apiPost.mockResolvedValue({});
+  renderPage();
+  await screen.findByText('第二条');
+  expect(screen.getByText(/私密候选/)).toBeTruthy();
+  fireEvent.click(screen.getByText('确认保存'));
+  await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/memory-candidates/13/confirm', { confirmSensitive: false }));
+});
+
+it('指定候选不在列表中时不替换成首条', async () => {
+  selectedId = '13';
+  apiGet.mockResolvedValue([candidate({})]);
+  renderPage();
+  await screen.findByText(/该候选已处理/);
+  expect(screen.queryByText('确认保存')).toBeNull();
 });

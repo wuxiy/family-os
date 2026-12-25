@@ -6,6 +6,7 @@ import type { SummaryResult, SummaryView, TaskDraft } from '@family-os/types';
 import { api, ApiException } from '../../lib/api-client';
 import { todayIso } from '../../lib/date';
 import { useRequireSession } from '../../hooks/useAuth';
+import { CloudPermission, useCloudPermission } from '../../components/CloudPermission';
 import NavBar from '../../components/NavBar';
 import Skeleton from '../../components/Skeleton';
 import './index.scss';
@@ -21,13 +22,17 @@ export default function DailyReviewPage() {
     queryFn: () => api.get<SummaryView>(`/summaries?date=${date}`),
   });
 
+  const aiStatus = useCloudPermission();
+  const canGenerate = aiStatus.isSuccess && !aiStatus.isFetching && aiStatus.data.cloudAllowed === true;
+  const today = date === todayIso();
+  const title = today ? '今日回顾' : '当天回顾';
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState('');
 
   async function generate() {
-    if (generating) {
+    if (generating || !canGenerate) {
       return;
     }
     setGenerating(true);
@@ -40,7 +45,7 @@ export default function DailyReviewPage() {
         setGenerateError(
           exception instanceof ApiException
             ? exception.message
-            : '生成失败，数据库中没有留下半成品，可直接重试。',
+            : '生成未完成，请刷新回顾后重试。',
         );
       }
     } finally {
@@ -51,7 +56,7 @@ export default function DailyReviewPage() {
   /** 确认行动：先草稿（from-suggestion），再由用户确认建任务（FLOW-07）。 */
   async function confirmAction() {
     const suggestion = view.data?.suggestion;
-    if (suggestion === null || suggestion === undefined || confirming) {
+    if (!suggestion || suggestion.status !== 'pending' || view.data?.sourceTaskStatus || confirming) {
       return;
     }
     setConfirming(true);
@@ -85,16 +90,23 @@ export default function DailyReviewPage() {
   const summary = view.data?.summary ?? null;
   const meta = view.data?.meta ?? null;
   const suggestion = view.data?.suggestion ?? null;
+  const taskStatus = view.data?.sourceTaskStatus;
+  const actionStatus = taskStatus ?? suggestion?.status;
+  const actionLabel = actionStatus === 'done' ? '已完成'
+    : actionStatus === 'skipped' ? '已跳过'
+    : actionStatus === 'archived' ? '已归档'
+    : taskStatus === 'pending' ? '已加入计划' : '暂无行动建议';
   const pendingCandidates = (view.data?.candidates ?? []).filter((candidate) => candidate.status === 'pending');
 
   return (
     <View className="screen">
-      <NavBar title="今日回顾" />
+      <NavBar title={title} />
       <View className="page-pad">
         <View className="page-head">
           <Text className="page-head__eyeline">基于 {date} 的家庭记录</Text>
-          <Text className="page-title">今日回顾</Text>
+          <Text className="page-title">{title}</Text>
         </View>
+        <CloudPermission query={aiStatus} />
 
         {view.isLoading && view.data === undefined ? (
           <View className="review-skeleton">
@@ -115,20 +127,20 @@ export default function DailyReviewPage() {
               <View className="review-generate__pending">
                 <Text className="review-generate__title">生成中…</Text>
                 <Text className="review-generate__copy">
-                  正在阅读今天的记录并整理回顾，通常需要 10–30 秒。生成失败不会留下半成品。
+                  正在阅读当天的记录并整理回顾，通常需要 10 至 30 秒。
                 </Text>
               </View>
             ) : (
               <>
-                <Text className="review-generate__copy">今天还没有生成回顾。</Text>
+                <Text className="review-generate__copy">{today ? '今天' : '当天'}还没有生成回顾。</Text>
                 {generateError !== '' && <Text className="review-generate__error">{generateError}</Text>}
                 <Text
-                  className="button button--primary button--wide"
+                  className={`button button--primary button--wide${canGenerate ? '' : ' button--disabled'}`}
                   aria-role="button"
-                  aria-disabled={generating}
+                  aria-disabled={!canGenerate || generating}
                   onClick={generate}
                 >
-                  生成今日回顾
+                  生成{title}
                 </Text>
               </>
             )}
@@ -142,9 +154,10 @@ export default function DailyReviewPage() {
               )}
             </View>
 
-            {suggestion !== null && suggestion.status === 'pending' ? (
+            {view.data?.stale && <Text className="empty-note">记录已更新，以下行动来自旧版回顾，请核对后再确认。</Text>}
+            {suggestion !== null && suggestion.status === 'pending' && !taskStatus ? (
               <View className="action-draft">
-                <Text className="label">明天的行动 · 待确认</Text>
+                <Text className="label">{suggestion.forDate} 行动（待确认）</Text>
                 <Text className="action-draft__title">{suggestion.title}</Text>
                 {suggestion.suggestedWords !== null && suggestion.suggestedWords !== '' && (
                   <Text className="action-draft__copy">{suggestion.suggestedWords}</Text>
@@ -164,8 +177,8 @@ export default function DailyReviewPage() {
               </View>
             ) : (
               <View className="summary-row">
-                <Text>明天的行动已确认进入计划</Text>
-                <Text className="summary-row__value">已完成</Text>
+                <Text>{suggestion?.title ?? '家庭行动'}</Text>
+                <Text className="summary-row__value">{actionLabel}</Text>
               </View>
             )}
 
@@ -180,7 +193,7 @@ export default function DailyReviewPage() {
 
             {meta !== null && (
               <Text className="ai-footnote">
-                {meta.modelProvider === 'deepseek' ? 'DeepSeek' : meta.modelProvider} · {meta.modelName} · 云端 AI 已开启
+                生成来源：{meta.modelProvider === 'deepseek' ? 'DeepSeek' : meta.modelProvider} · {meta.modelName}
               </Text>
             )}
           </>

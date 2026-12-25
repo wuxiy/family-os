@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { Text, Textarea, View } from '@tarojs/components';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CMemberAiStatus, DailyJournal, FamilyMember, Mood } from '@family-os/types';
+import { CloudPermission, useCloudPermission } from '../../components/CloudPermission';
+import type { DailyJournal, FamilyMember, Mood } from '@family-os/types';
 import { api, ApiException } from '../../lib/api-client';
 import { formatChineseDate, todayIso } from '../../lib/date';
 import { useRequireSession } from '../../hooks/useAuth';
@@ -64,10 +65,7 @@ export default function RecordEditPage() {
     queryKey: ['members'],
     queryFn: () => api.get<FamilyMember[]>('/members'),
   });
-  const aiStatus = useQuery<CMemberAiStatus>({
-    queryKey: ['c-ai-status'],
-    queryFn: () => api.get<CMemberAiStatus>('/c/ai-status'),
-  });
+  const aiStatus = useCloudPermission();
 
   useDidShow(() => {
     void members.refetch();
@@ -201,7 +199,7 @@ export default function RecordEditPage() {
         </View>
 
         {members.isError && (
-          <Text className="record-chips__hint">成员加载失败，可下拉本页重试；不影响保存。</Text>
+          <Text className="text-link" aria-role="button" onClick={() => void members.refetch()}>成员加载失败，点击重试</Text>
         )}
 
         {detailOpen && (
@@ -261,7 +259,7 @@ export default function RecordEditPage() {
         )}
 
         <View className="consent-line">
-          <Text>允许 AI 分析此记录</Text>
+          <Text>本条 AI 分析 · {form.aiAllowed ? '已允许' : '未允许'}</Text>
           <Text
             className="text-link"
             aria-role="button"
@@ -271,12 +269,8 @@ export default function RecordEditPage() {
             {form.aiAllowed ? '关闭' : '开启'}
           </Text>
         </View>
-        {aiStatus.data !== undefined && (
-          <Text className="draft-note">
-            云端 AI（{aiStatus.data.providerDisplayName}）{aiStatus.data.cloudAllowed ? '已开启' : '已由 Owner 关闭'}
-            ；每条记录都可以单独关闭 AI 分析。
-          </Text>
-        )}
+        <CloudPermission query={aiStatus} />
+        <Text className="draft-note">允许分析时可生成记忆候选，确认后才会保存。</Text>
 
         <View className="primary-dock">
           <Text

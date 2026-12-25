@@ -4,7 +4,7 @@ import { Input, Text, View } from '@tarojs/components';
 import { useQueryClient } from '@tanstack/react-query';
 import type { CLoginResult } from '@family-os/types';
 import { api, ApiException } from '../../lib/api-client';
-import { clearToken, saveToken } from '../../lib/session';
+import { saveToken } from '../../lib/session';
 import { isCompleteInviteCode, normalizeInviteCode } from '../../lib/invite';
 import { useCooldown } from '../../hooks/useCooldown';
 import { platformLogin } from '../../platform';
@@ -140,15 +140,8 @@ export default function EntryPage() {
             error !== '' && <Text className="entry-join__error">{error}</Text>
           )}
         </View>
-        {/* CEND-UI-010：本地登录态重置降为长按彩蛋，调试能力不再常驻首屏。 */}
-        <Text
-          className="entry-screen__foot"
-          onLongPress={() => {
-            clearToken();
-            setError('');
-          }}
-        >
-          家庭数据保持私密；云端 AI 由你决定是否开启。
+        <Text className="entry-screen__foot">
+          家庭所有者管理云端 AI，你可以关闭单条记录的分析。
         </Text>
       </View>
     </View>
