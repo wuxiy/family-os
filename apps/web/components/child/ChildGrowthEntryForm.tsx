@@ -205,6 +205,7 @@ export function ChildGrowthEntryForm({
                 key={item.value}
                 type="button"
                 className={`chip ${form.intensity === item.value ? 'selected' : ''}`}
+                aria-pressed={form.intensity === item.value}
                 onClick={() => update('intensity', item.value)}
                 disabled={saving || disabled}
               >
@@ -221,6 +222,7 @@ export function ChildGrowthEntryForm({
                 key={item.value}
                 type="button"
                 className={`chip ${form.sensitivityLevel === item.value ? 'selected' : ''}`}
+                aria-pressed={form.sensitivityLevel === item.value}
                 onClick={() => update('sensitivityLevel', item.value)}
                 disabled={saving || disabled}
               >
@@ -233,11 +235,13 @@ export function ChildGrowthEntryForm({
 
       <label className="toggle-row">
         <span>
-          <strong>允许 AI 复盘</strong>
+          <strong>本条 AI 复盘 · {form.aiAllowed ? '已允许' : '未允许'}</strong>
           <br />
           <small className="muted">关闭后，这条记录不会进入模型上下文。</small>
         </span>
         <button
+          aria-pressed={form.aiAllowed}
+          aria-label="允许 AI 复盘"
           className={`toggle ${form.aiAllowed ? 'on' : ''}`}
           type="button"
           onClick={() => {

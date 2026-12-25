@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarRange, ChevronLeft, ChevronRight, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { CloudPermission, useCloudPermission } from '@/components/ui/CloudPermission';
 import { QueryState } from '@/components/ui/query-state';
 import { ApiException, api } from '@/lib/api-client';
 import { todayIsoInZone } from '@/lib/date';
@@ -29,6 +30,7 @@ function weekLabel(weekStart: string) {
 }
 
 export default function ReportPage() {
+  const permission = useCloudPermission();
   const queryClient = useQueryClient();
   const { data: family } = useQuery<Family>({ queryKey: ['family'], queryFn: () => api.get('/families/me') });
   const currentWeek = mondayOf(todayIsoInZone(family?.timezone));
@@ -96,7 +98,8 @@ export default function ReportPage() {
       </header>
 
       <section className="panel form-grid">
-        <div className="toggle-row">
+        <CloudPermission permission={permission} />
+        <div className="toggle-row report-actions">
           <span>
             <strong>{weekLabel(week)}</strong>
             <br />
@@ -170,7 +173,7 @@ export default function ReportPage() {
                   </p>
                 </div>
               ) : (
-                <p className="muted">云模型已关闭或生成失败，本周报仅包含本地统计。</p>
+                <p className="muted">本周报仅包含本地统计，没有 AI 叙述。</p>
               )}
 
               <div className="button-row">

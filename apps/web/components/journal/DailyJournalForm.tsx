@@ -49,6 +49,8 @@ function hasOptionalFields(request: JournalRequest): boolean {
 
 export function DailyJournalForm({
   members,
+  permissionNotice,
+  onRetryMembers,
   submitting,
   defaultJournalDate,
   initialValue,
@@ -61,6 +63,8 @@ export function DailyJournalForm({
   onDateChange,
 }: {
   members: FamilyMember[];
+  permissionNotice?: React.ReactNode;
+  onRetryMembers?: () => void;
   submitting: boolean;
   defaultJournalDate?: string;
   initialValue?: JournalRequest;
@@ -299,12 +303,13 @@ export function DailyJournalForm({
       <div className="field">
         <span>涉及成员</span>
         <div className="chip-row">
-          {members.length === 0 ? <span className="muted">还没有家庭成员，可先在设置里添加。</span> : null}
+          {onRetryMembers ? <button className="button button-secondary" type="button" onClick={onRetryMembers}>成员读取失败，重试</button> : members.length === 0 ? <span className="muted">还没有家庭成员，可先在设置里添加。</span> : null}
           {members.map((member) => (
             <button
               key={member.id}
               type="button"
               className={`chip ${form.involvedMemberIds.includes(member.id) ? 'selected' : ''}`}
+              aria-pressed={form.involvedMemberIds.includes(member.id)}
               onClick={() => toggleMember(member.id)}
             >
               {member.displayName}
@@ -321,6 +326,7 @@ export function DailyJournalForm({
               key={tag}
               type="button"
               className={`chip ${form.tags.includes(tag) ? 'selected' : ''}`}
+              aria-pressed={form.tags.includes(tag)}
               onClick={() => toggleTag(tag)}
             >
               {tag}
@@ -338,6 +344,7 @@ export function DailyJournalForm({
                 key={mood.value}
                 type="button"
                 className={`chip ${form.mood === mood.value ? 'selected' : ''}`}
+                aria-pressed={form.mood === mood.value}
                 onClick={() => update('mood', mood.value)}
               >
                 {mood.label}
@@ -353,6 +360,7 @@ export function DailyJournalForm({
                 key={item.value}
                 type="button"
                 className={`chip ${form.sensitivityLevel === item.value ? 'selected' : ''}`}
+                aria-pressed={form.sensitivityLevel === item.value}
                 onClick={() => update('sensitivityLevel', item.value)}
               >
                 {item.label}
@@ -386,6 +394,7 @@ export function DailyJournalForm({
               <small className="muted">只用于提醒 AI 输出更克制。</small>
             </span>
             <button
+              aria-pressed={form.hasConflict}
               className={`toggle ${form.hasConflict ? 'on' : ''}`}
               type="button"
               onClick={() => update('hasConflict', !form.hasConflict)}
@@ -422,15 +431,17 @@ export function DailyJournalForm({
         </div>
       </details>
 
+      {permissionNotice}
       <label className="toggle-row">
         <span>
-          <strong>允许 AI 分析</strong>
+          <strong>本条 AI 分析 · {form.aiAllowed ? '已允许' : '未允许'}</strong>
           <br />
           <small className="muted">关闭后，这条记录不会进入模型上下文。</small>
         </span>
         <button
           className={`toggle ${form.aiAllowed ? 'on' : ''}`}
           type="button"
+          aria-pressed={form.aiAllowed}
           onClick={toggleAiAllowed}
           aria-label="切换是否允许 AI 分析"
         >
@@ -440,7 +451,7 @@ export function DailyJournalForm({
 
       <label className="toggle-row">
         <span>
-          <strong>允许进入记忆候选</strong>
+          <strong>进入记忆候选 · {form.aiAllowed && form.memoryCandidateAllowed ? '已允许' : '未允许'}</strong>
           <br />
           <small className="muted">关闭后，可总结但不会生成长期记忆候选。</small>
           {!form.aiAllowed ? (
@@ -454,6 +465,7 @@ export function DailyJournalForm({
           className={`toggle ${form.aiAllowed && form.memoryCandidateAllowed ? 'on' : ''}`}
           type="button"
           disabled={!form.aiAllowed}
+          aria-pressed={form.aiAllowed && form.memoryCandidateAllowed}
           onClick={toggleMemoryCandidateAllowed}
           aria-label="切换是否允许进入记忆候选"
         >

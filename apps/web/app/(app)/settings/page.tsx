@@ -1,5 +1,6 @@
 'use client';
 
+import { CloudPermission, useCloudPermission } from '@/components/ui/CloudPermission';
 import type { AiSettings, ApiError, CreatedInviteCode, Family, FamilyMember, Features, InviteCode, MemberRequest, MemberRole } from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Download, KeyRound, LogOut, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
@@ -28,11 +29,9 @@ export default function SettingsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: family } = useQuery<Family>({ queryKey: ['family'], queryFn: () => api.get('/families/me') });
-  const { data: members = [] } = useQuery<FamilyMember[]>({ queryKey: ['members'], queryFn: () => api.get('/members') });
-  const { data: aiSettings } = useQuery<AiSettings>({
-    queryKey: ['ai-settings'],
-    queryFn: () => api.get('/ai/settings'),
-  });
+  const { data: members = [], isError: membersFailed, refetch: retryMembers } = useQuery<FamilyMember[]>({ queryKey: ['members'], queryFn: () => api.get('/members') });
+  const permission = useCloudPermission();
+  const aiSettings = permission.settings;
   // CEND-AUD-002：/features 是 C 端可用性的唯一来源；关闭时不请求、不渲染
   // 邀请码区块，不把 404 当成空数据。
   const { data: features } = useQuery<Features>({
@@ -108,6 +107,7 @@ export default function SettingsPage() {
   const updateCloudPermission = useMutation({
     mutationFn: (allowed: boolean) => api.put<AiSettings>('/ai/settings/cloud-permission', { allowed }),
     onSuccess: (updated) => {
+      queryClient.setQueryData(['ai-settings'], updated);
       queryClient.invalidateQueries({ queryKey: ['ai-settings'] });
       toast.success(updated.cloudAllowed ? '云模型已允许' : '云模型已禁用，所有 AI 功能已停用');
     },
@@ -239,54 +239,132 @@ export default function SettingsPage() {
         </section>
 
         <section className="panel form-grid">
-          <h2 className="panel-title">AI 设置</h2>
-          <AiSettingRow
-            title="Provider"
-            description={`${formatProvider(aiSettings?.provider)} · ${aiSettings?.modelName ?? '读取中'}`}
-            status="启用"
-            selected
-          />
-          <AiSettingRow
-            title="Prompt"
-            description={`daily-family-summary · ${aiSettings?.promptVersion ?? '读取中'}`}
-            status={aiSettings?.promptVersion ?? '读取中'}
-            selected={Boolean(aiSettings?.promptVersion)}
-          />
-          <AiSettingRow
-            title="API Key"
-            description={
-              aiSettings
-                ? aiSettings.apiKeyConfigured
-                  ? '后端已配置 DeepSeek API Key。'
-                  : '后端尚未配置 DeepSeek API Key。'
-                : '读取后端密钥配置状态。'
-            }
-            status={aiSettings ? (aiSettings.apiKeyConfigured ? '已配置' : '未配置') : '读取中'}
-            selected={Boolean(aiSettings?.apiKeyConfigured)}
-            warning={aiSettings?.apiKeyConfigured === false}
-          />
-          <div className="toggle-row">
-            <span>
-              <strong>云模型许可</strong>
-              <br />
-              <small className="muted">允许后家庭数据才会发送 DeepSeek 云端；关闭立即停用所有 AI 功能。</small>
-            </span>
+          <h2 className="panel-title">家庭成员</h2>
+          {membersFailed && <button type="button" className="button button-secondary" onClick={() => void retryMembers()}>成员读取失败，重试</button>}
+          <div className="candidate-list">
+            {members.map((member) => (
+              <details key={member.id} className="member-editor">
+                <summary>{member.displayName} · {roles.find((role) => role.value === member.role)?.label} · 编辑</summary>
+                <MemberRow
+                  member={member}
+                  disabled={updateMember.isPending || deleteMember.isPending}
+                  onSave={(request) => updateMember.mutate({ id: member.id, request })}
+                  onDelete={() => deleteMember.mutate(member.id)}
+                />
+              </details>
+            ))}
+          </div>
+          <div className="card form-grid">
+            <div className="form-row">
+              <label className="field">
+                <span>成员名称</span>
+                <input
+                  className="input"
+                  value={newMember.displayName}
+                  onChange={(event) => setNewMember((current) => ({ ...current, displayName: event.target.value }))}
+                />
+              </label>
+              <label className="field">
+                <span>角色</span>
+                <select
+                  className="select"
+                  value={newMember.role}
+                  onChange={(event) => setNewMember((current) => ({ ...current, role: event.target.value as MemberRole }))}
+                >
+                  {roles.map((role) => (
+                    <option key={role.value} value={role.value}>
+                      {role.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="form-row">
+              <label className="field">
+                <span>生日</span>
+                <input
+                  className="input"
+                  type="date"
+                  value={newMember.birthDate ?? ''}
+                  max={maxDate}
+                  onChange={(event) => setNewMember((current) => ({ ...current, birthDate: event.target.value || null }))}
+                />
+              </label>
+              <label className="field">
+                <span>备注</span>
+                <input
+                  className="input"
+                  value={newMember.notes ?? ''}
+                  onChange={(event) => setNewMember((current) => ({ ...current, notes: event.target.value }))}
+                />
+              </label>
+            </div>
             <button
-              className={`chip ${aiSettings?.cloudAllowed ? 'selected' : 'warning'}`.trim()}
+              className="button button-soft"
               type="button"
-              disabled={!aiSettings || updateCloudPermission.isPending}
-              onClick={() => aiSettings && updateCloudPermission.mutate(!aiSettings.cloudAllowed)}
+              disabled={!newMember.displayName.trim() || createMember.isPending}
+              onClick={() => createMember.mutate()}
             >
-              {updateCloudPermission.isPending ? '更新中' : aiSettings ? (aiSettings.cloudAllowed ? '允许' : '禁用') : '读取中'}
+              <Plus size={17} />
+              {createMember.isPending ? '添加中' : '添加成员'}
             </button>
           </div>
-          <AiSettingRow
-            title="Fake AI"
-            description={aiSettings?.baseUrl ? `Base URL · ${aiSettings.baseUrl}` : '读取后端模型连接状态。'}
-            status={aiSettings ? (aiSettings.fakeResponseEnabled ? '开启' : '关闭') : '读取中'}
-            selected={aiSettings?.fakeResponseEnabled === false}
-            warning={Boolean(aiSettings?.fakeResponseEnabled)}
-          />
+        </section>
+
+        <section className="panel form-grid">
+          <h2 className="panel-title">AI 设置</h2>
+          {!aiSettings ? <CloudPermission permission={permission} /> : (
+            <>
+              <AiSettingRow
+                title="Provider"
+                description={`${formatProvider(aiSettings.provider)} · ${aiSettings.modelName}`}
+                status="已配置"
+              />
+              <AiSettingRow
+                title="Prompt"
+                description={`daily-family-summary · ${aiSettings?.promptVersion ?? '读取中'}`}
+                status={aiSettings?.promptVersion ?? '读取中'}
+                selected={Boolean(aiSettings?.promptVersion)}
+              />
+              <AiSettingRow
+                title="API Key"
+                description={
+                  aiSettings
+                    ? aiSettings.apiKeyConfigured
+                      ? '后端已配置 DeepSeek API Key。'
+                      : '后端尚未配置 DeepSeek API Key。'
+                    : '读取后端密钥配置状态。'
+                }
+                status={aiSettings ? (aiSettings.apiKeyConfigured ? '已配置' : '未配置') : '读取中'}
+                selected={Boolean(aiSettings?.apiKeyConfigured)}
+                warning={aiSettings?.apiKeyConfigured === false}
+              />
+              <div className="toggle-row">
+                <span>
+                  <strong>云模型许可</strong>
+                  <br />
+                  <small className="muted">允许后家庭数据才会发送 DeepSeek 云端；关闭立即停用所有 AI 功能。</small>
+                </span>
+                <button
+                  className={`chip ${aiSettings?.cloudAllowed ? 'selected' : 'warning'}`.trim()}
+                  type="button"
+                  aria-label="允许使用云端 AI"
+                  aria-pressed={aiSettings.cloudAllowed}
+                  disabled={updateCloudPermission.isPending}
+                  onClick={() => updateCloudPermission.mutate(!aiSettings.cloudAllowed)}
+                >
+                  {updateCloudPermission.isPending ? '更新中' : aiSettings.cloudAllowed ? '已允许' : '已禁用'}
+                </button>
+              </div>
+              <AiSettingRow
+                title="Fake AI"
+                description={aiSettings?.baseUrl ? `Base URL · ${aiSettings.baseUrl}` : '读取后端模型连接状态。'}
+                status={aiSettings ? (aiSettings.fakeResponseEnabled ? '开启' : '关闭') : '读取中'}
+                selected={aiSettings?.fakeResponseEnabled === false}
+                warning={Boolean(aiSettings?.fakeResponseEnabled)}
+              />
+            </>
+          )}
         </section>
 
         <section className="panel form-grid">
@@ -374,6 +452,7 @@ export default function SettingsPage() {
               <button
                 className="button button-primary"
                 type="button"
+                style={{ alignSelf: 'end' }}
                 disabled={!inviteMemberId || createInvite.isPending}
                 onClick={() => createInvite.mutate(Number(inviteMemberId))}
               >
@@ -501,76 +580,6 @@ export default function SettingsPage() {
             </div>
           </div>
         )}
-      </section>
-
-      <section className="panel form-grid">
-        <h2 className="panel-title">家庭成员</h2>
-        <div className="candidate-list">
-          {members.map((member) => (
-            <MemberRow
-              key={member.id}
-              member={member}
-              disabled={updateMember.isPending || deleteMember.isPending}
-              onSave={(request) => updateMember.mutate({ id: member.id, request })}
-              onDelete={() => deleteMember.mutate(member.id)}
-            />
-          ))}
-        </div>
-        <div className="card form-grid">
-          <div className="form-row">
-            <label className="field">
-              <span>成员名称</span>
-              <input
-                className="input"
-                value={newMember.displayName}
-                onChange={(event) => setNewMember((current) => ({ ...current, displayName: event.target.value }))}
-              />
-            </label>
-            <label className="field">
-              <span>角色</span>
-              <select
-                className="select"
-                value={newMember.role}
-                onChange={(event) => setNewMember((current) => ({ ...current, role: event.target.value as MemberRole }))}
-              >
-                {roles.map((role) => (
-                  <option key={role.value} value={role.value}>
-                    {role.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="form-row">
-            <label className="field">
-              <span>生日</span>
-              <input
-                className="input"
-                type="date"
-                value={newMember.birthDate ?? ''}
-                max={maxDate}
-                onChange={(event) => setNewMember((current) => ({ ...current, birthDate: event.target.value || null }))}
-              />
-            </label>
-            <label className="field">
-              <span>备注</span>
-              <input
-                className="input"
-                value={newMember.notes ?? ''}
-                onChange={(event) => setNewMember((current) => ({ ...current, notes: event.target.value }))}
-              />
-            </label>
-          </div>
-          <button
-            className="button button-soft"
-            type="button"
-            disabled={!newMember.displayName.trim() || createMember.isPending}
-            onClick={() => createMember.mutate()}
-          >
-            <Plus size={17} />
-            {createMember.isPending ? '添加中' : '添加成员'}
-          </button>
-        </div>
       </section>
     </div>
   );

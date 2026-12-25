@@ -12,7 +12,7 @@ import type {
   TaskRequest,
 } from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Cloud, HeartHandshake, RefreshCw, Save, Sparkles } from 'lucide-react';
+import { HeartHandshake, RefreshCw, Save, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { TaskDraftConfirmPanel } from '@/components/tasks/TaskDraftConfirmPanel';
@@ -141,8 +141,7 @@ export function EmotionRegulationSection({
       <section className="child-regulation-capture" aria-labelledby="regulation-capture-title">
         <header className="child-section-header">
           <div>
-            <span className="section-label">当下记录</span>
-            <h2 id="regulation-capture-title" className="panel-title">先记发生了什么，再慢慢复盘。</h2>
+            <h2 id="regulation-capture-title" className="panel-title">记录刚才发生的事</h2>
           </div>
           <HeartHandshake size={20} aria-hidden="true" />
         </header>
@@ -195,10 +194,9 @@ export function EmotionRegulationSection({
 
       <section className="child-regulation-review" aria-labelledby="regulation-review-title">
         <header className="child-section-header">
-          <div><span className="section-label">14 天共调复盘</span><h2 id="regulation-review-title" className="panel-title">把下一次先说什么，变成一件小事。</h2></div>
+          <div><h2 id="regulation-review-title" className="panel-title">14 天共调复盘</h2></div>
           <button className="button button-secondary icon-button" type="button" title="生成共调草稿" aria-label="生成共调草稿" onClick={() => draftReview.mutate()} disabled={draftReview.isPending || !aiSettings?.cloudAllowed}><Sparkles size={17} /></button>
         </header>
-        <p className="child-regulation-permission"><Cloud size={15} />云端 AI {aiSettings?.cloudAllowed ? '已开启' : '已关闭'} · 提供方：{aiSettings?.provider || 'DeepSeek'}</p>
         {draft ? <div className="child-regulation-draft">
           {draft.missingEvidence.length ? <p className="notice">{draft.missingEvidence.join('；')}</p> : null}
           <label className="field"><span>观察到的事实</span><textarea className="textarea" value={factsText} onChange={(event) => setFactsText(event.target.value)} disabled={saving} /></label>
@@ -213,7 +211,7 @@ export function EmotionRegulationSection({
       </section>
 
       <section className="child-regulation-history" aria-labelledby="regulation-history-title">
-        <header className="child-section-header"><div><span className="section-label">已确认复盘</span><h2 id="regulation-history-title" className="panel-title">行动会在下次复盘里留下证据。</h2></div></header>
+        <header className="child-section-header"><div><h2 id="regulation-history-title" className="panel-title">已确认的共调复盘</h2></div></header>
         {reviews.length ? reviews.map((review) => <article key={review.id} className="child-regulation-history-item"><time>{review.windowStart} 至 {review.windowEnd}</time><strong>{review.nextObservation}</strong><span>{review.taskId ? '已转为任务' : '尚未转为任务'}</span>{!review.taskId ? <button className="button button-secondary" type="button" onClick={() => draftTask.mutate(review.id)} disabled={draftTask.isPending}>生成任务</button> : null}</article>) : <p className="muted">确认的复盘会保留在这里。</p>}
       </section>
       {taskDraft ? <TaskDraftConfirmPanel draft={taskDraft} members={members} disabled={saving} onCancel={() => setTaskDraft(null)} onConfirm={(request) => confirmTask.mutateAsync(request)} /> : null}

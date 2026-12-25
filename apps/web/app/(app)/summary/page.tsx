@@ -11,7 +11,8 @@ import type {
   TaskRequest,
 } from '@family-os/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Sparkles } from 'lucide-react';
+import { CloudPermission, useCloudPermission } from '@/components/ui/CloudPermission';
+import { CalendarDays } from 'lucide-react';
 import { toast } from 'sonner';
 import { AiSummaryPanel } from '@/components/summary/AiSummaryPanel';
 import { ApiException, api } from '@/lib/api-client';
@@ -30,11 +31,12 @@ export default function SummaryPage() {
     setDate(initialDate());
   }, []);
 
-  const { data, error } = useQuery<SummaryView>({
+  const permission = useCloudPermission();
+  const { data, error, refetch, isPending } = useQuery<SummaryView>({
     queryKey,
     queryFn: () => api.get<SummaryView>(`/summaries?date=${date}`),
   });
-  const { data: journals, isLoading: isLoadingJournals } = useQuery<DailyJournal[]>({
+  const { data: journals, isLoading: isLoadingJournals, isError: journalsFailed, refetch: refetchJournals } = useQuery<DailyJournal[]>({
     queryKey: ['journals', date],
     queryFn: () => api.get<DailyJournal[]>(`/journals?date=${date}`),
   });
@@ -53,9 +55,7 @@ export default function SummaryPage() {
       ? null
       : sourceTasks.find((task) => task.sourceType === 'ai_suggestion' && task.sourceId === suggestionId) ?? null;
   const aiEligibleJournalCount = journals?.filter((journal) => journal.aiAllowed).length;
-  const noJournalsForEmptySummary = !data?.summary && journals?.length === 0;
-  const noAiEligibleJournalsForEmptySummary =
-    !data?.summary && journals !== undefined && journals.length > 0 && aiEligibleJournalCount === 0;
+  const canGenerate = permission.settings?.cloudAllowed === true && !journalsFailed && !!aiEligibleJournalCount;
 
   const generate = useMutation({
     mutationFn: (targetDate: string) =>
@@ -123,27 +123,28 @@ export default function SummaryPage() {
               onChange={(e) => setDate(e.target.value)}
             />
           </label>
-          <button
-            className="button button-primary"
-            type="button"
-            onClick={() => generate.mutate(date)}
-            disabled={generate.isPending || noJournalsForEmptySummary || noAiEligibleJournalsForEmptySummary}
-          >
-            <Sparkles size={17} />
-            {generate.isPending ? '生成中' : '生成总结'}
-          </button>
         </div>
       </header>
+      <CloudPermission permission={permission} />
+      {data?.summary && journalsFailed && (
+        <div className="notice">暂时无法核对可分析的记录。
+          <button className="button button-secondary" type="button" onClick={() => void refetchJournals()}>重试读取记录</button>
+        </div>
+      )}
       <AiSummaryPanel
+        reading={isPending}
+        onRead={() => void refetch()}
+        canGenerate={canGenerate}
+        onRetryJournals={() => void refetchJournals()}
         view={data}
         error={error}
         generationError={generate.error}
         isGenerating={generate.isPending}
         isLoadingJournals={isLoadingJournals}
-        journalCount={journals?.length}
+        journalCount={journalsFailed ? undefined : journals?.length}
         aiEligibleJournalCount={aiEligibleJournalCount}
         journalDate={date}
-        onGenerate={() => generate.mutate(date)}
+        onGenerate={() => { if (canGenerate && !generate.isPending) generate.mutate(date); }}
         members={members}
         sourceTask={sourceTask}
         taskDraft={taskDraft}

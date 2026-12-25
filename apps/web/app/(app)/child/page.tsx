@@ -1,7 +1,6 @@
 'use client';
 
 import type {
-  AiSettings,
   ChildEntryDraft,
   ChildGrowthEntry,
   ChildGrowthTopic,
@@ -33,7 +32,6 @@ import {
   CalendarDays,
   CheckCircle2,
   ChevronDown,
-  Cloud,
   Flag,
   HeartHandshake,
   Lightbulb,
@@ -51,8 +49,9 @@ import {
   XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
+import { CloudPermission, useCloudPermission } from '@/components/ui/CloudPermission';
 import type { ReactNode } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ChildGrowthEntryForm } from '@/components/child/ChildGrowthEntryForm';
 import { ChildDecisionSearchPanel } from '@/components/child/ChildDecisionSearchPanel';
@@ -184,10 +183,17 @@ export default function ChildPage() {
     queryKey: ['childWeeklyReviews', selectedTopicId],
     queryFn: () => (selectedTopicId == null ? Promise.resolve([]) : listChildWeeklyReviews(selectedTopicId)),
   });
-  const { data: aiSettings } = useQuery<AiSettings>({
-    queryKey: ['ai-settings'],
-    queryFn: () => api.get<AiSettings>('/ai/settings'),
-  });
+  const permission = useCloudPermission();
+  const aiSettings = permission.settings;
+  const cloudAllowed = aiSettings?.cloudAllowed === true;
+  const entryTrigger = useRef<HTMLButtonElement>(null);
+  const entryPanel = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (mode !== 'rules' || !showEntryForm || !entryPanel.current) return;
+    entryPanel.current.scrollIntoView({ block: 'start' });
+    entryPanel.current.querySelector('textarea')?.focus({ preventScroll: true });
+  }, [showEntryForm, mode, entryDraft]);
   const { data: insight } = useQuery<ChildHomeInsight | null>({
     queryKey: ['childInsight'],
     queryFn: () => getChildHomeInsight(),
@@ -484,7 +490,7 @@ export default function ChildPage() {
             className="button button-secondary"
             type="button"
             onClick={() => selectedTopicId && reviewMutation.mutate(selectedTopicId)}
-            disabled={!selectedTopicId || entries.length === 0 || reviewMutation.isPending}
+            disabled={!cloudAllowed || !selectedTopicId || entries.length === 0 || reviewMutation.isPending}
           >
             <Sparkles size={16} />
             {reviewMutation.isPending ? '复盘中' : '生成复盘'}
@@ -492,11 +498,14 @@ export default function ChildPage() {
           <button
             className="button button-primary"
             type="button"
+            ref={entryTrigger}
+            aria-expanded={showEntryForm}
+            aria-controls="child-entry"
             onClick={() => setShowEntryForm((value) => !value)}
-            disabled={!selectedTopicId}
+            disabled={!activeTopic}
           >
             <Plus size={16} />
-            添加记录
+            {showEntryForm ? '收起记录' : '添加记录'}
           </button>
           </div> : null}
         </div>
@@ -506,8 +515,7 @@ export default function ChildPage() {
         <section className="panel child-member-guide">
           <div className="child-section-header">
             <div>
-              <span className="section-label">小小少年</span>
-              <h2 className="panel-title">小小少年需要先添加孩子成员</h2>
+              <h2 className="panel-title">先为小小少年添加孩子成员</h2>
             </div>
           </div>
           <p className="muted">先在家庭成员设置里添加一位孩子成员，再开始记录规则、实验和复盘。</p>
@@ -517,6 +525,28 @@ export default function ChildPage() {
         </section>
       ) : null}
 
+      {mode === 'rules' && activeTopic ? (
+        <section id="child-entry" className="panel form-grid" ref={entryPanel} hidden={!showEntryForm}>
+          <div className="child-section-header">
+            <h2 className="panel-title">{activeTopic.title} · 添加记录</h2>
+            <button type="button" className="button button-secondary" onClick={() => {
+              setShowEntryForm(false);
+              entryTrigger.current?.focus();
+            }}>收起</button>
+          </div>
+          <ChildGrowthEntryForm
+            topicId={activeTopic.id}
+            defaultRuleName={activeTopic.title}
+            draftSeed={entryDraft?.draft ?? null}
+            disabled={busy}
+            onSubmit={(request) => createEntryMutation.mutateAsync(request)}
+          />
+        </section>
+      ) : null}
+      <div className="child-ai-footnote">
+        <CloudPermission permission={permission} />
+        <Link href="/settings">设置</Link>
+      </div>
       <ChildDecisionSearchPanel childMemberId={childMember?.id ?? null} members={members} aiSettings={aiSettings} />
 
       {mode === 'rules' ? <div className="child-layout">
@@ -540,6 +570,7 @@ export default function ChildPage() {
                 <button
                   key={topic.id}
                   className={`child-topic-item ${activeTopic?.id === topic.id ? 'active' : ''}`}
+                  aria-pressed={activeTopic?.id === topic.id}
                   type="button"
                   onClick={() => {
                     setActiveTopicId(topic.id);
@@ -590,8 +621,9 @@ export default function ChildPage() {
         <main className="child-record-panel">
           <div className="child-section-header">
             <div>
-              <span className="section-label">{activeTopic ? `${activeTopic.title} · 今日记录` : '今日记录'}</span>
-              <h2 className="panel-title">{entries.length > 0 ? `共 ${entries.length} 条` : '还没有记录'}</h2>
+              <h2 className="panel-title">
+                {activeTopic ? `${activeTopic.title} · ` : ''}今日记录（{entries.length} 条）
+              </h2>
             </div>
             <div className="chip-row">
               <span className="chip selected">
@@ -616,6 +648,7 @@ export default function ChildPage() {
             playbook={currentPlaybook}
             draft={playbookDraft}
             disabled={busy}
+            cloudAllowed={cloudAllowed}
             isDrafting={playbookDraftMutation.isPending}
             onDraft={(topicId) => playbookDraftMutation.mutate(topicId)}
             onSave={(request) =>
@@ -635,6 +668,7 @@ export default function ChildPage() {
             topic={activeTopic}
             draft={eveningDraft}
             disabled={busy}
+            cloudAllowed={cloudAllowed}
             isDrafting={eveningDraftMutation.isPending}
             hasEntryDraft={entryDraft != null}
             onDraft={(topicId, text) => eveningDraftMutation.mutateAsync({ topicId, text })}
@@ -668,6 +702,7 @@ export default function ChildPage() {
               currentPlaybook={currentPlaybook}
               currentExperiment={currentExperiment}
               disabled={busy}
+              cloudAllowed={cloudAllowed}
               isDrafting={weeklyDraftMutation.isPending}
               isSaving={saveWeeklyReviewMutation.isPending}
               onWeekStartChange={(value) => {
@@ -712,21 +747,12 @@ export default function ChildPage() {
             <QuickCapturePanel
               topic={activeTopic}
               disabled={busy}
+              cloudAllowed={cloudAllowed}
               isDrafting={entryDraftMutation.isPending}
               draft={entryDraft}
               onDraft={(topicId, text) => entryDraftMutation.mutateAsync({ topicId, text })}
             />
           </details>
-
-          {showEntryForm && activeTopic ? (
-            <ChildGrowthEntryForm
-              topicId={activeTopic.id}
-              defaultRuleName={activeTopic.title}
-              draftSeed={entryDraft?.draft ?? null}
-              disabled={busy}
-              onSubmit={(request) => createEntryMutation.mutateAsync(request)}
-            />
-          ) : null}
 
           <EntryTimeline entries={entries} loading={entriesLoading} error={entriesError} onRetry={() => refetchEntries()} />
         </main>
@@ -741,6 +767,7 @@ export default function ChildPage() {
             error={reviewError}
             onRetry={() => refetchReview()}
             disabled={busy}
+            canReview={cloudAllowed && entries.length > 0}
             onCreateReview={() => selectedTopicId && reviewMutation.mutate(selectedTopicId)}
             onDraftTask={() => review && draftMutation.mutate(review.id)}
           />
@@ -761,7 +788,6 @@ export default function ChildPage() {
             onConfirm={(candidate) => confirmMemoryMutation.mutate(candidate)}
             onReject={(candidate) => rejectMemoryMutation.mutate(candidate)}
           />
-          <AiPermissionPanel settings={aiSettings} />
         </aside>
       </div> : <EmotionRegulationSection childMember={childMember} members={members} aiSettings={aiSettings} />}
     </div>
@@ -850,8 +876,7 @@ function ExperimentPanel({
       <section className="child-experiment-card">
         <div className="child-section-header">
           <div>
-            <span className="section-label">当前规则实验</span>
-            <h2 className="panel-title">{experiment.title}</h2>
+            <h2 className="panel-title">当前规则实验：{experiment.title}</h2>
           </div>
           <Target size={18} />
         </div>
@@ -955,6 +980,7 @@ function PlaybookPanel({
   playbook,
   draft,
   disabled,
+  cloudAllowed,
   isDrafting,
   onDraft,
   onSave,
@@ -966,6 +992,7 @@ function PlaybookPanel({
   playbook: ChildRulePlaybook | null;
   draft: ChildRulePlaybookDraft | null;
   disabled?: boolean;
+  cloudAllowed: boolean;
   isDrafting: boolean;
   onDraft: (topicId: number) => void;
   onSave: (request: ChildRulePlaybookRequest) => void;
@@ -981,8 +1008,7 @@ function PlaybookPanel({
     <section className="child-playbook-card">
       <div className="child-section-header">
         <div>
-          <span className="section-label">当前规则剧本</span>
-          <h2 className="panel-title">{playbook?.title ?? '还没有剧本'}</h2>
+          <h2 className="panel-title">当前规则剧本：{playbook?.title ?? '还没有剧本'}</h2>
         </div>
         <BookOpen size={18} />
       </div>
@@ -999,7 +1025,7 @@ function PlaybookPanel({
           <p className="muted">成功信号：{playbook.successSignal}</p>
           <TonightActionCard playbook={playbook} disabled={disabled} onCreateTask={onCreateTask} />
           <div className="button-row">
-            <button className="button button-secondary" type="button" disabled={disabled || isDrafting} onClick={() => onDraft(topic.id)}>
+            <button className="button button-secondary" type="button" disabled={!cloudAllowed || disabled || isDrafting} onClick={() => onDraft(topic.id)}>
               <Sparkles size={16} />
               {isDrafting ? '生成中' : '生成更新草稿'}
             </button>
@@ -1021,7 +1047,7 @@ function PlaybookPanel({
       )}
 
       {!playbook ? (
-        <button className="button button-primary" type="button" disabled={disabled || isDrafting} onClick={() => onDraft(topic.id)}>
+        <button className="button button-primary" type="button" disabled={!cloudAllowed || disabled || isDrafting} onClick={() => onDraft(topic.id)}>
           <Sparkles size={16} />
           {isDrafting ? '生成中' : '生成剧本草稿'}
         </button>
@@ -1048,8 +1074,7 @@ function TonightActionCard({
   return (
     <div className="child-tonight-card">
       <div>
-        <span className="section-label">今晚行动</span>
-        <h3>{primaryStep}</h3>
+        <h3>今晚行动：{primaryStep}</h3>
       </div>
       <div className="child-tonight-grid">
         <span>触发：{playbook.scenario || '规则开始前'}</span>
@@ -1168,8 +1193,7 @@ function PlaybookListField({
 function TonightDraftCard({ action }: { action: ChildRulePlaybookDraft['tonightAction'] }) {
   return (
     <div className="child-tonight-card">
-      <span className="section-label">草稿里的今晚行动</span>
-      <h3>{action.title}</h3>
+      <h3>今晚行动草稿：{action.title}</h3>
       <div className="child-tonight-grid">
         {action.trigger ? <span>触发：{action.trigger}</span> : null}
         {action.script ? <span>话术：{action.script}</span> : null}
@@ -1183,6 +1207,7 @@ function EveningReviewPanel({
   topic,
   draft,
   disabled,
+  cloudAllowed,
   isDrafting,
   hasEntryDraft,
   onDraft,
@@ -1191,6 +1216,7 @@ function EveningReviewPanel({
   topic: ChildGrowthTopic | null;
   draft: ChildEveningReviewDraft | null;
   disabled?: boolean;
+  cloudAllowed: boolean;
   isDrafting: boolean;
   hasEntryDraft: boolean;
   onDraft: (topicId: number, text: string) => Promise<unknown>;
@@ -1220,7 +1246,7 @@ function EveningReviewPanel({
         <button
           className="button button-secondary"
           type="button"
-          disabled={!canDraft}
+          disabled={!cloudAllowed || !canDraft}
           onClick={async () => {
             if (!topic) return;
             await onDraft(topic.id, text.trim());
@@ -1229,7 +1255,7 @@ function EveningReviewPanel({
           <Send size={16} />
           {isDrafting ? '整理中' : '生成复盘草稿'}
         </button>
-        {hasEntryDraft ? <span className="muted">记录草稿已放入下方表单。</span> : null}
+        {hasEntryDraft ? <span className="muted">记录草稿已放入上方表单。</span> : null}
       </div>
       {draft ? (
         <div className="child-evening-result">
@@ -1238,8 +1264,7 @@ function EveningReviewPanel({
           {draft.playbookUpdateDraft ? (
             <div className="child-action-draft">
               <div>
-                <span className="section-label">剧本更新草稿</span>
-                <h3>{draft.playbookUpdateDraft.title}</h3>
+                <h3>剧本更新草稿：{draft.playbookUpdateDraft.title}</h3>
                 <p className="muted">{draft.playbookUpdateDraft.evidenceSummary || draft.playbookUpdateDraft.goal}</p>
               </div>
               <button className="button button-primary" type="button" disabled={disabled} onClick={() => onApplyPlaybookUpdate(draft.playbookUpdateDraft!)}>
@@ -1265,6 +1290,7 @@ function WeeklyReviewPanel({
   currentPlaybook,
   currentExperiment,
   disabled,
+  cloudAllowed,
   isDrafting,
   isSaving,
   onWeekStartChange,
@@ -1288,6 +1314,7 @@ function WeeklyReviewPanel({
   currentPlaybook: ChildRulePlaybook | null;
   currentExperiment: ChildRuleExperiment | null;
   disabled?: boolean;
+  cloudAllowed: boolean;
   isDrafting: boolean;
   isSaving: boolean;
   onWeekStartChange: (weekStart: string | null) => void;
@@ -1341,8 +1368,7 @@ function WeeklyReviewPanel({
     <section className="child-weekly-card">
       <div className="child-section-header">
         <div>
-          <span className="section-label">每周规则复盘</span>
-          <h2 className="panel-title">把这一周收束成下周一个方向</h2>
+          <h2 className="panel-title">每周规则复盘</h2>
         </div>
         <CalendarDays size={18} />
       </div>
@@ -1367,7 +1393,7 @@ function WeeklyReviewPanel({
         <button
           className="button button-secondary"
           type="button"
-          disabled={!topic || disabled || isDrafting}
+          disabled={!cloudAllowed || !topic || disabled || isDrafting}
           onClick={() => topic && onDraft(topic.id, weekStart)}
         >
           <Sparkles size={16} />
@@ -1584,12 +1610,14 @@ function WeeklyListField({
 function QuickCapturePanel({
   topic,
   disabled,
+  cloudAllowed,
   isDrafting,
   draft,
   onDraft,
 }: {
   topic: ChildGrowthTopic | null;
   disabled?: boolean;
+  cloudAllowed: boolean;
   isDrafting: boolean;
   draft: ChildEntryDraft | null;
   onDraft: (topicId: number, text: string) => Promise<unknown>;
@@ -1618,7 +1646,7 @@ function QuickCapturePanel({
         <button
           className="button button-secondary"
           type="button"
-          disabled={!canDraft}
+          disabled={!cloudAllowed || !canDraft}
           onClick={async () => {
             if (!topic) return;
             await onDraft(topic.id, text.trim());
@@ -1651,8 +1679,7 @@ function ChildFactsPanel({
     <section className="panel child-facts-panel">
       <div className="child-section-header">
         <div>
-          <span className="section-label">关键事实</span>
-          <h2 className="panel-title">最近 7 天</h2>
+          <h2 className="panel-title">最近 7 天的关键事实</h2>
         </div>
         <CheckCircle2 size={18} />
       </div>
@@ -1761,6 +1788,7 @@ function ChildReviewPanel({
   error,
   onRetry,
   disabled,
+  canReview,
   onCreateReview,
   onDraftTask,
 }: {
@@ -1771,6 +1799,7 @@ function ChildReviewPanel({
   error: unknown;
   onRetry: () => void;
   disabled?: boolean;
+  canReview: boolean;
   onCreateReview: () => void;
   onDraftTask: () => void;
 }) {
@@ -1778,10 +1807,9 @@ function ChildReviewPanel({
     <section className="panel child-review-panel">
       <div className="child-section-header">
         <div>
-          <span className="section-label">AI 复盘</span>
-          <h2 className="panel-title">基于今日记录</h2>
+          <h2 className="panel-title">今日记录的 AI 复盘</h2>
         </div>
-        <button className="button button-secondary icon-button" type="button" aria-label="刷新复盘" onClick={onCreateReview} disabled={disabled || !activeTopic}>
+        <button className="button button-secondary icon-button" type="button" aria-label="刷新复盘" onClick={onCreateReview} disabled={!canReview || disabled || !activeTopic}>
           <RefreshCw size={15} />
         </button>
       </div>
@@ -1811,8 +1839,7 @@ function ChildReviewPanel({
             <ReviewBlock icon={<Sparkles size={16} />} title="明天一个行动" items={[review.tomorrowActionTitle, ...review.tomorrowActionSteps]} />
             <div className="child-action-draft">
               <div>
-                <span className="section-label">明日行动</span>
-                <h3>{review.tomorrowActionTitle}</h3>
+                <h3>明日行动：{review.tomorrowActionTitle}</h3>
                 <p className="muted">{review.taskId ? '已确认到任务系统。' : 'AI 生成，确认后才会成为任务。'}</p>
               </div>
               {review.taskId ? (
@@ -1894,19 +1921,6 @@ function MemoryCandidatePanel({
           </div>
         </article>
       ))}
-    </section>
-  );
-}
-
-function AiPermissionPanel({ settings }: { settings: AiSettings | undefined }) {
-  return (
-    <section className="child-ai-footnote">
-      <Cloud size={15} />
-      <span>
-        云端 AI {settings?.cloudAllowed ? '已开启' : '已关闭'} · 提供方：
-        {settings?.provider === 'deepseek' || !settings?.provider ? 'DeepSeek' : settings.provider}
-      </span>
-      <Link href="/settings">设置</Link>
     </section>
   );
 }

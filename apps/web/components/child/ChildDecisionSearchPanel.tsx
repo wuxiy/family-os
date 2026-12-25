@@ -121,7 +121,7 @@ export function ChildDecisionSearchPanel({
     decisionMode: 'continue' | 'adjust',
     previousDecisionSessionId: number | null = null,
   ) {
-    if (!context) return;
+    if (!context || !aiSettings?.cloudAllowed) return;
     draftMutation.mutate({
       childMemberId,
       query: context.query,
@@ -140,7 +140,6 @@ export function ChildDecisionSearchPanel({
     <section className="child-decision-search" aria-labelledby="child-decision-search-title">
       <div className="child-decision-search-header">
         <div>
-          <span className="section-label">关键时刻，找回经验</span>
           <h2 id="child-decision-search-title" className="panel-title">遇到类似情况？查找过去的方法</h2>
           <p className="muted">先看家庭自己的记录和上次结果，再决定这次继续还是调整。</p>
         </div>
@@ -197,7 +196,7 @@ export function ChildDecisionSearchPanel({
                   <DecisionReplayRow
                     key={replay.decisionSessionId}
                     replay={replay}
-                    busy={busy}
+                    busy={busy || !canDraft}
                     adjusting={adjustingSessionId === replay.decisionSessionId}
                     adjustmentReason={adjustmentReason}
                     adjustmentObservation={adjustmentObservation}
@@ -222,7 +221,6 @@ export function ChildDecisionSearchPanel({
               <Sparkles size={16} />
               {draftMutation.isPending ? '整理决策中' : '生成新的行动草稿'}
             </button>
-            {!canDraft && aiSettings?.cloudAllowed !== false ? <span className="muted">正在读取云模型权限...</span> : null}
           </div>
         </div>
       ) : null}

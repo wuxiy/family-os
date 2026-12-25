@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { moodLabel } from '@/lib/journal-copy';
+import { CloudPermission, useCloudPermission } from '@/components/ui/CloudPermission';
 import { DailyJournalForm } from '@/components/journal/DailyJournalForm';
 import { QueryState } from '@/components/ui/query-state';
 import { sensitivityLabel } from '@/components/tasks/task-copy';
@@ -20,7 +21,8 @@ export default function JournalPage() {
   const [defaultJournalDate, setDefaultJournalDate] = useState(() => todayIso());
   const [selectedDate, setSelectedDate] = useState(() => todayIso());
   const [editing, setEditing] = useState<DailyJournal | null>(null);
-  const { data: members = [] } = useQuery<FamilyMember[]>({
+  const permission = useCloudPermission();
+  const { data: members = [], isError: membersFailed, refetch: retryMembers } = useQuery<FamilyMember[]>({
     queryKey: ['members'],
     queryFn: () => api.get<FamilyMember[]>('/members'),
   });
@@ -128,6 +130,8 @@ export default function JournalPage() {
       <div className="grid-two">
         <DailyJournalForm
           members={members}
+          permissionNotice={<CloudPermission permission={permission} />}
+          onRetryMembers={membersFailed ? () => void retryMembers() : undefined}
           submitting={submitting}
           defaultJournalDate={defaultJournalDate}
           initialValue={initialValue}
@@ -142,8 +146,7 @@ export default function JournalPage() {
 
         <section className="panel page-stack">
           <div>
-            <span className="section-label">当天记录</span>
-            <h2 className="panel-title">{selectedDate}</h2>
+            <h2 className="panel-title">{selectedDate} 的记录</h2>
           </div>
           <QueryState
             isLoading={isLoadingJournals}

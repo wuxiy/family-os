@@ -58,6 +58,10 @@ function deriveState(
 }
 
 export function AiSummaryPanel({
+  reading,
+  onRead,
+  onRetryJournals,
+  canGenerate,
   view,
   error,
   generationError,
@@ -76,6 +80,10 @@ export function AiSummaryPanel({
   onCancelTaskDraft,
   onConfirmTaskDraft,
 }: {
+  reading: boolean;
+  onRead: () => void;
+  onRetryJournals: () => void;
+  canGenerate: boolean;
   view: SummaryView | undefined;
   error: unknown;
   generationError?: unknown;
@@ -97,11 +105,18 @@ export function AiSummaryPanel({
   const state = deriveState(view, error, generationError, isGenerating);
   const generationApiError = generationError && view?.summary && !isGenerating ? toApiError(generationError, '生成失败') : null;
 
+  if (reading) return <section className="panel" role="status">正在读取总结…</section>;
+  if (!isLoadingJournals && journalCount === undefined && !error && !view?.summary) {
+    return <section className="panel state-box">记录读取失败
+      <button className="button button-secondary" type="button" onClick={onRetryJournals}>重试读取记录</button>
+    </section>;
+  }
+
   if (state.kind === 'loading') {
     return (
       <section className="panel state-box">
         <Sparkles size={24} />
-        <p>正在生成今日总结，通常需要 10-30 秒。</p>
+        <p>正在生成总结，通常需要 10-30 秒。</p>
       </section>
     );
   }
@@ -114,9 +129,9 @@ export function AiSummaryPanel({
           {state.title}：{state.error.message}
         </p>
         {state.error.retryable ? (
-          <button className="button button-secondary" type="button" onClick={onGenerate}>
+          <button className="button button-secondary" type="button" onClick={error ? onRead : onGenerate} disabled={!error && !canGenerate}>
             <RefreshCw size={16} />
-            重试
+            {error ? '重试' : '重新生成'}
           </button>
         ) : null}
       </section>
@@ -128,7 +143,7 @@ export function AiSummaryPanel({
       return (
         <section className="panel state-box">
           <Sparkles size={24} />
-          <p>正在检查这一天是否已有记录...</p>
+          <p>正在检查这一天是否已有记录…</p>
         </section>
       );
     }
@@ -159,10 +174,10 @@ export function AiSummaryPanel({
     return (
       <section className="panel state-box">
         <Sparkles size={24} />
-        <p>这一天已有 {journalCount ?? '若干'} 条记录，可以手动生成 AI 总结。</p>
-        <button className="button button-primary" type="button" onClick={onGenerate}>
+        <p>这一天已有 {journalCount} 条记录。</p>
+        <button className="button button-primary" type="button" onClick={onGenerate} disabled={!canGenerate}>
           <Sparkles size={17} />
-          生成今日总结
+          生成总结
         </button>
       </section>
     );
@@ -174,12 +189,6 @@ export function AiSummaryPanel({
         <div className="notice failed">
           <AlertTriangle size={17} />
           <span>重新生成失败：{generationApiError.message}</span>
-          {generationApiError.retryable ? (
-            <button className="button button-secondary" type="button" onClick={onGenerate}>
-              <RefreshCw size={16} />
-              重试
-            </button>
-          ) : null}
         </div>
       ) : null}
       {isGenerating ? (
@@ -191,14 +200,11 @@ export function AiSummaryPanel({
       {state.kind === 'stale' ? (
         <div className="notice">
           <AlertTriangle size={17} />
-          <span>今日记录已更新，建议重新生成。</span>
-          <button className="button button-secondary" type="button" onClick={onGenerate} disabled={isGenerating}>
-            <RefreshCw size={16} />
-            重新生成
-          </button>
+          <span>记录已更新，建议重新生成。</span>
         </div>
       ) : null}
       <SummaryBody
+        stale={state.kind === 'stale'}
         output={state.output}
         meta={state.view.meta}
         candidates={state.view.candidates}
@@ -206,6 +212,7 @@ export function AiSummaryPanel({
         members={members}
         sourceTask={sourceTask}
         taskDraft={taskDraft}
+        canGenerate={canGenerate && generationApiError?.retryable !== false}
         onGenerate={onGenerate}
         isGenerating={isGenerating}
         isDraftingTask={isDraftingTask}
@@ -225,6 +232,7 @@ function toApiError(error: unknown, fallbackMessage: string): ApiError {
 }
 
 function SummaryBody({
+  stale,
   output,
   meta,
   candidates,
@@ -232,6 +240,7 @@ function SummaryBody({
   members,
   sourceTask,
   taskDraft,
+  canGenerate,
   onGenerate,
   isGenerating,
   isDraftingTask,
@@ -240,6 +249,7 @@ function SummaryBody({
   onCancelTaskDraft,
   onConfirmTaskDraft,
 }: {
+  stale: boolean;
   output: DailySummaryOutput;
   meta: AiSummaryMeta | null;
   candidates: MemoryCandidate[];
@@ -247,6 +257,7 @@ function SummaryBody({
   members: FamilyMember[];
   sourceTask: FamilyTask | null;
   taskDraft: TaskDraft | null;
+  canGenerate: boolean;
   onGenerate: () => void;
   isGenerating: boolean;
   isDraftingTask: boolean;
@@ -288,7 +299,7 @@ function SummaryBody({
                   {isDraftingTask ? '整理中' : '转为今日任务'}
                 </button>
               ) : null}
-              <button className="button button-secondary" type="button" onClick={onGenerate} disabled={isGenerating}>
+              <button className="button button-secondary" type="button" onClick={onGenerate} disabled={isGenerating || !canGenerate}>
                 <RefreshCw size={16} />
                 {isGenerating ? '生成中' : '重新生成'}
               </button>
@@ -334,7 +345,7 @@ function SummaryBody({
         ) : null}
 
         <section className="panel">
-          <h2 className="panel-title">今日家庭总结</h2>
+          <h2 className="panel-title">家庭总结</h2>
           <p>{output.summary}</p>
           <ListBlock title="值得肯定" items={positiveSignals} positive />
           <ListBlock title="需要注意" items={attentionPoints} />
@@ -356,14 +367,19 @@ function SummaryBody({
 
       <aside className="page-stack">
         <section className="panel">
-          <span className="section-label">记忆候选</span>
-          <h2 className="panel-title">{safeCandidates.length} 条待确认</h2>
+          <h2 className="panel-title">{safeCandidates.length} 条记忆候选待确认</h2>
           <div className="candidate-list">
             {safeCandidates.length === 0 ? <p className="muted">没有新的记忆候选。</p> : null}
             {safeCandidates.slice(0, 3).map((candidate) => (
               <div key={candidate.id} className="card">
-                <strong>{candidate.title}</strong>
-                <p className="muted">{candidate.reason}</p>
+                {candidate.sensitivityLevel === 'sensitive' ? (
+                  <Link href="/memory">敏感内容已折叠，前往审阅</Link>
+                ) : (
+                  <>
+                    <strong>{candidate.title}</strong>
+                    <p className="muted">{candidate.reason}</p>
+                  </>
+                )}
                 <span className={`chip ${candidate.sensitivityLevel === 'sensitive' ? 'warning' : ''}`}>
                   {sensitivityLabel(candidate.sensitivityLevel)}
                 </span>
@@ -374,7 +390,7 @@ function SummaryBody({
         <section className="panel">
           <span className="section-label">状态</span>
           <p>
-            <CheckCircle2 size={16} color="var(--primary)" /> 已按当前记录生成。
+            {stale ? '这份总结基于更新前的记录。' : <><CheckCircle2 size={16} color="var(--primary)" /> 已按当前记录生成。</>}
           </p>
           {meta ? (
             <div className="meta-list" aria-label="AI 总结生成信息">
