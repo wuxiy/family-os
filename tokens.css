@@ -5,11 +5,12 @@
 :root {
   --color-paper: #F4F5F3;
   --color-paper-2: #EBEEE9;
-  --color-surface: #FFFFFF;
+  --color-surface: #FBFEFC;
   --color-surface-soft: #F7F8F5;
   --color-ink: #202D27;
   --color-muted: #626F66;
   --color-rule: rgb(46 66 52 / 9%);
+  --color-field-border: #79897F;
   --color-rule-strong: rgb(46 66 52 / 24%);
   --color-accent: #265C48;
   --color-accent-strong: #183E31;
@@ -23,6 +24,17 @@
   --color-focus: oklch(18% 0.02 150);
   --color-danger: oklch(49% 0.13 25);
   --color-danger-soft: oklch(95% 0.035 25);
+  --color-surface-action: #FCFDFB;
+  --color-surface-memory: #FCFBF8;
+  --color-nav: #FAFCF9;
+  --color-mobile-menu: rgb(247 249 245 / 96%);
+  --color-backdrop: rgb(32 45 39 / 32%);
+  --color-floating-shadow: rgb(32 45 39 / 16%);
+  --color-brand-shadow: rgb(38 92 72 / 12%);
+  --color-highlight: rgb(255 255 255 / 85%);
+  --color-highlight-inverse: rgb(255 255 255 / 18%);
+  --color-orbit: rgb(255 255 255 / 14%);
+  --color-nav-rim: rgb(255 255 255 / 65%);
   --color-shadow: color-mix(in srgb, var(--color-ink) 8%, transparent);
   --color-focus-soft: color-mix(in srgb, var(--color-accent) 14%, transparent);
 
@@ -42,9 +54,19 @@
   --space-xs: 0.5rem;
   --space-sm: 0.75rem;
   --space-md: 1rem;
+  --space-md-lg: 1.25rem;
   --space-lg: 1.5rem;
+  --space-panel: 1.75rem;
+  --space-section: 2rem;
   --space-xl: 2.5rem;
   --space-2xl: 4rem;
+
+  /* 紧凑控件、内层卡片与双层边框的半档间距 */
+  --space-2xs-xs: 0.375rem;
+  --space-xs-sm: 0.625rem;
+  --space-sm-md: 0.875rem;
+  --space-compact: 1.125rem;
+  --space-card: 1.375rem;
 
   --radius-sm: 0.875rem;
   --radius-md: 1.5rem;

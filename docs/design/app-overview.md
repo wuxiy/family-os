@@ -284,7 +284,7 @@ AI 设置
 
 ```text
 Background:   #F4F5F3
-Surface:      #FFFFFF
+Surface:      #FBFEFC
 Text:         #202D27
 Muted Text:   #626F66
 Rim / Rule:   rgb(46 66 52 / 4%–24%)，按容器与状态选用
@@ -293,6 +293,8 @@ Primary Strong: #183E31
 Primary Soft: #E8F0E7
 Accent / Info / Warning / Danger: 继续使用 tokens.css 中的功能色
 ```
+
+Web 和小程序的主内容面统一使用微绿柔白。Web 侧栏和移动底栏使用同一导航底色（#FAFCF9）。表单控件默认使用浅灰绿（#F7F8F5），聚焦时切换到主内容面并保留焦点环。首页行动区（#FCFDFB）和孩子记忆区（#FCFBF8）保留暖白层次。
 
 使用比例：
 
