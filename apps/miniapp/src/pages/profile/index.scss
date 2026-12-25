@@ -1,9 +1,5 @@
 @use '../../styles/tokens' as *;
 
-.screen--tab {
-  padding-bottom: $tabbar-height;
-}
-
 .profile-skeleton {
   display: grid;
   gap: $space-sm;

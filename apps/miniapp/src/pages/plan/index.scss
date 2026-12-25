@@ -1,9 +1,5 @@
 @use '../../styles/tokens' as *;
 
-.screen--tab {
-  padding-bottom: $tabbar-height;
-}
-
 .plan-section {
   display: grid;
   gap: $space-sm;

@@ -1,0 +1,118 @@
+/* Hallmark · checked: 2026-12-24 · genre: editorial (inferred)
+ * built: the project · redesign: polish · v2.0.0 */
+/* Taro 路由和页面之间有承载字号的 app-root，逐层继承底栏以外的可用高度。
+   二级页隐藏底栏时，面板自动恢复全高。 */
+.taro-tabbar__panel .app-root,
+.app-root > .taro_page {
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.taro_page .screen {
+  min-height: 100%;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+.taro_page .screen--tab {
+  padding-bottom: 0;
+}
+
+/* 让固定弹层以面板为边界，避免再减一次底栏高度或安全区。 */
+.taro-tabbar__container > .taro-tabbar__panel {
+  contain: paint;
+}
+
+.taro_tabbar_page .sheet {
+  box-sizing: border-box;
+  padding-bottom: 24px;
+  overscroll-behavior: contain;
+}
+
+.taro_page .input .weui-input {
+  min-height: 44px;
+}
+
+.taro_page .feedback-sheet__note .taro-textarea {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  resize: none;
+}
+
+/* 保留底栏在 flex 布局里的占位。安全区由 Taro 在底栏外预留。 */
+.taro-tabbar__container .taro-tabbar__tabbar-bottom {
+  position: sticky;
+  flex-shrink: 0;
+}
+
+.taro-tabbar__tabbar .weui-tabbar__item {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.weui-tabbar__item .weui-tabbar__icon:not([src]) {
+  display: none;
+}
+
+.weui-tabbar__item .weui-tabbar__label {
+  font-size: 14px;
+}
+
+.weui-bar__item_on .weui-tabbar__label {
+  font-weight: 650;
+}
+
+.taro-tabbar__container :is(a, button, [role="button"], [aria-role="button"], [tabindex]):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.taro-tabbar__container :is(a, button, [role="button"], [aria-role="button"]):active {
+  opacity: 0.8;
+}
+
+.taro-tabbar__container :is(:disabled, [disabled], [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+/* 宽屏限制阅读行长，今日的四个区块按原来的顺序逐行排列。 */
+@media (min-width: 768px) {
+  .taro_page .page-pad,
+  .taro_page .sheet {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  .taro_page .today-content {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+    max-width: 1080px;
+  }
+
+  .today-content .page-head {
+    grid-column: 1 / -1;
+  }
+
+  .today-content .section-block {
+    align-content: start;
+    overflow-wrap: anywhere;
+  }
+}
+
+.today-content .focus-block,
+.today-content .quiet-row:last-child {
+  border-bottom: 0;
+}
+
+.today-content .focus-block {
+  padding-bottom: 0;
+}

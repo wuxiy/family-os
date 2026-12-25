@@ -5,6 +5,12 @@ import type { CSSProperties } from 'react';
 import { fontScale } from './lib/font-scale';
 import './app.scss';
 
+if (process.env.TARO_ENV === 'h5') {
+  // 仅浏览器使用 Taro 的 DOM 和底栏样式，避免把浏览器选择器写进 WXSS。
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('./styles/h5.css');
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

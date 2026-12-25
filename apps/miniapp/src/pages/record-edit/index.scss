@@ -1,9 +1,5 @@
 @use '../../styles/tokens' as *;
 
-.screen--tab {
-  padding-bottom: $tabbar-height;
-}
-
 .record-chips {
   display: grid;
   gap: $space-xs;
