@@ -492,6 +492,7 @@ export interface SummaryView {
   meta: AiSummaryMeta | null;
   stale: boolean;
   suggestion: AiSuggestion | null;
+  sourceTaskStatus?: TaskStatus | null;
   candidates: MemoryCandidate[];
 }
 

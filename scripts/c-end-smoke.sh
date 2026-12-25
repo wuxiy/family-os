@@ -243,6 +243,11 @@ member_api POST /tasks "$TOKEN" \
   "{\"title\":\"$DRAFT_TITLE\",\"description\":null,\"assignedMemberId\":null,\"dueDate\":\"$DRAFT_DUE\",\"dueTime\":null,\"sourceType\":\"ai_suggestion\",\"sourceId\":$SUGGESTION_ID,\"sensitivityLevel\":\"normal\"}" \
   "$WORK_DIR/task.json"
 TASK_ID="$(json_get "$WORK_DIR/task.json" id)"
+member_api GET "/summaries?date=$DATE" "$TOKEN" "" "$WORK_DIR/linked-summary.json"
+if [[ "$(json_get "$WORK_DIR/linked-summary.json" sourceTaskStatus)" != "pending" ]]; then
+  echo "Expected confirmed action to be in plan, not completed" >&2
+  exit 1
+fi
 # 重复建任务被服务端拒绝（无半成品/不重复）。
 REPEAT_STATUS="$(curl -sS -o "$WORK_DIR/task-repeat.json" -w "%{http_code}" \
   -H "Content-Type: application/json" -H "familyos_token: $TOKEN" \
@@ -259,6 +264,11 @@ member_api GET "/tasks?scope=overdue" "$TOKEN" "" "$WORK_DIR/overdue-tasks.json"
 member_api POST "/tasks/$TASK_ID/complete" "$TOKEN" "{\"feedbackScore\":5,\"feedbackNote\":\"冒烟反馈\"}" "$WORK_DIR/completed.json"
 COMPLETED_STATUS="$(json_get "$WORK_DIR/completed.json" status)"
 COMPLETED_SCORE="$(json_get "$WORK_DIR/completed.json" feedbackScore)"
+member_api GET "/summaries?date=$DATE" "$TOKEN" "" "$WORK_DIR/completed-summary.json"
+if [[ "$(json_get "$WORK_DIR/completed-summary.json" sourceTaskStatus)" != "done" ]]; then
+  echo "Expected summary to show the completed task" >&2
+  exit 1
+fi
 if [[ "$COMPLETED_STATUS" != "done" || "$COMPLETED_SCORE" != "5" ]]; then
   echo "Expected completed task with feedbackScore=5, got $COMPLETED_STATUS/$COMPLETED_SCORE" >&2
   exit 1

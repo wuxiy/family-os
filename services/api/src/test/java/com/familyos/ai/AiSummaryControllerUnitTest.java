@@ -15,6 +15,8 @@ import com.familyos.journal.SuggestionRepository;
 import com.familyos.memory.CandidateRepository;
 import com.familyos.memory.MemoryCandidate;
 import com.familyos.shared.web.BusinessException;
+import com.familyos.task.FamilyTask;
+import com.familyos.task.TaskRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -30,7 +32,11 @@ class AiSummaryControllerUnitTest {
         var suggestions = mock(SuggestionRepository.class);
         var candidates = mock(CandidateRepository.class);
         var families = mock(FamilyRepository.class);
-        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families);
+        var tasks = mock(TaskRepository.class);
+        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families, tasks);
+        var task = new FamilyTask(50L, 1L, "一起读书", null, null, LocalDate.of(2026, 6, 22), null,
+                "pending", "ai_suggestion", 31L, "normal", null, null, Instant.EPOCH, Instant.EPOCH);
+        when(tasks.findByFamilyIdAndSource(1L, "ai_suggestion", 31L)).thenReturn(Optional.of(task));
         LocalDate date = LocalDate.of(2026, 6, 21);
         AiSummary summary = summary(date);
         AiSuggestion older = suggestion(30L, 10L, "pending", null, null, Instant.parse("2026-06-21T01:00:00Z"));
@@ -50,6 +56,7 @@ class AiSummaryControllerUnitTest {
         assertThat(view.meta().id()).isEqualTo(10L);
         assertThat(view.stale()).isFalse();
         assertThat(view.suggestion()).isEqualTo(latest);
+        assertThat(view.sourceTaskStatus()).isEqualTo("pending");
         assertThat(view.candidates()).containsExactly(pendingCandidate);
         verify(suggestions, never()).findFirstByFamilyIdAndForDateOrderByCreatedAtDesc(1L, date.plusDays(1));
     }
@@ -61,7 +68,7 @@ class AiSummaryControllerUnitTest {
         var suggestions = mock(SuggestionRepository.class);
         var candidates = mock(CandidateRepository.class);
         var families = mock(FamilyRepository.class);
-        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families);
+        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families, mock(TaskRepository.class));
         LocalDate date = LocalDate.of(2026, 6, 21);
 
         when(families.single()).thenReturn(family());
@@ -87,7 +94,8 @@ class AiSummaryControllerUnitTest {
                 mock(AiSummaryRepository.class),
                 mock(SuggestionRepository.class),
                 mock(CandidateRepository.class),
-                families);
+                families,
+                mock(TaskRepository.class));
 
         assertThatThrownBy(() -> controller.generate(null))
                 .isInstanceOf(BusinessException.class)
@@ -104,7 +112,8 @@ class AiSummaryControllerUnitTest {
                 mock(AiSummaryRepository.class),
                 mock(SuggestionRepository.class),
                 mock(CandidateRepository.class),
-                families);
+                families,
+                mock(TaskRepository.class));
 
         assertThatThrownBy(() -> controller.generate(new AiSummaryController.SummaryRequest(null)))
                 .isInstanceOf(BusinessException.class)
@@ -119,7 +128,7 @@ class AiSummaryControllerUnitTest {
         var suggestions = mock(SuggestionRepository.class);
         var candidates = mock(CandidateRepository.class);
         var families = mock(FamilyRepository.class);
-        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families);
+        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families, mock(TaskRepository.class));
         LocalDate date = LocalDate.of(2026, 6, 21);
         AiSummary summary = summary(date);
 
@@ -143,7 +152,7 @@ class AiSummaryControllerUnitTest {
         var suggestions = mock(SuggestionRepository.class);
         var candidates = mock(CandidateRepository.class);
         var families = mock(FamilyRepository.class);
-        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families);
+        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families, mock(TaskRepository.class));
         LocalDate date = LocalDate.of(2026, 6, 21);
         AiSummary summary = summary(date);
 
@@ -167,7 +176,7 @@ class AiSummaryControllerUnitTest {
         var suggestions = mock(SuggestionRepository.class);
         var candidates = mock(CandidateRepository.class);
         var families = mock(FamilyRepository.class);
-        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families);
+        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families, mock(TaskRepository.class));
         LocalDate date = LocalDate.of(2026, 6, 21);
         AiSummary summary = summary(date);
 
@@ -192,7 +201,7 @@ class AiSummaryControllerUnitTest {
         var suggestions = mock(SuggestionRepository.class);
         var candidates = mock(CandidateRepository.class);
         var families = mock(FamilyRepository.class);
-        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families);
+        var controller = new AiSummaryController(coach, summaries, suggestions, candidates, families, mock(TaskRepository.class));
         LocalDate date = LocalDate.of(2026, 6, 21);
 
         when(families.single()).thenReturn(family());

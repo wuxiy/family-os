@@ -8,6 +8,8 @@ import com.familyos.memory.CandidateRepository;
 import com.familyos.memory.MemoryCandidate;
 import com.familyos.shared.web.BusinessException;
 import com.familyos.shared.web.ErrorCode;
+import com.familyos.task.FamilyTask;
+import com.familyos.task.TaskRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -30,18 +32,21 @@ public class AiSummaryController {
     private final SuggestionRepository suggestions;
     private final CandidateRepository candidates;
     private final FamilyRepository families;
+    private final TaskRepository tasks;
 
     public AiSummaryController(
             FamilyCoachService coach,
             AiSummaryRepository summaries,
             SuggestionRepository suggestions,
             CandidateRepository candidates,
-            FamilyRepository families) {
+            FamilyRepository families,
+            TaskRepository tasks) {
         this.coach = coach;
         this.summaries = summaries;
         this.suggestions = suggestions;
         this.candidates = candidates;
         this.families = families;
+        this.tasks = tasks;
     }
 
     public record SummaryRequest(@JsonAlias("journal_date") LocalDate journalDate) {}
@@ -52,6 +57,7 @@ public class AiSummaryController {
             SummaryMeta meta,
             boolean stale,
             AiSuggestion suggestion,
+            String sourceTaskStatus,
             List<MemoryCandidate> candidates) {}
 
     public record SummaryMeta(
@@ -78,6 +84,8 @@ public class AiSummaryController {
                 summary == null ? null : meta(summary),
                 summary != null && summary.stale(),
                 suggestion,
+                suggestion == null ? null : tasks.findByFamilyIdAndSource(familyId, "ai_suggestion", suggestion.id())
+                        .map(FamilyTask::status).orElse(null),
                 pendingCandidates);
     }
 
